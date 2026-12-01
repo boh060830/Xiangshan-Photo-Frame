@@ -169,7 +169,7 @@
     function updateStatus(camText) {
       const fTxt = frameLoadedName ? `相片框：已載入 (${frameLoadedName})` : '相片框：未找到';
       const aTxt = arLoadedName ? `頭框：已載入 (${arLoadedName})` : '頭框：未找到';
-      statusMsg.textContent = `${camText} ｜ ${fTxt} ｜ ${aTxt} ｜ 日期：${getTodayDate()}`;
+      statusMsg.textContent = `${camText} ｜ ${fTxt} ｜ ${aTxt}`;
     }
 
     function getTodayDate() {
@@ -239,33 +239,4 @@
       });
     }
 
-    // 在左下角郵戳區蓋上當天日期 (yyyy/mm/dd)，順時針傾斜 3.6 度
-    function drawDateStamp() {
-      const w = canvas.width;
-      const h = canvas.height;
-      const dateStr = getTodayDate();
-
-      const px = w * 0.225;
-      const py = h * 0.765;
-      const rad = (3.6 * Math.PI) / 180;
-
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(rad);
-
-      ctx.font = 'bold 22px "Courier New", monospace';
-      ctx.textBaseline = 'middle';
-
-      ctx.strokeStyle = 'rgba(244, 239, 230, 0.75)';
-      ctx.lineWidth = 4;
-      ctx.strokeText(dateStr, 0, 0);
-
-      ctx.fillStyle = 'rgba(25, 23, 20, 0.95)';
-      ctx.fillText(dateStr, 0, 0);
-      ctx.restore();
-    }
-
-    function drawHeadpiece() {
-      if (!useHeadpieceEl.checked || !arImgClean || !faceLandmarks) return;
-
-      const forehead = faceLandmarks[10];
+    // 拍完照才蓋上日期：以左上角 (0,
