@@ -31,7 +31,7 @@
     }
     .stage-outer {
       width: 100%;
-      height: calc(100dvh - 115px);
+      height: calc(100dvh - 86px);
       min-height: 360px;
       display: flex;
       align-items: center;
@@ -52,16 +52,43 @@
       border-radius: 10px;
       overflow: hidden;
     }
+    /* 直式顯示窗 3:4 直式比例 */
     .stage.portrait {
       width: auto;
       height: 100%;
       max-width: 100%;
-      aspect-ratio: 724 / 1024;
+      aspect-ratio: 3 / 4;
     }
     canvas {
       width: 100%;
       height: 100%;
       display: block;
+    }
+    /* 拍照按鈕顯示在顯示窗內底部中央 */
+    .snap-floating-btn {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(139, 94, 60, 0.92);
+      color: #fff;
+      border: 2px solid #F4EFE6;
+      border-radius: 999px;
+      padding: 11px 24px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+      backdrop-filter: blur(4px);
+    }
+    .snap-floating-btn:hover {
+      background: rgba(166, 123, 91, 0.96);
+      transform: translateX(-50%) scale(1.02);
+    }
+    .snap-floating-btn:active {
+      transform: translateX(-50%) scale(0.97);
     }
     .flash-layer {
       position: fixed;
@@ -80,7 +107,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 8px;
     }
     .controls {
@@ -116,18 +143,6 @@
       accent-color: #8B5E3C;
       cursor: pointer;
     }
-    .btn {
-      background: #8B5E3C;
-      color: #fff;
-      border: none;
-      border-radius: 999px;
-      padding: 10px 22px;
-      font-size: 15px;
-      font-weight: bold;
-      cursor: pointer;
-      min-height: 42px;
-    }
-    .btn:hover { background: #A67B5B; }
 
     /* 復古洗照片顯影視窗 */
     .modal {
@@ -213,6 +228,18 @@
       font-size: 14px;
       cursor: pointer;
     }
+    .btn {
+      background: #8B5E3C;
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      min-height: 42px;
+    }
+    .btn:hover { background: #A67B5B; }
   </style>
 </head>
 <body>
@@ -220,10 +247,11 @@
 
   <div class="wrap">
     <div class="stage-outer">
-      <!-- 預設直式版面 -->
+      <!-- 預設直式 3:4 版面 -->
       <div id="stage" class="stage portrait">
         <video id="video" playsinline autoplay muted style="display:none;"></video>
-        <canvas id="canvas" width="724" height="1024"></canvas>
+        <canvas id="canvas" width="750" height="1000"></canvas>
+        <button type="button" class="snap-floating-btn" id="snapBtn">拍照並下載明信片</button>
       </div>
     </div>
 
@@ -243,8 +271,6 @@
         </label>
         <button type="button" class="tool-btn" id="backToCamBtn" style="display:none;">📷 切回相機</button>
       </div>
-
-      <button type="button" class="btn" id="snapBtn">拍照並下載明信片</button>
     </div>
   </div>
 
@@ -280,7 +306,6 @@
     const PORTRAIT_FRAME = 'frame_3.png';
     const AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
 
-    // 預設直式版面
     let isPortrait = true;
     let facingMode = 'user';
     let currentStream = null;
@@ -374,7 +399,6 @@
       });
     }
 
-    // 拍完照才蓋上日期（字體縮小，維持指定座標與 3.6 度傾斜）
     function drawDateStampOnSnapshot(targetCtx, w, h) {
       const dateStr = getTodayDate();
       const cmX = isPortrait ? 1.85 : 2.57;
@@ -389,7 +413,6 @@
       const boxH = Math.max(12, h * (0.86 / refH));
       const rad = (3.6 * Math.PI) / 180;
 
-      // 日期字體再縮小一些
       const fontSize = Math.max(11, Math.round(boxH * 0.85));
       const safeX = Math.max(8, Math.min(px, w - boxW - 8));
       const safeY = Math.max(fontSize, Math.min(py, h - fontSize));
@@ -409,7 +432,6 @@
       targetCtx.restore();
     }
 
-    // 等比例 cover 繪製影像（直式與橫式皆不會壓縮或拉長人像比例）
     function drawCoverMedia(source, srcW, srcH, targetW, targetH, mirror) {
       const srcRatio = srcW / srcH;
       const targetRatio = targetW / targetH;
@@ -436,7 +458,6 @@
       ctx.restore();
     }
 
-    // 換算 MediaPipe 標準化座標到等比例 cover 畫布座標（確保直式時頭框與人臉比例一致）
     function mapLandmarkToCover(nx, ny, srcW, srcH, targetW, targetH, mirror) {
       const srcRatio = srcW / srcH;
       const targetRatio = targetW / targetH;
@@ -597,8 +618,8 @@
     orientBtn.addEventListener('click', () => {
       isPortrait = !isPortrait;
       if (isPortrait) {
-        canvas.width = 724;
-        canvas.height = 1024;
+        canvas.width = 750;
+        canvas.height = 1000;
         stage.classList.add('portrait');
         orientBtn.textContent = '版面：直式';
       } else {
@@ -647,13 +668,11 @@
     const resultImg = document.getElementById('resultImg');
 
     document.getElementById('snapBtn').addEventListener('click', () => {
-      // 1. 快門閃光
       flashLayer.classList.add('active');
       requestAnimationFrame(() => {
         setTimeout(() => flashLayer.classList.remove('active'), 60);
       });
 
-      // 2. 合成復古微暖色調明信片與郵戳日期
       const snapCanvas = document.createElement('canvas');
       snapCanvas.width = canvas.width;
       snapCanvas.height = canvas.height;
@@ -663,7 +682,6 @@
       sCtx.drawImage(canvas, 0, 0);
       sCtx.filter = 'none';
 
-      // 淡淡復古暗角
       const vignette = sCtx.createRadialGradient(
         snapCanvas.width / 2, snapCanvas.height / 2, snapCanvas.width * 0.35,
         snapCanvas.width / 2, snapCanvas.height / 2, Math.max(snapCanvas.width, snapCanvas.height) * 0.72
@@ -675,7 +693,6 @@
 
       drawDateStampOnSnapshot(sCtx, snapCanvas.width, snapCanvas.height);
 
-      // 3. 觸發洗照片吐出與逐漸顯影動畫
       polaroidSheet.classList.remove('ejected');
       resultImg.src = snapCanvas.toDataURL('image/png');
       modal.classList.add('open');
