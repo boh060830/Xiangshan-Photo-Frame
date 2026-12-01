@@ -43,15 +43,18 @@
     }
     .stage {
       position: relative;
-      height: 100%;
-      width: auto;
-      max-width: 100%;
+      width: 100%;
+      height: auto;
+      max-height: 100%;
       aspect-ratio: 1024 / 724;
       background: #141D17;
       border-radius: 10px;
       overflow: hidden;
     }
     .stage.portrait {
+      width: auto;
+      height: 100%;
+      max-width: 100%;
       aspect-ratio: 724 / 1024;
     }
     canvas {
@@ -296,12 +299,12 @@
     }
 
     // 拍完照才蓋上日期：
-    // 橫式：x = 2.07 + 0.5 = 2.57cm, y = 25.59cm
-    // 直式：x = 2.85 - 0.7 = 2.15cm, y = 36.38 + 0.4 = 36.78cm
+    // 橫式：x = 2.57cm, y = 25.59cm
+    // 直式：x = 2.15 - 0.3 = 1.85cm, y = 36.78cm
     function drawDateStampOnSnapshot(targetCtx, w, h) {
       const dateStr = getTodayDate();
-      const cmX = isPortrait ? (2.85 - 0.7) : (2.07 + 0.5);
-      const cmY = isPortrait ? (36.38 + 0.4) : 25.59;
+      const cmX = isPortrait ? (2.15 - 0.3) : 2.57;
+      const cmY = isPortrait ? 36.78 : 25.59;
 
       const refW = isPortrait ? 21.0 : 42.0;
       const refH = isPortrait ? 42.0 : 29.7;
