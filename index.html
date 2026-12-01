@@ -137,7 +137,7 @@
       <button type="button" class="btn" id="snapBtn">拍照並下載明信片</button>
     </div>
 
-    <div id="statusMsg" class="hint">正在載入相機與圖檔...</div>
+    <div id="statusMsg" class="hint">正在初始化...</div>
   </div>
 
   <div id="modal" class="modal">
@@ -160,16 +160,17 @@
     const FRAME_CANDIDATES = ['frame_2.png', 'frame.png', 'frame_2.jpg', 'frame.jpg'];
     const AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
 
-    let frameImgClean = null;
-    let arImgClean = null;
+    let frameSource = null;
+    let arSource = null;
     let faceLandmarks = null;
-    let frameLoadedName = '';
-    let arLoadedName = '';
+    let frameName = '';
+    let arName = '';
+    let camState = '相機啟動中';
 
-    function updateStatus(camText) {
-      const fTxt = frameLoadedName ? `相片框：已載入 (${frameLoadedName})` : '相片框：未找到';
-      const aTxt = arLoadedName ? `頭框：已載入 (${arLoadedName})` : '頭框：未找到';
-      statusMsg.textContent = `${camText} ｜ ${fTxt} ｜ ${aTxt}`;
+    function refreshStatus() {
+      const fTxt = frameName ? `相片框：${frameName}` : '相片框：未找到';
+      const aTxt = arName ? `頭框：${arName}` : '頭框：未找到';
+      statusMsg.textContent = `${camState} ｜ ${fTxt} ｜ ${aTxt}`;
     }
 
     function getTodayDate() {
@@ -181,62 +182,278 @@
     }
 
     function makeTransparent(img, mode) {
-      const c = document.createElement('canvas');
-      c.width = img.naturalWidth || img.width;
-      c.height = img.naturalHeight || img.height;
-      const cctx = c.getContext('2d');
-      cctx.drawImage(img, 0, 0);
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return img;
 
-      const imgData = cctx.getImageData(0, 0, c.width, c.height);
-      const data = imgData.data;
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const cctx = c.getContext('2d');
+        cctx.drawImage(img, 0, 0);
 
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] === 0) continue;
-        const r = data[i];
-        const g = data[i + 1];
-        const b = data[i + 2];
+        const imgData = cctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
 
-        if (mode === 'frame') {
-          const px = i / 4;
-          const x = px % c.width;
-          const y = Math.floor(px / c.width);
-          const inStampArea = (x < c.width * 0.36) && (y > c.height * 0.68);
-          if (!inStampArea && r < 24 && g < 24 && b < 24) {
-            data[i + 3] = 0;
-          }
-        } else if (mode === 'ar') {
-          const avg = (r + g + b) / 3;
-          if (avg < 55) {
-            data[i + 3] = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] === 0) continue;
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+
+          if (mode === 'frame') {
+            const px = i / 4;
+            const x = px % w;
+            const y = Math.floor(px / w);
+            const inStampArea = (x < w * 0.36) && (y > h * 0.68);
+            if (!inStampArea && r < 24 && g < 24 && b < 24) {
+              data[i + 3] = 0;
+            }
+          } else if (mode === 'ar') {
+            const avg = (r + g + b) / 3;
+            if (avg < 55) {
+              data[i + 3] = 0;
+            }
           }
         }
+
+        cctx.putImageData(imgData, 0, 0);
+        return c;
+      } catch (e) {
+        return img;
+      }
+    }
+
+    function loadFirstAvailable(candidates, idx, onLoaded) {
+      if (idx >= candidates.length) {
+        refreshStatus();
+        return;
+      }
+      const candidate = candidates[idx];
+      const img = new Image();
+      img.onload = () => {
+        onLoaded(img, candidate);
+        refreshStatus();
+      };
+      img.onerror = () => {
+        loadFirstAvailable(candidates, idx + 1, onLoaded);
+      };
+      img.src = encodeURI(candidate);
+    }
+
+    function initAssets() {
+      loadFirstAvailable(FRAME_CANDIDATES, 0, (img, name) => {
+        frameSource = makeTransparent(img, 'frame');
+        frameName = name;
+      });
+      loadFirstAvailable(AR_CANDIDATES, 0, (img, name) => {
+        arSource = makeTransparent(img, 'ar');
+        arName = name;
+      });
+    }
+
+    // 拍完照才蓋上日期：以左上角 (0, 0) 為原點，x: 3.57cm, y: 25.19cm，長 4.45cm、寬 0.86cm、傾斜 3.6 度
+    function drawDateStampOnSnapshot(targetCtx, w, h) {
+      const dateStr = getTodayDate();
+      const px = w * (3.57 / 21.0);
+      const py = h * (25.19 / 29.7);
+      const boxW = w * (4.45 / 21.0);
+      const boxH = h * (0.86 / 29.7);
+      const rad = (3.6 * Math.PI) / 180;
+
+      const fontSize = Math.max(14, Math.round(boxH * 1.15));
+      const safeX = Math.max(8, Math.min(px, w - boxW - 8));
+      const safeY = Math.max(fontSize, Math.min(py, h - fontSize));
+
+      targetCtx.save();
+      targetCtx.translate(safeX, safeY);
+      targetCtx.rotate(rad);
+      targetCtx.font = `bold ${fontSize}px "Courier New", monospace`;
+      targetCtx.textBaseline = 'middle';
+
+      targetCtx.strokeStyle = 'rgba(244, 239, 230, 0.75)';
+      targetCtx.lineWidth = 3;
+      targetCtx.strokeText(dateStr, 0, 0);
+
+      targetCtx.fillStyle = 'rgba(25, 23, 20, 0.95)';
+      targetCtx.fillText(dateStr, 0, 0);
+      targetCtx.restore();
+    }
+
+    function drawHeadpiece() {
+      if (!useHeadpieceEl.checked || !arSource || !faceLandmarks) return;
+
+      const forehead = faceLandmarks[10];
+      const chin = faceLandmarks[152];
+      const leftCheek = faceLandmarks[234];
+      const rightCheek = faceLandmarks[454];
+      if (!forehead || !chin || !leftCheek || !rightCheek) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+
+      const screenLeftX = (1 - rightCheek.x) * w;
+      const screenLeftY = rightCheek.y * h;
+      const screenRightX = (1 - leftCheek.x) * w;
+      const screenRightY = leftCheek.y * h;
+
+      const fy = forehead.y * h;
+      const cy = chin.y * h;
+
+      const cx = (screenLeftX + screenRightX) / 2;
+      const faceMidY = (fy + cy) / 2;
+
+      const dx = screenRightX - screenLeftX;
+      const dy = screenRightY - screenLeftY;
+      const faceW = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+
+      const srcW = arSource.naturalWidth || arSource.width || 512;
+      const srcH = arSource.naturalHeight || arSource.height || 512;
+      const drawW = faceW * 1.85;
+      const drawH = drawW * (srcH / srcW);
+
+      ctx.save();
+      ctx.translate(cx, faceMidY);
+      ctx.rotate(angle);
+      ctx.drawImage(
+        arSource,
+        -drawW / 2 + drawW * 0.16,
+        -drawH / 2 - drawH * 0.05,
+        drawW,
+        drawH
+      );
+      ctx.restore();
+    }
+
+    function render() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (video.readyState >= 2 && video.videoWidth > 0) {
+        const vr = video.videoWidth / video.videoHeight;
+        const cr = w / h;
+        let dw, dh, ox, oy;
+        if (vr > cr) {
+          dh = h;
+          dw = h * vr;
+          ox = (w - dw) / 2;
+          oy = 0;
+        } else {
+          dw = w;
+          dh = w / vr;
+          ox = 0;
+          oy = (h - dh) / 2;
+        }
+
+        ctx.save();
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(video, ox, oy, dw, dh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#141D17';
+        ctx.fillRect(0, 0, w, h);
       }
 
-      cctx.putImageData(imgData, 0, 0);
-      return c;
+      drawHeadpiece();
+
+      if (frameSource) {
+        ctx.drawImage(frameSource, 0, 0, w, h);
+      }
+
+      requestAnimationFrame(render);
     }
 
-    function tryLoadCandidates(candidates, idx, onSuccess) {
-      if (idx >= candidates.length) return;
-      const name = candidates[idx];
-      const img = new Image();
-      img.onload = () => onSuccess(img, name);
-      img.onerror = () => tryLoadCandidates(candidates, idx + 1, onSuccess);
-      img.src = encodeURI(name);
-    }
-
-    function loadAssets() {
-      tryLoadCandidates(FRAME_CANDIDATES, 0, (img, name) => {
-        frameImgClean = makeTransparent(img, 'frame');
-        frameLoadedName = name;
-        updateStatus('相機啟動中');
-      });
-
-      tryLoadCandidates(AR_CANDIDATES, 0, (img, name) => {
-        arImgClean = makeTransparent(img, 'ar');
-        arLoadedName = name;
-        updateStatus('相機啟動中');
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) {
+          resolve();
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
       });
     }
 
-    // 拍完照才蓋上日期：以左上角 (0,
+    async function initCameraAndAR() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          camState = '請用 localhost 或 HTTPS 開啟以使用相機';
+          refreshStatus();
+          return;
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        camState = '相機已啟動（鏡像）';
+        refreshStatus();
+      } catch (err) {
+        camState = '相機未啟動（請確認瀏覽器相機權限）';
+        refreshStatus();
+        return;
+      }
+
+      try {
+        await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js');
+        if (typeof window.FaceMesh === 'function') {
+          const faceMesh = new window.FaceMesh({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+          });
+          faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true });
+          faceMesh.onResults((res) => {
+            faceLandmarks = (res.multiFaceLandmarks && res.multiFaceLandmarks[0]) || null;
+          });
+
+          async function track() {
+            if (video.readyState >= 2) {
+              try { await faceMesh.send({ image: video }); } catch (_) {}
+            }
+            requestAnimationFrame(track);
+          }
+          track();
+        }
+      } catch (_) {}
+    }
+
+    initAssets();
+    render();
+    initCameraAndAR();
+
+    const modal = document.getElementById('modal');
+    const resultImg = document.getElementById('resultImg');
+
+    document.getElementById('snapBtn').addEventListener('click', () => {
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = canvas.width;
+      snapCanvas.height = canvas.height;
+      const sCtx = snapCanvas.getContext('2d');
+
+      sCtx.drawImage(canvas, 0, 0);
+      drawDateStampOnSnapshot(sCtx, snapCanvas.width, snapCanvas.height);
+
+      resultImg.src = snapCanvas.toDataURL('image/png');
+      modal.classList.add('open');
+    });
+
+    document.getElementById('closeBtn').addEventListener('click', () => {
+      modal.classList.remove('open');
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = `象山明信片_${getTodayDate().replace(/\//g, '-')}.png`;
+      a.href = resultImg.src;
+      a.click();
+    });
+  </script>
+</body>
+</html>
