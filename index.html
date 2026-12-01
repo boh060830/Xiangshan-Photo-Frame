@@ -4,16 +4,530 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>象山 AR 紀念明信片拍照亭</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- MediaPipe FaceMesh & Camera Utils -->
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&family=Special+Elite&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --forest-dark: #1E2B22;
-      --forest-card: #26382C;
-      --forest-accent: #5C7A58;
-      --wood-brown: #8B5E3C;
-      --wood-light: #A67B5B;
-      --paper-cream: #F4EFE6;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #1E2B22;
+      color: #F4EFE6;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      min-height: 100vh;
+    }
+    header {
+      background: #162019;
+      border-bottom: 1px solid #3A4F41;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .badge {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: #5C7A58; border: 1px solid #A67B5B;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold;
+    }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .upload-btn {
+      background: #26382C;
+      color: #F4EFE6;
+      border: 1px solid #486351;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:hover, .upload-btn:hover { background: #344C3C; }
+    .shutter-btn {
+      background: linear-gradient(90deg, #8B5E3C, #A67B5B);
+      border: none;
+      border-radius: 999px;
+      padding: 12px 26px;
+      font-size: 15px;
+      font-weight: bold;
+      color: #fff;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 20px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: #26382C;
+      border: 1px solid #3A4F41;
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1024 / 724;
+      background: #141D17;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .controls-row {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .field { margin-bottom: 12px; font-size: 13px; }
+    .field label { display: block; margin-bottom: 4px; color: #C5D6C9; }
+    .field input[type="text"], .field select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #486351;
+      background: #1E2B22;
+      color: #F4EFE6;
+    }
+    .field input[type="range"] { width: 100%; accent-color: #A67B5B; }
+    .msg-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #19241C;
+      border: 1px solid #486351;
+      font-size: 12px;
+      color: #DCE7DF;
+      word-break: break-all;
+    }
+    .countdown {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.35);
+      font-size: 84px;
+      font-weight: bold;
+    }
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal.show { display: flex; }
+    .modal-card {
+      background: #26382C;
+      border: 1px solid #5C7A58;
+      border-radius: 16px;
+      max-width: 760px;
+      width: 100%;
+      padding: 20px;
+    }
+    .modal-card img {
+      width: 100%;
+      border-radius: 10px;
+      display: block;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="badge">象</div>
+      <div>
+        <div style="font-weight:bold;font-size:17px;">象山 AR 紀念明信片拍照亭</div>
+        <div style="font-size:12px;color:#A3B8A8;">XIANGSHAN Postcard & Face AR Studio</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <label class="upload-btn">
+        上傳明信片框
+        <input type="file" id="uploadFrame" accept="image/*" hidden />
+      </label>
+      <label class="upload-btn">
+        上傳 AR 頭套
+        <input type="file" id="uploadAr" accept="image/*" hidden />
+      </label>
+      <button type="button" id="mirrorBtn">鏡像：開啟</button>
+      <button type="button" id="camBtn">啟動鏡頭</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="canvas-box">
+        <video id="video" playsinline autoplay muted style="display:none;"></video>
+        <canvas id="canvas" width="1024" height="724"></canvas>
+        <div id="countdown" class="countdown">3</div>
+      </div>
+
+      <div class="controls-row">
+        <div>
+          <button type="button" class="timer-btn" data-sec="0">即時</button>
+          <button type="button" class="timer-btn" data-sec="3">3秒</button>
+          <button type="button" class="timer-btn" data-sec="5">5秒</button>
+        </div>
+        <button type="button" class="shutter-btn" id="shutterBtn">拍攝明信片</button>
+        <div id="statusText" style="font-size:12px;color:#A3B8A8;">尚未啟動鏡頭</div>
+      </div>
+
+      <div id="debugBox" class="msg-box">狀態：頁面已載入。若沒有看到鏡頭畫面，請點「啟動鏡頭」或確認瀏覽器是否允許相機權限。</div>
+    </section>
+
+    <aside class="panel">
+      <h3 style="margin-top:0;">AR 頭套與郵戳設定</h3>
+
+      <div class="field">
+        <label><input type="checkbox" id="enableAr" checked /> 啟用 AR 頭套</label>
+      </div>
+      <div class="field">
+        <label>頭套大小：<span id="scaleLabel">1.85</span></label>
+        <input type="range" id="arScale" min="1.0" max="3.0" step="0.05" value="1.85" />
+      </div>
+      <div class="field">
+        <label>水平偏移 (X)：<span id="xLabel">0.16</span></label>
+        <input type="range" id="arX" min="-0.6" max="0.6" step="0.02" value="0.16" />
+      </div>
+      <div class="field">
+        <label>垂直偏移 (Y)：<span id="yLabel">-0.05</span></label>
+        <input type="range" id="arY" min="-0.6" max="0.6" step="0.02" value="-0.05" />
+      </div>
+
+      <hr style="border:0;border-top:1px solid #3A4F41;margin:16px 0;" />
+
+      <div class="field">
+        <label>郵戳日期 (yyyy/mm/dd)</label>
+        <input type="text" id="stampDate" />
+      </div>
+      <div class="field">
+        <label>日期顏色</label>
+        <select id="stampColor">
+          <option value="rgba(30, 28, 25, 0.9)">復古炭黑</option>
+          <option value="rgba(110, 62, 34, 0.9)">暖木咖啡棕</option>
+          <option value="rgba(36, 68, 44, 0.9)">深森林墨綠</option>
+        </select>
+      </div>
+    </aside>
+  </main>
+
+  <div id="modal" class="modal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong>象山紀念明信片預覽</strong>
+        <button type="button" id="closeModal">關閉</button>
+      </div>
+      <img id="previewImg" alt="明信片預覽" />
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" id="downloadBtn" class="shutter-btn" style="padding:9px 18px;font-size:13px;">下載 PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const video = document.getElementById('video');
+    const debugBox = document.getElementById('debugBox');
+    const statusText = document.getElementById('statusText');
+
+    let isMirrored = true;
+    let timerSec = 0;
+    let frameCanvas = null;
+    let arCanvas = null;
+    let landmarks = null;
+    let faceMesh = null;
+
+    const arCfg = { enabled: true, scale: 1.85, x: 0.16, y: -0.05 };
+
+    function logMsg(msg) {
+      debugBox.textContent = '狀態：' + msg;
+    }
+
+    function getToday() {
+      const d = new Date();
+      return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    const stampDateInput = document.getElementById('stampDate');
+    stampDateInput.value = getToday();
+
+    // 建立預設象山框與小象頭套（也可自行上傳替換）
+    function makeDefaultAssets() {
+      const fc = document.createElement('canvas');
+      fc.width = 1024; fc.height = 724;
+      const fctx = fc.getContext('2d');
+      fctx.fillStyle = '#73914B';
+      fctx.fillRect(0, 0, 1024, 724);
+      fctx.globalCompositeOperation = 'destination-out';
+      fctx.fillRect(48, 48, 928, 628);
+      fctx.globalCompositeOperation = 'source-over';
+      fctx.fillStyle = '#73914B';
+      fctx.fillRect(680, 500, 320, 190);
+      fctx.fillStyle = '#FFFFFF';
+      fctx.font = 'bold 68px sans-serif';
+      fctx.fillText('象山', 750, 625);
+      frameCanvas = fc;
+
+      const ac = document.createElement('canvas');
+      ac.width = 512; ac.height = 512;
+      const actx = ac.getContext('2d');
+      actx.fillStyle = '#D4D6D3';
+      actx.beginPath();
+      actx.arc(256, 256, 220, 0, Math.PI * 2);
+      actx.fill();
+      actx.globalCompositeOperation = 'destination-out';
+      actx.beginPath();
+      actx.arc(198, 242, 145, 0, Math.PI * 2);
+      actx.fill();
+      arCanvas = ac;
+    }
+
+    function removeBlackBg(img, mode) {
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const cctx = c.getContext('2d');
+      cctx.drawImage(img, 0, 0);
+      const imgData = cctx.getImageData(0, 0, c.width, c.height);
+      const data = imgData.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const idx = i / 4;
+        const x = idx % c.width;
+        const y = Math.floor(idx / c.width);
+
+        if (mode === 'frame') {
+          const inStamp = (x < c.width * 0.36) && (y > c.height * 0.68);
+          if (!inStamp && r < 22 && g < 22 && b < 22) data[i + 3] = 0;
+        } else {
+          if ((r + g + b) / 3 < 60) data[i + 3] = 0;
+        }
+      }
+      cctx.putImageData(imgData, 0, 0);
+      return c;
+    }
+
+    function drawStampDate(w, h) {
+      const px = w * (3.57 / 21.0) + w * 0.055;
+      const py = h * (25.19 / 29.7) - h * 0.065;
+      const bh = h * (0.86 / 29.7);
+      const angle = (3.6 * Math.PI) / 180;
+
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(angle);
+      ctx.font = `bold ${Math.max(16, Math.round(bh * 1.15))}px monospace`;
+      ctx.fillStyle = document.getElementById('stampColor').value;
+      ctx.fillText(stampDateInput.value || getToday(), 0, bh / 2);
+      ctx.restore();
+    }
+
+    function drawAr(w, h) {
+      if (!arCfg.enabled || !arCanvas || !landmarks) return;
+      const f = landmarks[10], ch = landmarks[152], l = landmarks[234], r = landmarks[454];
+      if (!f || !ch || !l || !r) return;
+
+      const gx = (pt) => (isMirrored ? (1 - pt.x) : pt.x) * w;
+      const gy = (pt) => pt.y * h;
+
+      const cx = (gx(l) + gx(r)) / 2;
+      const cy = (gy(f) + gy(ch)) / 2;
+      const dx = gx(r) - gx(l);
+      const dy = gy(r) - gy(l);
+      const faceW = Math.hypot(dx, dy);
+      const roll = Math.atan2(dy, dx);
+
+      const drawW = faceW * arCfg.scale;
+      const drawH = drawW * (arCanvas.height / arCanvas.width);
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(roll);
+      ctx.drawImage(arCanvas, -drawW / 2 + drawW * arCfg.x, -drawH / 2 + drawH * arCfg.y, drawW, drawH);
+      ctx.restore();
+    }
+
+    function loop() {
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (video.readyState >= 2 && video.videoWidth > 0) {
+        const vr = video.videoWidth / video.videoHeight;
+        const cr = w / h;
+        let dw, dh, ox, oy;
+        if (vr > cr) { dh = h; dw = h * vr; ox = (w - dw) / 2; oy = 0; }
+        else { dw = w; dh = w / vr; ox = 0; oy = (h - dh) / 2; }
+
+        ctx.save();
+        if (isMirrored) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+        ctx.drawImage(video, ox, oy, dw, dh);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#26382C';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#F4EFE6';
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('預覽畫布已就緒，請點選上方「啟動鏡頭」', w / 2, h / 2);
+      }
+
+      drawAr(w, h);
+      if (frameCanvas) {
+        ctx.drawImage(frameCanvas, 0, 0, w, h);
+        drawStampDate(w, h);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) return resolve();
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.body.appendChild(s);
+      });
+    }
+
+    async function startCamera() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('請使用 http://localhost 或 https:// 網址開啟（file:// 會被瀏覽器擋住相機）');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+        statusText.textContent = '鏡頭已啟動';
+        logMsg('攝影機運作中');
+
+        try {
+          await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js');
+          if (typeof window.FaceMesh === 'function') {
+            faceMesh = new window.FaceMesh({
+              locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+            });
+            faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true });
+            faceMesh.onResults((res) => {
+              landmarks = (res.multiFaceLandmarks && res.multiFaceLandmarks[0]) || null;
+              statusText.textContent = landmarks ? '已追蹤臉部 AR' : '請對準鏡頭';
+            });
+
+            async function trackLoop() {
+              if (video.readyState >= 2 && faceMesh) {
+                try { await faceMesh.send({ image: video }); } catch (_) {}
+              }
+              requestAnimationFrame(trackLoop);
+            }
+            trackLoop();
+          }
+        } catch (e) {
+          logMsg('鏡頭已開啟，但 AR 模型未能載入（仍可拍照與套用相片框）');
+        }
+      } catch (err) {
+        statusText.textContent = '鏡頭啟動失敗';
+        logMsg(err.message || String(err));
+      }
+    }
+
+    makeDefaultAssets();
+    loop();
+
+    document.getElementById('camBtn').addEventListener('click', startCamera);
+    document.getElementById('mirrorBtn').addEventListener('click', (e) => {
+      isMirrored = !isMirrored;
+      e.target.textContent = '鏡像：' + (isMirrored ? '開啟' : '關閉');
+    });
+
+    document.getElementById('uploadFrame').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => { frameCanvas = removeBlackBg(img, 'frame'); };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    });
+
+    document.getElementById('uploadAr').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => { arCanvas = removeBlackBg(img, 'ar'); };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    });
+
+    document.getElementById('enableAr').addEventListener('change', (e) => { arCfg.enabled = e.target.checked; });
+    document.getElementById('arScale').addEventListener('input', (e) => {
+      arCfg.scale = parseFloat(e.target.value);
+      document.getElementById('scaleLabel').textContent = arCfg.scale.toFixed(2);
+    });
+    document.getElementById('arX').addEventListener('input', (e) => {
+      arCfg.x = parseFloat(e.target.value);
+      document.getElementById('xLabel').textContent = arCfg.x.toFixed(2);
+    });
+    document.getElementById('arY').addEventListener('input', (e) => {
+      arCfg.y = parseFloat(e.target.value);
+      document.getElementById('yLabel').textContent = arCfg.y.toFixed(2);
+    });
+
+    document.querySelectorAll('.timer-btn').forEach((b) => {
+      b.addEventListener('click', () => { timerSec = parseInt(b.dataset.sec, 10); });
+    });
+
+    const cdEl = document.getElementById('countdown');
+    document.getElementById('shutterBtn').addEventListener('click', () => {
+      const snap = () => {
+        document.getElementById('previewImg').src = canvas.toDataURL('image/png');
+        document.getElementById('modal').classList.add('show');
+      };
+      if (timerSec === 0) return snap();
+      let n = timerSec;
+      cdEl.textContent = n;
+      cdEl.style.display = 'flex';
+      const id = setInterval(() => {
+        n -= 1;
+        if (n > 0) cdEl.textContent = n;
+        else { clearInterval(id); cdEl.style.display = 'none'; snap(); }
+      }, 1000);
+    });
+
+    document.getElementById('closeModal').addEventListener('click', () => {
+      document.getElementById('modal').classList.remove('show');
+    });
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = '象山紀念明信片.png';
+      a.href = document.getElementById('previewImg').src;
+      a.click();
+    });
+  </script>
+</body>
+</html>
