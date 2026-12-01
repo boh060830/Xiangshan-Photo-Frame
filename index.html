@@ -184,7 +184,6 @@
     const useHeadpieceEl = document.getElementById('useHeadpiece');
     const statusMsg = document.getElementById('statusMsg');
 
-    // 優先尋找 frame_2.png，再依序嘗試其他常見檔名
     const FRAME_CANDIDATES = ['frame_2.png', 'frame.png', 'frame_2.jpg', 'frame.jpg'];
     const AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
 
@@ -197,7 +196,7 @@
     function updateStatus(camText) {
       const fTxt = frameLoadedName ? `相片框：已載入 (${frameLoadedName})` : '相片框：未找到';
       const aTxt = arLoadedName ? `頭框：已載入 (${arLoadedName})` : '頭框：未找到';
-      statusMsg.textContent = `${camText} ｜ ${fTxt} ｜ ${aTxt}`;
+      statusMsg.textContent = `${camText} ｜ ${fTxt} ｜ ${aTxt} ｜ 日期：${getTodayDate()}`;
     }
 
     function getTodayDate() {
@@ -208,7 +207,6 @@
       return `${y}/${m}/${d}`;
     }
 
-    // 保留原有透明底，並將純黑區域轉為透明（保留左下角 XIANGSHAN 郵戳線條）
     function makeTransparent(img, mode) {
       const c = document.createElement('canvas');
       c.width = img.naturalWidth || img.width;
@@ -268,26 +266,34 @@
       });
     }
 
-    // 在指定位置蓋上當天日期 (3.57cm, 25.19cm)，長 4.45cm、寬 0.86cm、傾斜 3.6 度
+    // 在左下角郵戳區蓋上當天日期 (yyyy/mm/dd)，順時針傾斜 3.6 度
     function drawDateStamp() {
       const w = canvas.width;
       const h = canvas.height;
-      const px = w * (3.57 / 21.0) + w * 0.055;
-      const py = h * (25.19 / 29.7) - h * 0.065;
-      const boxH = h * (0.86 / 29.7);
+      const dateStr = getTodayDate();
+
+      // 對應左下角 XIANGSHAN 郵戳波浪線上方位置
+      const px = w * 0.225;
+      const py = h * 0.765;
       const rad = (3.6 * Math.PI) / 180;
 
       ctx.save();
       ctx.translate(px, py);
       ctx.rotate(rad);
-      ctx.font = `bold ${Math.max(16, Math.round(boxH * 1.15))}px "Courier New", monospace`;
-      ctx.fillStyle = 'rgba(28, 26, 23, 0.9)';
+
+      ctx.font = 'bold 22px "Courier New", monospace';
       ctx.textBaseline = 'middle';
-      ctx.fillText(getTodayDate(), 0, boxH / 2);
+
+      // 微微淺底描邊確保在任何背景下都清楚可見
+      ctx.strokeStyle = 'rgba(244, 239, 230, 0.75)';
+      ctx.lineWidth = 4;
+      ctx.strokeText(dateStr, 0, 0);
+
+      ctx.fillStyle = 'rgba(25, 23, 20, 0.95)';
+      ctx.fillText(dateStr, 0, 0);
       ctx.restore();
     }
 
-    // 繪製跟著臉部移動的 AR 頭框
     function drawHeadpiece() {
       if (!useHeadpieceEl.checked || !arImgClean || !faceLandmarks) return;
 
