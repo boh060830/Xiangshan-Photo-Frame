@@ -44,25 +44,41 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+    }
+    .left-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
     .toggle-label {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      font-size: 15px;
+      font-size: 14px;
       cursor: pointer;
       background: #1E2B22;
       border: 1px solid #486351;
-      padding: 10px 14px;
+      padding: 9px 13px;
       border-radius: 10px;
     }
     .toggle-label input {
-      width: 18px;
-      height: 18px;
+      width: 17px;
+      height: 17px;
       accent-color: #8B5E3C;
       cursor: pointer;
     }
+    .pick-btn {
+      background: #1E2B22;
+      color: #DCE7DF;
+      border: 1px solid #486351;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .pick-btn:hover { background: #2E4235; }
     .btn {
       background: #8B5E3C;
       color: #fff;
@@ -78,6 +94,7 @@
       margin-top: 10px;
       font-size: 12px;
       color: #B7C9BC;
+      line-height: 1.5;
     }
     .modal {
       position: fixed;
@@ -128,15 +145,26 @@
     </div>
 
     <div class="bar">
-      <label class="toggle-label">
-        <input type="checkbox" id="useHeadpiece" checked />
-        <span>套用 AR 頭框</span>
-      </label>
+      <div class="left-tools">
+        <label class="toggle-label">
+          <input type="checkbox" id="useHeadpiece" checked />
+          <span>套用 AR 頭框</span>
+        </label>
+
+        <label class="pick-btn">
+          選取相片框
+          <input type="file" id="manualFrame" accept="image/*" hidden />
+        </label>
+        <label class="pick-btn">
+          選取頭框
+          <input type="file" id="manualAr" accept="image/*" hidden />
+        </label>
+      </div>
 
       <button type="button" class="btn" id="snapBtn">拍照並下載明信片</button>
     </div>
 
-    <div id="statusMsg" class="hint">正在自動啟動相機與人臉追蹤...</div>
+    <div id="statusMsg" class="hint">正在載入相機與圖檔...</div>
   </div>
 
   <div id="modal" class="modal">
@@ -156,13 +184,21 @@
     const useHeadpieceEl = document.getElementById('useHeadpiece');
     const statusMsg = document.getElementById('statusMsg');
 
-    // 同資料夾下的圖片檔名（可依您的實際檔名調整）
-    const FRAME_FILE = 'frame_2.jpg';
-    const AR_FILE = 'xiang 拷貝_2.png';
+    // 優先尋找 frame_2.png，再依序嘗試其他常見檔名
+    const FRAME_CANDIDATES = ['frame_2.png', 'frame.png', 'frame_2.jpg', 'frame.jpg'];
+    const AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
 
     let frameImgClean = null;
     let arImgClean = null;
     let faceLandmarks = null;
+    let frameLoadedName = '';
+    let arLoadedName = '';
+
+    function updateStatus(camText) {
+      const fTxt = frameLoadedName ? `相片框：已載入 (${frameLoadedName})` : '相片框：未找到';
+      const aTxt = arLoadedName ? `頭框：已載入 (${arLoadedName})` : '頭框：未找到';
+      statusMsg.textContent = `${camText} ｜ ${fTxt} ｜ ${aTxt}`;
+    }
 
     function getTodayDate() {
       const now = new Date();
@@ -172,7 +208,7 @@
       return `${y}/${m}/${d}`;
     }
 
-    // 將圖片中的黑色底色 / 鏤空處轉為透明
+    // 保留原有透明底，並將純黑區域轉為透明（保留左下角 XIANGSHAN 郵戳線條）
     function makeTransparent(img, mode) {
       const c = document.createElement('canvas');
       c.width = img.naturalWidth || img.width;
@@ -184,6 +220,7 @@
       const data = imgData.data;
 
       for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] === 0) continue;
         const r = data[i];
         const g = data[i + 1];
         const b = data[i + 2];
@@ -192,7 +229,6 @@
           const px = i / 4;
           const x = px % c.width;
           const y = Math.floor(px / c.width);
-          // 保留左下角 XIANGSHAN 郵戳線條，其餘純黑區域去背
           const inStampArea = (x < c.width * 0.36) && (y > c.height * 0.68);
           if (!inStampArea && r < 24 && g < 24 && b < 24) {
             data[i + 3] = 0;
@@ -209,21 +245,27 @@
       return c;
     }
 
-    function loadAssets() {
-      const fImg = new Image();
-      fImg.onload = () => {
-        frameImgClean = makeTransparent(fImg, 'frame');
-      };
-      fImg.onerror = () => {
-        statusMsg.textContent = `找不到 ${FRAME_FILE}，請確認與 index.html 放在同一個資料夾。`;
-      };
-      fImg.src = encodeURI(FRAME_FILE);
+    function tryLoadCandidates(candidates, idx, onSuccess) {
+      if (idx >= candidates.length) return;
+      const name = candidates[idx];
+      const img = new Image();
+      img.onload = () => onSuccess(img, name);
+      img.onerror = () => tryLoadCandidates(candidates, idx + 1, onSuccess);
+      img.src = encodeURI(name);
+    }
 
-      const aImg = new Image();
-      aImg.onload = () => {
-        arImgClean = makeTransparent(aImg, 'ar');
-      };
-      aImg.src = encodeURI(AR_FILE);
+    function loadAssets() {
+      tryLoadCandidates(FRAME_CANDIDATES, 0, (img, name) => {
+        frameImgClean = makeTransparent(img, 'frame');
+        frameLoadedName = name;
+        updateStatus('相機啟動中');
+      });
+
+      tryLoadCandidates(AR_CANDIDATES, 0, (img, name) => {
+        arImgClean = makeTransparent(img, 'ar');
+        arLoadedName = name;
+        updateStatus('相機啟動中');
+      });
     }
 
     // 在指定位置蓋上當天日期 (3.57cm, 25.19cm)，長 4.45cm、寬 0.86cm、傾斜 3.6 度
@@ -258,18 +300,19 @@
       const w = canvas.width;
       const h = canvas.height;
 
-      // 鏡像座標轉換
-      const lx = (1 - leftCheek.x) * w;
-      const ly = leftCheek.y * h;
-      const rx = (1 - rightCheek.x) * w;
-      const ry = rightCheek.y * h;
+      const screenLeftX = (1 - rightCheek.x) * w;
+      const screenLeftY = rightCheek.y * h;
+      const screenRightX = (1 - leftCheek.x) * w;
+      const screenRightY = leftCheek.y * h;
+
       const fy = forehead.y * h;
       const cy = chin.y * h;
 
-      const cx = (lx + rx) / 2;
+      const cx = (screenLeftX + screenRightX) / 2;
       const faceMidY = (fy + cy) / 2;
-      const dx = rx - lx;
-      const dy = ry - ly;
+
+      const dx = screenRightX - screenLeftX;
+      const dy = screenRightY - screenLeftY;
       const faceW = Math.hypot(dx, dy);
       const angle = Math.atan2(dy, dx);
 
@@ -312,7 +355,7 @@
 
         ctx.save();
         ctx.translate(w, 0);
-        ctx.scale(-1, 1); // 自動鏡像
+        ctx.scale(-1, 1);
         ctx.drawImage(video, ox, oy, dw, dh);
         ctx.restore();
       } else {
@@ -351,7 +394,7 @@
         });
         video.srcObject = stream;
         await video.play();
-        statusMsg.textContent = '相機已自動啟動（鏡像模式）';
+        updateStatus('相機已啟動');
 
         await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js');
         if (typeof window.FaceMesh === 'function') {
@@ -372,11 +415,43 @@
           track();
         }
       } catch (err) {
-        statusMsg.textContent = '無法自動開啟相機，請確認相機權限或使用 localhost / HTTPS 開啟。';
+        updateStatus('相機未啟動（請確認相機權限或改用 localhost / HTTPS 開啟）');
       }
     }
 
     autoStart();
+
+    document.getElementById('manualFrame').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          frameImgClean = makeTransparent(img, 'frame');
+          frameLoadedName = f.name;
+          updateStatus('相機已啟動');
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    });
+
+    document.getElementById('manualAr').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          arImgClean = makeTransparent(img, 'ar');
+          arLoadedName = f.name;
+          updateStatus('相機已啟動');
+        };
+        img.src = ev.target.result;
+      };
+      r.readAsDataURL(f);
+    });
 
     const modal = document.getElementById('modal');
     const resultImg = document.getElementById('resultImg');
