@@ -31,7 +31,7 @@
     }
     .stage-outer {
       width: 100%;
-      height: calc(100dvh - 110px);
+      height: calc(100dvh - 115px);
       min-height: 360px;
       display: flex;
       align-items: center;
@@ -40,6 +40,7 @@
       border-radius: 12px;
       padding: 6px;
       overflow: hidden;
+      position: relative;
     }
     .stage {
       position: relative;
@@ -61,6 +62,19 @@
       width: 100%;
       height: 100%;
       display: block;
+    }
+    .flash-layer {
+      position: fixed;
+      inset: 0;
+      background: #FFFDF7;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: opacity 0.35s ease-out;
+    }
+    .flash-layer.active {
+      opacity: 0.95;
+      transition: none;
     }
     .bar {
       display: flex;
@@ -85,16 +99,17 @@
       background: #1E2B22;
       color: #F4EFE6;
       border: 1px solid #486351;
-      padding: 8px 13px;
+      padding: 8px 12px;
       border-radius: 10px;
       min-height: 40px;
+      user-select: none;
     }
     .emoji-btn {
       font-size: 18px;
       padding: 6px 12px;
       line-height: 1;
     }
-    .tool-btn:hover { background: #2E4436; }
+    .tool-btn:hover, .toggle-label:hover { background: #2E4436; }
     .toggle-label input {
       width: 17px;
       height: 17px;
@@ -113,10 +128,12 @@
       min-height: 42px;
     }
     .btn:hover { background: #A67B5B; }
+
+    /* 復古洗照片顯影視窗 */
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.8);
+      background: rgba(12, 18, 14, 0.86);
       display: none;
       align-items: center;
       justify-content: center;
@@ -124,47 +141,89 @@
       z-index: 50;
     }
     .modal.open { display: flex; }
-    .modal-box {
-      background: #26382C;
-      border: 1px solid #5C7A58;
-      border-radius: 14px;
-      max-width: 760px;
+    .printer-slot {
       width: 100%;
-      padding: 14px;
-      max-height: 94dvh;
-      overflow: auto;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
-    .modal-box img {
+    .slot-lip {
+      width: 92%;
+      height: 14px;
+      background: linear-gradient(180deg, #161E18 0%, #38291D 50%, #141B16 100%);
+      border: 1px solid #6E5039;
+      border-radius: 999px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+      z-index: 2;
+    }
+    .photo-eject-clip {
+      width: 100%;
+      overflow: hidden;
+      padding: 0 10px 14px;
+      margin-top: -6px;
+      display: flex;
+      justify-content: center;
+    }
+    .polaroid-sheet {
+      background: #F4EFE6;
+      padding: 12px 12px 24px;
+      border-radius: 8px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      transform: translateY(-105%);
+      transition: transform 1.25s cubic-bezier(0.22, 0.85, 0.36, 1);
       max-width: 100%;
-      max-height: 74dvh;
+    }
+    .modal.open .polaroid-sheet.ejected {
+      transform: translateY(0);
+    }
+    .polaroid-sheet img {
+      max-width: 100%;
+      max-height: 66dvh;
       width: auto;
       height: auto;
-      margin: 0 auto 12px;
-      border-radius: 10px;
+      border-radius: 4px;
       display: block;
+      filter: brightness(0.22) contrast(0.6) sepia(0.85) blur(6px);
+      transition: filter 2.4s ease-out 0.45s;
+    }
+    .modal.open .polaroid-sheet.ejected img {
+      filter: brightness(1) contrast(1.03) sepia(0.08) blur(0px);
+    }
+    .develop-hint {
+      text-align: center;
+      font-size: 12px;
+      color: #6B5846;
+      margin-top: 8px;
+      letter-spacing: 1px;
     }
     .modal-actions {
+      margin-top: 12px;
       display: flex;
-      justify-content: flex-end;
-      gap: 10px;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
     }
     .btn-sub {
-      background: #1E2B22;
+      background: #26382C;
       color: #F4EFE6;
       border: 1px solid #486351;
-      border-radius: 8px;
-      padding: 9px 16px;
+      border-radius: 999px;
+      padding: 10px 20px;
       font-size: 14px;
       cursor: pointer;
     }
   </style>
 </head>
 <body>
+  <div id="flashLayer" class="flash-layer"></div>
+
   <div class="wrap">
     <div class="stage-outer">
-      <div id="stage" class="stage">
+      <!-- 預設直式版面 -->
+      <div id="stage" class="stage portrait">
         <video id="video" playsinline autoplay muted style="display:none;"></video>
-        <canvas id="canvas" width="1024" height="724"></canvas>
+        <canvas id="canvas" width="724" height="1024"></canvas>
       </div>
     </div>
 
@@ -175,8 +234,14 @@
           <span>套用 AR 頭框</span>
         </label>
 
-        <button type="button" class="tool-btn" id="orientBtn">版面：橫式</button>
+        <button type="button" class="tool-btn" id="orientBtn">版面：直式</button>
         <button type="button" class="tool-btn emoji-btn" id="flipCamBtn" title="翻轉鏡頭" aria-label="翻轉鏡頭">🔄</button>
+
+        <label class="tool-btn">
+          <span>🖼️ 上傳照片</span>
+          <input type="file" id="uploadPhotoInput" accept="image/*" hidden />
+        </label>
+        <button type="button" class="tool-btn" id="backToCamBtn" style="display:none;">📷 切回相機</button>
       </div>
 
       <button type="button" class="btn" id="snapBtn">拍照並下載明信片</button>
@@ -184,8 +249,14 @@
   </div>
 
   <div id="modal" class="modal">
-    <div class="modal-box">
-      <img id="resultImg" alt="明信片成品" />
+    <div class="printer-slot">
+      <div class="slot-lip"></div>
+      <div class="photo-eject-clip">
+        <div id="polaroidSheet" class="polaroid-sheet">
+          <img id="resultImg" alt="明信片成品" />
+          <div class="develop-hint">象山紀念明信片 ‧ 顯影完成</div>
+        </div>
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn-sub" id="closeBtn">重拍</button>
         <button type="button" class="btn" id="saveBtn">儲存圖片</button>
@@ -201,14 +272,19 @@
     const useHeadpieceEl = document.getElementById('useHeadpiece');
     const orientBtn = document.getElementById('orientBtn');
     const flipCamBtn = document.getElementById('flipCamBtn');
+    const uploadPhotoInput = document.getElementById('uploadPhotoInput');
+    const backToCamBtn = document.getElementById('backToCamBtn');
+    const flashLayer = document.getElementById('flashLayer');
 
     const LANDSCAPE_FRAME = 'frame_2.png';
     const PORTRAIT_FRAME = 'frame_3.png';
     const AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
 
-    let isPortrait = false;
+    // 預設直式版面
+    let isPortrait = true;
     let facingMode = 'user';
     let currentStream = null;
+    let uploadedPhoto = null;
 
     let landscapeFrame = null;
     let portraitFrame = null;
@@ -216,7 +292,7 @@
     let faceLandmarks = null;
 
     function isMirrored() {
-      return facingMode === 'user';
+      return !uploadedPhoto && facingMode === 'user';
     }
 
     function getTodayDate() {
@@ -298,12 +374,10 @@
       });
     }
 
-    // 拍完照才蓋上日期：
-    // 橫式：x = 2.57cm, y = 25.59cm
-    // 直式：x = 2.15 - 0.3 = 1.85cm, y = 36.78cm
+    // 拍完照才蓋上日期（字體縮小，維持指定座標與 3.6 度傾斜）
     function drawDateStampOnSnapshot(targetCtx, w, h) {
       const dateStr = getTodayDate();
-      const cmX = isPortrait ? (2.15 - 0.3) : 2.57;
+      const cmX = isPortrait ? 1.85 : 2.57;
       const cmY = isPortrait ? 36.78 : 25.59;
 
       const refW = isPortrait ? 21.0 : 42.0;
@@ -312,10 +386,11 @@
       const px = w * (cmX / refW);
       const py = h * (cmY / refH);
       const boxW = w * (4.45 / refW);
-      const boxH = Math.max(14, h * (0.86 / refH));
+      const boxH = Math.max(12, h * (0.86 / refH));
       const rad = (3.6 * Math.PI) / 180;
 
-      const fontSize = Math.max(14, Math.round(boxH * 1.15));
+      // 日期字體再縮小一些
+      const fontSize = Math.max(11, Math.round(boxH * 0.85));
       const safeX = Math.max(8, Math.min(px, w - boxW - 8));
       const safeY = Math.max(fontSize, Math.min(py, h - fontSize));
 
@@ -326,7 +401,7 @@
       targetCtx.textBaseline = 'middle';
 
       targetCtx.strokeStyle = 'rgba(244, 239, 230, 0.75)';
-      targetCtx.lineWidth = 3;
+      targetCtx.lineWidth = 2.5;
       targetCtx.strokeText(dateStr, 0, 0);
 
       targetCtx.fillStyle = 'rgba(25, 23, 20, 0.95)';
@@ -334,8 +409,59 @@
       targetCtx.restore();
     }
 
-    function drawHeadpiece() {
-      if (!useHeadpieceEl.checked || !arSource || !faceLandmarks) return;
+    // 等比例 cover 繪製影像（直式與橫式皆不會壓縮或拉長人像比例）
+    function drawCoverMedia(source, srcW, srcH, targetW, targetH, mirror) {
+      const srcRatio = srcW / srcH;
+      const targetRatio = targetW / targetH;
+      let drawW, drawH, offsetX, offsetY;
+
+      if (srcRatio > targetRatio) {
+        drawH = targetH;
+        drawW = targetH * srcRatio;
+        offsetX = (targetW - drawW) / 2;
+        offsetY = 0;
+      } else {
+        drawW = targetW;
+        drawH = targetW / srcRatio;
+        offsetX = 0;
+        offsetY = (targetH - drawH) / 2;
+      }
+
+      ctx.save();
+      if (mirror) {
+        ctx.translate(targetW, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(source, offsetX, offsetY, drawW, drawH);
+      ctx.restore();
+    }
+
+    // 換算 MediaPipe 標準化座標到等比例 cover 畫布座標（確保直式時頭框與人臉比例一致）
+    function mapLandmarkToCover(nx, ny, srcW, srcH, targetW, targetH, mirror) {
+      const srcRatio = srcW / srcH;
+      const targetRatio = targetW / targetH;
+      let drawW, drawH, offsetX, offsetY;
+
+      if (srcRatio > targetRatio) {
+        drawH = targetH;
+        drawW = targetH * srcRatio;
+        offsetX = (targetW - drawW) / 2;
+        offsetY = 0;
+      } else {
+        drawW = targetW;
+        drawH = targetW / srcRatio;
+        offsetX = 0;
+        offsetY = (targetH - drawH) / 2;
+      }
+
+      const rawX = offsetX + nx * drawW;
+      const x = mirror ? (targetW - rawX) : rawX;
+      const y = offsetY + ny * drawH;
+      return { x, y };
+    }
+
+    function drawHeadpiece(srcW, srcH) {
+      if (uploadedPhoto || !useHeadpieceEl.checked || !arSource || !faceLandmarks) return;
 
       const forehead = faceLandmarks[10];
       const chin = faceLandmarks[152];
@@ -347,29 +473,26 @@
       const h = canvas.height;
       const mirrored = isMirrored();
 
-      const mapX = (nx) => (mirrored ? (1 - nx) : nx) * w;
-      const mapY = (ny) => ny * h;
+      const ptA = mapLandmarkToCover(leftCheek.x, leftCheek.y, srcW, srcH, w, h, mirrored);
+      const ptB = mapLandmarkToCover(rightCheek.x, rightCheek.y, srcW, srcH, w, h, mirrored);
+      const ptF = mapLandmarkToCover(forehead.x, forehead.y, srcW, srcH, w, h, mirrored);
+      const ptC = mapLandmarkToCover(chin.x, chin.y, srcW, srcH, w, h, mirrored);
 
-      const ptA = { x: mapX(leftCheek.x), y: mapY(leftCheek.y) };
-      const ptB = { x: mapX(rightCheek.x), y: mapY(rightCheek.y) };
       const screenLeft = ptA.x <= ptB.x ? ptA : ptB;
       const screenRight = ptA.x <= ptB.x ? ptB : ptA;
 
-      const fy = mapY(forehead.y);
-      const cy = mapY(chin.y);
-
       const cx = (screenLeft.x + screenRight.x) / 2;
-      const faceMidY = (fy + cy) / 2;
+      const faceMidY = (ptF.y + ptC.y) / 2;
 
       const dx = screenRight.x - screenLeft.x;
       const dy = screenRight.y - screenLeft.y;
       const faceW = Math.hypot(dx, dy);
       const angle = Math.atan2(dy, dx);
 
-      const srcW = arSource.naturalWidth || arSource.width || 512;
-      const srcH = arSource.naturalHeight || arSource.height || 512;
+      const arW = arSource.naturalWidth || arSource.width || 512;
+      const arH = arSource.naturalHeight || arSource.height || 512;
       const drawW = faceW * 1.85;
-      const drawH = drawW * (srcH / srcW);
+      const drawH = drawW * (arH / arW);
 
       ctx.save();
       ctx.translate(cx, faceMidY);
@@ -389,35 +512,19 @@
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      if (video.readyState >= 2 && video.videoWidth > 0) {
-        const vr = video.videoWidth / video.videoHeight;
-        const cr = w / h;
-        let dw, dh, ox, oy;
-        if (vr > cr) {
-          dh = h;
-          dw = h * vr;
-          ox = (w - dw) / 2;
-          oy = 0;
-        } else {
-          dw = w;
-          dh = w / vr;
-          ox = 0;
-          oy = (h - dh) / 2;
-        }
-
-        ctx.save();
-        if (isMirrored()) {
-          ctx.translate(w, 0);
-          ctx.scale(-1, 1);
-        }
-        ctx.drawImage(video, ox, oy, dw, dh);
-        ctx.restore();
+      if (uploadedPhoto) {
+        const pw = uploadedPhoto.naturalWidth || uploadedPhoto.width;
+        const ph = uploadedPhoto.naturalHeight || uploadedPhoto.height;
+        drawCoverMedia(uploadedPhoto, pw, ph, w, h, false);
+      } else if (video.readyState >= 2 && video.videoWidth > 0) {
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        drawCoverMedia(video, vw, vh, w, h, isMirrored());
+        drawHeadpiece(vw, vh);
       } else {
         ctx.fillStyle = '#141D17';
         ctx.fillRect(0, 0, w, h);
       }
-
-      drawHeadpiece();
 
       const activeFrameImg = isPortrait ? portraitFrame : landscapeFrame;
       if (activeFrameImg) {
@@ -477,7 +584,7 @@
           });
 
           async function track() {
-            if (video.readyState >= 2 && faceMeshInstance) {
+            if (!uploadedPhoto && video.readyState >= 2 && faceMeshInstance) {
               try { await faceMeshInstance.send({ image: video }); } catch (_) {}
             }
             requestAnimationFrame(track);
@@ -503,9 +610,32 @@
     });
 
     flipCamBtn.addEventListener('click', async () => {
+      uploadedPhoto = null;
+      backToCamBtn.style.display = 'none';
       facingMode = facingMode === 'user' ? 'environment' : 'user';
       faceLandmarks = null;
       await openCameraStream();
+    });
+
+    uploadPhotoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedPhoto = img;
+          backToCamBtn.style.display = 'inline-flex';
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    backToCamBtn.addEventListener('click', () => {
+      uploadedPhoto = null;
+      uploadPhotoInput.value = '';
+      backToCamBtn.style.display = 'none';
     });
 
     initAssets();
@@ -513,23 +643,53 @@
     initCameraAndAR();
 
     const modal = document.getElementById('modal');
+    const polaroidSheet = document.getElementById('polaroidSheet');
     const resultImg = document.getElementById('resultImg');
 
     document.getElementById('snapBtn').addEventListener('click', () => {
+      // 1. 快門閃光
+      flashLayer.classList.add('active');
+      requestAnimationFrame(() => {
+        setTimeout(() => flashLayer.classList.remove('active'), 60);
+      });
+
+      // 2. 合成復古微暖色調明信片與郵戳日期
       const snapCanvas = document.createElement('canvas');
       snapCanvas.width = canvas.width;
       snapCanvas.height = canvas.height;
       const sCtx = snapCanvas.getContext('2d');
 
+      sCtx.filter = 'contrast(1.04) saturate(0.92) sepia(0.12)';
       sCtx.drawImage(canvas, 0, 0);
+      sCtx.filter = 'none';
+
+      // 淡淡復古暗角
+      const vignette = sCtx.createRadialGradient(
+        snapCanvas.width / 2, snapCanvas.height / 2, snapCanvas.width * 0.35,
+        snapCanvas.width / 2, snapCanvas.height / 2, Math.max(snapCanvas.width, snapCanvas.height) * 0.72
+      );
+      vignette.addColorStop(0, 'rgba(0,0,0,0)');
+      vignette.addColorStop(1, 'rgba(30, 22, 14, 0.22)');
+      sCtx.fillStyle = vignette;
+      sCtx.fillRect(0, 0, snapCanvas.width, snapCanvas.height);
+
       drawDateStampOnSnapshot(sCtx, snapCanvas.width, snapCanvas.height);
 
+      // 3. 觸發洗照片吐出與逐漸顯影動畫
+      polaroidSheet.classList.remove('ejected');
       resultImg.src = snapCanvas.toDataURL('image/png');
       modal.classList.add('open');
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          polaroidSheet.classList.add('ejected');
+        });
+      });
     });
 
     document.getElementById('closeBtn').addEventListener('click', () => {
       modal.classList.remove('open');
+      polaroidSheet.classList.remove('ejected');
     });
 
     document.getElementById('saveBtn').addEventListener('click', () => {
