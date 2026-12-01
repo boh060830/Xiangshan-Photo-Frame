@@ -25,13 +25,27 @@
       border-radius: 16px;
       padding: 16px;
     }
+    .stage-outer {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      background: #141D17;
+      border-radius: 12px;
+      padding: 10px;
+    }
     .stage {
       position: relative;
       width: 100%;
+      max-width: 100%;
       aspect-ratio: 1024 / 724;
       background: #141D17;
-      border-radius: 12px;
+      border-radius: 10px;
       overflow: hidden;
+      transition: max-width 0.25s ease;
+    }
+    .stage.portrait {
+      max-width: 520px;
+      aspect-ratio: 724 / 1024;
     }
     canvas {
       width: 100%;
@@ -46,17 +60,25 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .toggle-label {
-      display: inline-flex;
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+    }
+    .toggle-label, .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       font-size: 14px;
       cursor: pointer;
       background: #1E2B22;
+      color: #F4EFE6;
       border: 1px solid #486351;
-      padding: 9px 14px;
+      padding: 9px 13px;
       border-radius: 10px;
     }
+    .tool-btn:hover { background: #2E4436; }
     .toggle-label input {
       width: 17px;
       height: 17px;
@@ -98,12 +120,17 @@
       max-width: 720px;
       width: 100%;
       padding: 16px;
+      max-height: 92vh;
+      overflow: auto;
     }
     .modal-box img {
-      width: 100%;
+      max-width: 100%;
+      max-height: 70vh;
+      width: auto;
+      height: auto;
+      margin: 0 auto 12px;
       border-radius: 10px;
       display: block;
-      margin-bottom: 12px;
     }
     .modal-actions {
       display: flex;
@@ -123,16 +150,23 @@
 </head>
 <body>
   <div class="wrap">
-    <div class="stage">
-      <video id="video" playsinline autoplay muted style="display:none;"></video>
-      <canvas id="canvas" width="1024" height="724"></canvas>
+    <div class="stage-outer">
+      <div id="stage" class="stage">
+        <video id="video" playsinline autoplay muted style="display:none;"></video>
+        <canvas id="canvas" width="1024" height="724"></canvas>
+      </div>
     </div>
 
     <div class="bar">
-      <label class="toggle-label">
-        <input type="checkbox" id="useHeadpiece" checked />
-        <span>套用 AR 頭框</span>
-      </label>
+      <div class="controls">
+        <label class="toggle-label">
+          <input type="checkbox" id="useHeadpiece" checked />
+          <span>套用 AR 頭框</span>
+        </label>
+
+        <button type="button" class="tool-btn" id="orientBtn">版面：橫式</button>
+        <button type="button" class="tool-btn" id="flipCamBtn">鏡頭：前鏡頭</button>
+      </div>
 
       <button type="button" class="btn" id="snapBtn">拍照並下載明信片</button>
     </div>
@@ -151,26 +185,43 @@
   </div>
 
   <script>
+    const stage = document.getElementById('stage');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const video = document.getElementById('video');
     const useHeadpieceEl = document.getElementById('useHeadpiece');
+    const orientBtn = document.getElementById('orientBtn');
+    const flipCamBtn = document.getElementById('flipCamBtn');
     const statusMsg = document.getElementById('statusMsg');
 
-    const FRAME_CANDIDATES = ['frame_2.png', 'frame.png', 'frame_2.jpg', 'frame.jpg'];
+    // 全部優先載入 PNG 檔
+    const LANDSCAPE_FRAME_CANDIDATES = ['frame_2.png', 'frame.png', 'frame_2.jpg', 'frame.jpg'];
+    const PORTRAIT_FRAME_CANDIDATES = ['frame_3.png', 'portrait.png', 'frame_3.jpg', 'portrait.jpg'];
     const AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
 
-    let frameSource = null;
+    let isPortrait = false;
+    let facingMode = 'user'; // 'user' 前鏡頭(鏡像), 'environment' 後鏡頭
+    let currentStream = null;
+
+    let landscapeFrame = null;
+    let portraitFrame = null;
     let arSource = null;
     let faceLandmarks = null;
-    let frameName = '';
+
+    let landName = '';
+    let portName = '';
     let arName = '';
     let camState = '相機啟動中';
 
+    function isMirrored() {
+      return facingMode === 'user';
+    }
+
     function refreshStatus() {
-      const fTxt = frameName ? `相片框：${frameName}` : '相片框：未找到';
-      const aTxt = arName ? `頭框：${arName}` : '頭框：未找到';
-      statusMsg.textContent = `${camState} ｜ ${fTxt} ｜ ${aTxt}`;
+      const activeFrame = isPortrait ? (portName || '未找到') : (landName || '未找到');
+      const orientTxt = isPortrait ? '直式' : '橫式';
+      const camSide = facingMode === 'user' ? '前鏡頭' : '後鏡頭';
+      statusMsg.textContent = `${camState}（${camSide}）｜ 版面：${orientTxt} ｜ 相片框：${activeFrame} ｜ 頭框：${arName || '未找到'}`;
     }
 
     function getTodayDate() {
@@ -243,9 +294,13 @@
     }
 
     function initAssets() {
-      loadFirstAvailable(FRAME_CANDIDATES, 0, (img, name) => {
-        frameSource = makeTransparent(img, 'frame');
-        frameName = name;
+      loadFirstAvailable(LANDSCAPE_FRAME_CANDIDATES, 0, (img, name) => {
+        landscapeFrame = makeTransparent(img, 'frame');
+        landName = name;
+      });
+      loadFirstAvailable(PORTRAIT_FRAME_CANDIDATES, 0, (img, name) => {
+        portraitFrame = makeTransparent(img, 'frame');
+        portName = name;
       });
       loadFirstAvailable(AR_CANDIDATES, 0, (img, name) => {
         arSource = makeTransparent(img, 'ar');
@@ -253,13 +308,21 @@
       });
     }
 
-    // 拍完照才蓋上日期：以左上角 (0, 0) 為原點，x: 3.57cm, y: 25.19cm，長 4.45cm、寬 0.86cm、傾斜 3.6 度
+    // 拍完照才蓋上日期：
+    // 橫式：原 (3.57cm, 25.19cm) 再往左 1.5cm、往下 0.4cm -> (2.07cm, 25.59cm)
+    // 直式：(2.85cm, 36.38cm)
     function drawDateStampOnSnapshot(targetCtx, w, h) {
       const dateStr = getTodayDate();
-      const px = w * (3.57 / 21.0);
-      const py = h * (25.19 / 29.7);
-      const boxW = w * (4.45 / 21.0);
-      const boxH = h * (0.86 / 29.7);
+      const cmX = isPortrait ? 2.85 : (3.57 - 1.5); // 2.07cm
+      const cmY = isPortrait ? 36.38 : (25.19 + 0.4); // 25.59cm
+
+      const refW = isPortrait ? 21.0 : 42.0;
+      const refH = isPortrait ? 42.0 : 29.7;
+
+      const px = w * (cmX / refW);
+      const py = h * (cmY / refH);
+      const boxW = w * (4.45 / refW);
+      const boxH = Math.max(14, h * (0.86 / refH));
       const rad = (3.6 * Math.PI) / 180;
 
       const fontSize = Math.max(14, Math.round(boxH * 1.15));
@@ -292,20 +355,24 @@
 
       const w = canvas.width;
       const h = canvas.height;
+      const mirrored = isMirrored();
 
-      const screenLeftX = (1 - rightCheek.x) * w;
-      const screenLeftY = rightCheek.y * h;
-      const screenRightX = (1 - leftCheek.x) * w;
-      const screenRightY = leftCheek.y * h;
+      const mapX = (nx) => (mirrored ? (1 - nx) : nx) * w;
+      const mapY = (ny) => ny * h;
 
-      const fy = forehead.y * h;
-      const cy = chin.y * h;
+      const ptA = { x: mapX(leftCheek.x), y: mapY(leftCheek.y) };
+      const ptB = { x: mapX(rightCheek.x), y: mapY(rightCheek.y) };
+      const screenLeft = ptA.x <= ptB.x ? ptA : ptB;
+      const screenRight = ptA.x <= ptB.x ? ptB : ptA;
 
-      const cx = (screenLeftX + screenRightX) / 2;
+      const fy = mapY(forehead.y);
+      const cy = mapY(chin.y);
+
+      const cx = (screenLeft.x + screenRight.x) / 2;
       const faceMidY = (fy + cy) / 2;
 
-      const dx = screenRightX - screenLeftX;
-      const dy = screenRightY - screenLeftY;
+      const dx = screenRight.x - screenLeft.x;
+      const dy = screenRight.y - screenLeft.y;
       const faceW = Math.hypot(dx, dy);
       const angle = Math.atan2(dy, dx);
 
@@ -349,8 +416,10 @@
         }
 
         ctx.save();
-        ctx.translate(w, 0);
-        ctx.scale(-1, 1);
+        if (isMirrored()) {
+          ctx.translate(w, 0);
+          ctx.scale(-1, 1);
+        }
         ctx.drawImage(video, ox, oy, dw, dh);
         ctx.restore();
       } else {
@@ -360,8 +429,9 @@
 
       drawHeadpiece();
 
-      if (frameSource) {
-        ctx.drawImage(frameSource, 0, 0, w, h);
+      const activeFrameImg = isPortrait ? portraitFrame : landscapeFrame;
+      if (activeFrameImg) {
+        ctx.drawImage(activeFrameImg, 0, 0, w, h);
       }
 
       requestAnimationFrame(render);
@@ -381,41 +451,53 @@
       });
     }
 
-    async function initCameraAndAR() {
-      try {
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          camState = '請用 localhost 或 HTTPS 開啟以使用相機';
-          refreshStatus();
-          return;
-        }
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-          audio: false
-        });
-        video.srcObject = stream;
-        await video.play();
-        camState = '相機已啟動（鏡像）';
-        refreshStatus();
-      } catch (err) {
-        camState = '相機未啟動（請確認瀏覽器相機權限）';
+    let faceMeshStarted = false;
+    let faceMeshInstance = null;
+
+    async function openCameraStream() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        camState = '請用 localhost 或 HTTPS 開啟以使用相機';
         refreshStatus();
         return;
       }
+      if (currentStream) {
+        currentStream.getTracks().forEach((t) => t.stop());
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: facingMode } },
+          audio: false
+        });
+        currentStream = stream;
+        video.srcObject = stream;
+        await video.play();
+        camState = '相機已啟動';
+        refreshStatus();
+      } catch (err) {
+        camState = '相機未啟動（請確認相機權限或裝置是否有該鏡頭）';
+        refreshStatus();
+      }
+    }
 
+    async function initCameraAndAR() {
+      await openCameraStream();
+
+      if (faceMeshStarted) return;
+      faceMeshStarted = true;
       try {
         await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js');
         if (typeof window.FaceMesh === 'function') {
-          const faceMesh = new window.FaceMesh({
+          faceMeshInstance = new window.FaceMesh({
             locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
           });
-          faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true });
-          faceMesh.onResults((res) => {
+          faceMeshInstance.setOptions({ maxNumFaces: 1, refineLandmarks: true });
+          faceMeshInstance.onResults((res) => {
             faceLandmarks = (res.multiFaceLandmarks && res.multiFaceLandmarks[0]) || null;
           });
 
           async function track() {
-            if (video.readyState >= 2) {
-              try { await faceMesh.send({ image: video }); } catch (_) {}
+            if (video.readyState >= 2 && faceMeshInstance) {
+              try { await faceMeshInstance.send({ image: video }); } catch (_) {}
             }
             requestAnimationFrame(track);
           }
@@ -423,6 +505,29 @@
         }
       } catch (_) {}
     }
+
+    orientBtn.addEventListener('click', () => {
+      isPortrait = !isPortrait;
+      if (isPortrait) {
+        canvas.width = 724;
+        canvas.height = 1024;
+        stage.classList.add('portrait');
+        orientBtn.textContent = '版面：直式';
+      } else {
+        canvas.width = 1024;
+        canvas.height = 724;
+        stage.classList.remove('portrait');
+        orientBtn.textContent = '版面：橫式';
+      }
+      refreshStatus();
+    });
+
+    flipCamBtn.addEventListener('click', async () => {
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      flipCamBtn.textContent = facingMode === 'user' ? '鏡頭：前鏡頭' : '鏡頭：後鏡頭';
+      faceLandmarks = null;
+      await openCameraStream();
+    });
 
     initAssets();
     render();
@@ -450,7 +555,8 @@
 
     document.getElementById('saveBtn').addEventListener('click', () => {
       const a = document.createElement('a');
-      a.download = `象山明信片_${getTodayDate().replace(/\//g, '-')}.png`;
+      const suffix = isPortrait ? '直式' : '橫式';
+      a.download = `象山明信片_${suffix}_${getTodayDate().replace(/\//g, '-')}.png`;
       a.href = resultImg.src;
       a.click();
     });
