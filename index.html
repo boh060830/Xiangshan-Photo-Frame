@@ -8,43 +8,50 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 20px;
+      padding: 10px;
       background: #1E2B22;
       color: #F4EFE6;
       font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      min-height: 100vh;
+      justify-content: center;
+      min-height: 100dvh;
     }
     .wrap {
       width: 100%;
-      max-width: 900px;
+      max-width: 1120px;
       background: #26382C;
       border: 1px solid #3A4F41;
       border-radius: 16px;
-      padding: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
     .stage-outer {
       width: 100%;
+      height: calc(100dvh - 110px);
+      min-height: 360px;
       display: flex;
+      align-items: center;
       justify-content: center;
       background: #141D17;
       border-radius: 12px;
-      padding: 10px;
+      padding: 6px;
+      overflow: hidden;
     }
     .stage {
       position: relative;
-      width: 100%;
+      height: 100%;
+      width: auto;
       max-width: 100%;
       aspect-ratio: 1024 / 724;
       background: #141D17;
       border-radius: 10px;
       overflow: hidden;
-      transition: max-width 0.25s ease;
     }
     .stage.portrait {
-      max-width: 520px;
       aspect-ratio: 724 / 1024;
     }
     canvas {
@@ -53,12 +60,11 @@
       display: block;
     }
     .bar {
-      margin-top: 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
     .controls {
       display: flex;
@@ -69,14 +75,21 @@
     .toggle-label, .tool-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 6px;
       font-size: 14px;
       cursor: pointer;
       background: #1E2B22;
       color: #F4EFE6;
       border: 1px solid #486351;
-      padding: 9px 13px;
+      padding: 8px 13px;
       border-radius: 10px;
+      min-height: 40px;
+    }
+    .emoji-btn {
+      font-size: 18px;
+      padding: 6px 12px;
+      line-height: 1;
     }
     .tool-btn:hover { background: #2E4436; }
     .toggle-label input {
@@ -90,26 +103,21 @@
       color: #fff;
       border: none;
       border-radius: 999px;
-      padding: 11px 24px;
+      padding: 10px 22px;
       font-size: 15px;
       font-weight: bold;
       cursor: pointer;
+      min-height: 42px;
     }
     .btn:hover { background: #A67B5B; }
-    .hint {
-      margin-top: 10px;
-      font-size: 12px;
-      color: #B7C9BC;
-      line-height: 1.5;
-    }
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.8);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 14px;
       z-index: 50;
     }
     .modal.open { display: flex; }
@@ -117,15 +125,15 @@
       background: #26382C;
       border: 1px solid #5C7A58;
       border-radius: 14px;
-      max-width: 720px;
+      max-width: 760px;
       width: 100%;
-      padding: 16px;
-      max-height: 92vh;
+      padding: 14px;
+      max-height: 94dvh;
       overflow: auto;
     }
     .modal-box img {
       max-width: 100%;
-      max-height: 70vh;
+      max-height: 74dvh;
       width: auto;
       height: auto;
       margin: 0 auto 12px;
@@ -165,13 +173,11 @@
         </label>
 
         <button type="button" class="tool-btn" id="orientBtn">版面：橫式</button>
-        <button type="button" class="tool-btn" id="flipCamBtn">鏡頭：前鏡頭</button>
+        <button type="button" class="tool-btn emoji-btn" id="flipCamBtn" title="翻轉鏡頭" aria-label="翻轉鏡頭">🔄</button>
       </div>
 
       <button type="button" class="btn" id="snapBtn">拍照並下載明信片</button>
     </div>
-
-    <div id="statusMsg" class="hint">正在初始化...</div>
   </div>
 
   <div id="modal" class="modal">
@@ -192,15 +198,13 @@
     const useHeadpieceEl = document.getElementById('useHeadpiece');
     const orientBtn = document.getElementById('orientBtn');
     const flipCamBtn = document.getElementById('flipCamBtn');
-    const statusMsg = document.getElementById('statusMsg');
 
-    // 全部優先載入 PNG 檔
-    const LANDSCAPE_FRAME_CANDIDATES = ['frame_2.png', 'frame.png', 'frame_2.jpg', 'frame.jpg'];
-    const PORTRAIT_FRAME_CANDIDATES = ['frame_3.png', 'portrait.png', 'frame_3.jpg', 'portrait.jpg'];
+    const LANDSCAPE_FRAME = 'frame_2.png';
+    const PORTRAIT_FRAME = 'frame_3.png';
     const AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
 
     let isPortrait = false;
-    let facingMode = 'user'; // 'user' 前鏡頭(鏡像), 'environment' 後鏡頭
+    let facingMode = 'user';
     let currentStream = null;
 
     let landscapeFrame = null;
@@ -208,20 +212,8 @@
     let arSource = null;
     let faceLandmarks = null;
 
-    let landName = '';
-    let portName = '';
-    let arName = '';
-    let camState = '相機啟動中';
-
     function isMirrored() {
       return facingMode === 'user';
-    }
-
-    function refreshStatus() {
-      const activeFrame = isPortrait ? (portName || '未找到') : (landName || '未找到');
-      const orientTxt = isPortrait ? '直式' : '橫式';
-      const camSide = facingMode === 'user' ? '前鏡頭' : '後鏡頭';
-      statusMsg.textContent = `${camState}（${camSide}）｜ 版面：${orientTxt} ｜ 相片框：${activeFrame} ｜ 頭框：${arName || '未找到'}`;
     }
 
     function getTodayDate() {
@@ -276,45 +268,40 @@
       }
     }
 
+    function loadSingleImage(fileName, onLoaded) {
+      const img = new Image();
+      img.onload = () => onLoaded(img);
+      img.src = encodeURI(fileName);
+    }
+
     function loadFirstAvailable(candidates, idx, onLoaded) {
-      if (idx >= candidates.length) {
-        refreshStatus();
-        return;
-      }
+      if (idx >= candidates.length) return;
       const candidate = candidates[idx];
       const img = new Image();
-      img.onload = () => {
-        onLoaded(img, candidate);
-        refreshStatus();
-      };
-      img.onerror = () => {
-        loadFirstAvailable(candidates, idx + 1, onLoaded);
-      };
+      img.onload = () => onLoaded(img);
+      img.onerror = () => loadFirstAvailable(candidates, idx + 1, onLoaded);
       img.src = encodeURI(candidate);
     }
 
     function initAssets() {
-      loadFirstAvailable(LANDSCAPE_FRAME_CANDIDATES, 0, (img, name) => {
+      loadSingleImage(LANDSCAPE_FRAME, (img) => {
         landscapeFrame = makeTransparent(img, 'frame');
-        landName = name;
       });
-      loadFirstAvailable(PORTRAIT_FRAME_CANDIDATES, 0, (img, name) => {
+      loadSingleImage(PORTRAIT_FRAME, (img) => {
         portraitFrame = makeTransparent(img, 'frame');
-        portName = name;
       });
-      loadFirstAvailable(AR_CANDIDATES, 0, (img, name) => {
+      loadFirstAvailable(AR_CANDIDATES, 0, (img) => {
         arSource = makeTransparent(img, 'ar');
-        arName = name;
       });
     }
 
     // 拍完照才蓋上日期：
-    // 橫式：原 (3.57cm, 25.19cm) 再往左 1.5cm、往下 0.4cm -> (2.07cm, 25.59cm)
-    // 直式：(2.85cm, 36.38cm)
+    // 橫式：x = 2.07 + 0.5 = 2.57cm, y = 25.59cm
+    // 直式：x = 2.85 - 0.7 = 2.15cm, y = 36.38 + 0.4 = 36.78cm
     function drawDateStampOnSnapshot(targetCtx, w, h) {
       const dateStr = getTodayDate();
-      const cmX = isPortrait ? 2.85 : (3.57 - 1.5); // 2.07cm
-      const cmY = isPortrait ? 36.38 : (25.19 + 0.4); // 25.59cm
+      const cmX = isPortrait ? (2.85 - 0.7) : (2.07 + 0.5);
+      const cmY = isPortrait ? (36.38 + 0.4) : 25.59;
 
       const refW = isPortrait ? 21.0 : 42.0;
       const refH = isPortrait ? 42.0 : 29.7;
@@ -455,11 +442,7 @@
     let faceMeshInstance = null;
 
     async function openCameraStream() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        camState = '請用 localhost 或 HTTPS 開啟以使用相機';
-        refreshStatus();
-        return;
-      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
       if (currentStream) {
         currentStream.getTracks().forEach((t) => t.stop());
       }
@@ -471,12 +454,7 @@
         currentStream = stream;
         video.srcObject = stream;
         await video.play();
-        camState = '相機已啟動';
-        refreshStatus();
-      } catch (err) {
-        camState = '相機未啟動（請確認相機權限或裝置是否有該鏡頭）';
-        refreshStatus();
-      }
+      } catch (_) {}
     }
 
     async function initCameraAndAR() {
@@ -519,12 +497,10 @@
         stage.classList.remove('portrait');
         orientBtn.textContent = '版面：橫式';
       }
-      refreshStatus();
     });
 
     flipCamBtn.addEventListener('click', async () => {
       facingMode = facingMode === 'user' ? 'environment' : 'user';
-      flipCamBtn.textContent = facingMode === 'user' ? '鏡頭：前鏡頭' : '鏡頭：後鏡頭';
       faceLandmarks = null;
       await openCameraStream();
     });
