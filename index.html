@@ -56,7 +56,7 @@
       width: auto;
       height: 100%;
       max-width: 100%;
-      aspect-ratio: 3 / 4;
+      aspect-ratio: 724 / 1024;
     }
     canvas {
       width: 100%;
@@ -197,7 +197,6 @@
       height: auto;
       border-radius: 4px;
       display: block;
-      /* 允許手機與瀏覽器長按圖片儲存 */
       -webkit-touch-callout: default;
       user-select: auto;
       -webkit-user-select: auto;
@@ -252,7 +251,7 @@
     <div class="stage-outer">
       <div id="stage" class="stage portrait">
         <video id="video" playsinline autoplay muted style="display:none;"></video>
-        <canvas id="canvas" width="750" height="1000"></canvas>
+        <canvas id="canvas" width="724" height="1024"></canvas>
         <button type="button" class="snap-floating-btn" id="snapBtn">拍照並下載明信片</button>
       </div>
     </div>
@@ -264,6 +263,8 @@
           <span>套用 AR 頭框</span>
         </label>
 
+        <button type="button" class="tool-btn" id="arStyleBtn">頭框：象山</button>
+        <button type="button" class="tool-btn" id="frameStyleBtn">相框：款式 1</button>
         <button type="button" class="tool-btn" id="orientBtn">版面：直式</button>
         <button type="button" class="tool-btn emoji-btn" id="flipCamBtn" title="翻轉鏡頭" aria-label="翻轉鏡頭">🔄</button>
 
@@ -298,25 +299,76 @@
     const ctx = canvas.getContext('2d');
     const video = document.getElementById('video');
     const useHeadpieceEl = document.getElementById('useHeadpiece');
+    const arStyleBtn = document.getElementById('arStyleBtn');
+    const frameStyleBtn = document.getElementById('frameStyleBtn');
     const orientBtn = document.getElementById('orientBtn');
     const flipCamBtn = document.getElementById('flipCamBtn');
     const uploadPhotoInput = document.getElementById('uploadPhotoInput');
     const backToCamBtn = document.getElementById('backToCamBtn');
     const flashLayer = document.getElementById('flashLayer');
 
-    const LANDSCAPE_FRAME = 'frame_2.png';
-    const PORTRAIT_FRAME = 'frame_3.png';
-    const AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
+    // 所有圖檔皆為 PNG
+    const FRAMES = {
+      landscape: ['frame_2.png', 'frame_2_1.png'],
+      portrait: ['frame_3.png', 'frame_3_1.png']
+    };
+    const XIANG_AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
+    const CUPID_AR_FILE = 'cupid.png';
 
     let isPortrait = true;
+    let frameStyleIdx = 0;
+    let arStyle = 'xiang'; // 'xiang' | 'cupid'
     let facingMode = 'user';
     let currentStream = null;
     let uploadedPhoto = null;
 
-    let landscapeFrame = null;
-    let portraitFrame = null;
-    let arSource = null;
+    const loadedFrames = {
+      landscape: [null, null],
+      portrait: [null, null]
+    };
+    const frameRatios = {
+      landscape: [1024 / 724, 1024 / 724],
+      portrait: [724 / 1024, 724 / 1024]
+    };
+
+    let xiangArSource = null;
+    let cupidArSource = null;
     let faceLandmarks = null;
+
+    function getActiveFrameImg() {
+      const orientKey = isPortrait ? 'portrait' : 'landscape';
+      return loadedFrames[orientKey][frameStyleIdx] || loadedFrames[orientKey][0];
+    }
+
+    function getActiveFrameRatio() {
+      const orientKey = isPortrait ? 'portrait' : 'landscape';
+      return frameRatios[orientKey][frameStyleIdx] || frameRatios[orientKey][0];
+    }
+
+    function getActiveArSource() {
+      if (arStyle === 'cupid') {
+        return cupidArSource || xiangArSource;
+      }
+      return xiangArSource || cupidArSource;
+    }
+
+    function applyFrameAspect() {
+      const ratio = getActiveFrameRatio();
+      stage.style.aspectRatio = `${ratio}`;
+      if (isPortrait) {
+        stage.classList.add('portrait');
+        const h = 1024;
+        const w = Math.max(1, Math.round(h * ratio));
+        canvas.width = w;
+        canvas.height = h;
+      } else {
+        stage.classList.remove('portrait');
+        const w = 1024;
+        const h = Math.max(1, Math.round(w / ratio));
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
 
     function isMirrored() {
       return !uploadedPhoto && facingMode === 'user';
@@ -390,20 +442,35 @@
     }
 
     function initAssets() {
-      loadSingleImage(LANDSCAPE_FRAME, (img) => {
-        landscapeFrame = makeTransparent(img, 'frame');
+      FRAMES.landscape.forEach((fileName, idx) => {
+        loadSingleImage(fileName, (img) => {
+          const nw = img.naturalWidth || img.width;
+          const nh = img.naturalHeight || img.height;
+          if (nw && nh) frameRatios.landscape[idx] = nw / nh;
+          loadedFrames.landscape[idx] = makeTransparent(img, 'frame');
+          if (!isPortrait && frameStyleIdx === idx) applyFrameAspect();
+        });
       });
-      loadSingleImage(PORTRAIT_FRAME, (img) => {
-        portraitFrame = makeTransparent(img, 'frame');
+
+      FRAMES.portrait.forEach((fileName, idx) => {
+        loadSingleImage(fileName, (img) => {
+          const nw = img.naturalWidth || img.width;
+          const nh = img.naturalHeight || img.height;
+          if (nw && nh) frameRatios.portrait[idx] = nw / nh;
+          loadedFrames.portrait[idx] = makeTransparent(img, 'frame');
+          if (isPortrait && frameStyleIdx === idx) applyFrameAspect();
+        });
       });
-      loadFirstAvailable(AR_CANDIDATES, 0, (img) => {
-        arSource = makeTransparent(img, 'ar');
+
+      loadFirstAvailable(XIANG_AR_CANDIDATES, 0, (img) => {
+        xiangArSource = makeTransparent(img, 'ar');
+      });
+
+      loadSingleImage(CUPID_AR_FILE, (img) => {
+        cupidArSource = makeTransparent(img, 'ar');
       });
     }
 
-    // 拍完照才蓋上日期：
-    // 橫式：x = 2.57 + 0.4 = 2.97cm, y = 25.59cm，字體放大約 1.3 倍
-    // 直式：x = 1.85cm, y = 36.78cm
     function drawDateStampOnSnapshot(targetCtx, w, h) {
       const dateStr = getTodayDate();
       const cmX = isPortrait ? 1.85 : (2.57 + 0.4);
@@ -488,7 +555,8 @@
     }
 
     function drawHeadpiece(srcW, srcH) {
-      if (uploadedPhoto || !useHeadpieceEl.checked || !arSource || !faceLandmarks) return;
+      const activeAr = getActiveArSource();
+      if (uploadedPhoto || !useHeadpieceEl.checked || !activeAr || !faceLandmarks) return;
 
       const forehead = faceLandmarks[10];
       const chin = faceLandmarks[152];
@@ -508,30 +576,43 @@
       const screenLeft = ptA.x <= ptB.x ? ptA : ptB;
       const screenRight = ptA.x <= ptB.x ? ptB : ptA;
 
-      const cx = (screenLeft.x + screenRight.x) / 2;
-      const faceMidY = (ptF.y + ptC.y) / 2;
-
       const dx = screenRight.x - screenLeft.x;
       const dy = screenRight.y - screenLeft.y;
       const faceW = Math.hypot(dx, dy);
       const angle = Math.atan2(dy, dx);
 
-      const arW = arSource.naturalWidth || arSource.width || 512;
-      const arH = arSource.naturalHeight || arSource.height || 512;
-      const drawW = faceW * 1.85;
-      const drawH = drawW * (arH / arW);
+      const arW = activeAr.naturalWidth || activeAr.width || 512;
+      const arH = activeAr.naturalHeight || activeAr.height || 512;
 
-      ctx.save();
-      ctx.translate(cx, faceMidY);
-      ctx.rotate(angle);
-      ctx.drawImage(
-        arSource,
-        -drawW / 2 + drawW * 0.16,
-        -drawH / 2 - drawH * 0.05,
-        drawW,
-        drawH
-      );
-      ctx.restore();
+      if (arStyle === 'cupid') {
+        const drawW = faceW * 1.9;
+        const drawH = drawW * (arH / arW);
+        const cx = (screenLeft.x + screenRight.x) / 2;
+        const topY = ptF.y - faceW * 0.22;
+
+        ctx.save();
+        ctx.translate(cx, topY);
+        ctx.rotate(angle);
+        ctx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
+        ctx.restore();
+      } else {
+        const cx = (screenLeft.x + screenRight.x) / 2;
+        const faceMidY = (ptF.y + ptC.y) / 2;
+        const drawW = faceW * 1.85;
+        const drawH = drawW * (arH / arW);
+
+        ctx.save();
+        ctx.translate(cx, faceMidY);
+        ctx.rotate(angle);
+        ctx.drawImage(
+          activeAr,
+          -drawW / 2 + drawW * 0.16,
+          -drawH / 2 - drawH * 0.05,
+          drawW,
+          drawH
+        );
+        ctx.restore();
+      }
     }
 
     function render() {
@@ -553,7 +634,7 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      const activeFrameImg = isPortrait ? portraitFrame : landscapeFrame;
+      const activeFrameImg = getActiveFrameImg();
       if (activeFrameImg) {
         ctx.drawImage(activeFrameImg, 0, 0, w, h);
       }
@@ -621,19 +702,21 @@
       } catch (_) {}
     }
 
+    arStyleBtn.addEventListener('click', () => {
+      arStyle = arStyle === 'xiang' ? 'cupid' : 'xiang';
+      arStyleBtn.textContent = arStyle === 'xiang' ? '頭框：象山' : '頭框：丘比特';
+    });
+
+    frameStyleBtn.addEventListener('click', () => {
+      frameStyleIdx = frameStyleIdx === 0 ? 1 : 0;
+      frameStyleBtn.textContent = frameStyleIdx === 0 ? '相框：款式 1' : '相框：款式 2';
+      applyFrameAspect();
+    });
+
     orientBtn.addEventListener('click', () => {
       isPortrait = !isPortrait;
-      if (isPortrait) {
-        canvas.width = 750;
-        canvas.height = 1000;
-        stage.classList.add('portrait');
-        orientBtn.textContent = '版面：直式';
-      } else {
-        canvas.width = 1024;
-        canvas.height = 724;
-        stage.classList.remove('portrait');
-        orientBtn.textContent = '版面：橫式';
-      }
+      orientBtn.textContent = isPortrait ? '版面：直式' : '版面：橫式';
+      applyFrameAspect();
     });
 
     flipCamBtn.addEventListener('click', async () => {
@@ -666,6 +749,7 @@
     });
 
     initAssets();
+    applyFrameAspect();
     render();
     initCameraAndAR();
 
