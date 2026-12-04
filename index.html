@@ -283,6 +283,7 @@
       justify-content: center;
       padding: 14px;
       z-index: 50;
+      perspective: 1100px;
     }
     .modal.open { display: flex; }
     .printer-slot {
@@ -303,7 +304,7 @@
     }
     .photo-eject-clip {
       width: 100%;
-      overflow: hidden;
+      overflow: visible;
       padding: 0 10px 14px;
       margin-top: -6px;
       display: flex;
@@ -326,13 +327,33 @@
       transform: translateY(-105%);
       transition: transform 1.25s cubic-bezier(0.22, 0.85, 0.36, 1);
       max-width: 100%;
+      transform-style: preserve-3d;
     }
     .modal.open .polaroid-sheet.ejected {
       transform: translateY(0);
     }
+    .modal.open .polaroid-sheet.ejected.card-spin-out {
+      animation: cardExportSpin 1.05s cubic-bezier(0.25, 0.85, 0.3, 1) forwards;
+    }
+
+    @keyframes cardExportSpin {
+      0% {
+        transform: translateY(0) rotate(0deg) scale(1);
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.68);
+      }
+      45% {
+        transform: translateY(-6px) rotate(180deg) scale(1.04);
+        box-shadow: 0 26px 54px rgba(139, 94, 60, 0.45);
+      }
+      100% {
+        transform: translateY(0) rotate(360deg) scale(1);
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.68);
+      }
+    }
+
     .polaroid-sheet img {
       max-width: 100%;
-      max-height: 60dvh;
+      max-height: 56dvh;
       width: auto;
       height: auto;
       border-radius: 4px;
@@ -381,18 +402,28 @@
       letter-spacing: 0.4px;
     }
 
-    /* 背面祝福語輸入列 */
-    .back-note-row {
+    /* 背面自訂文字提示與輸入列 */
+    .back-note-box {
       margin-top: 8px;
       display: none;
-      align-items: center;
-      gap: 6px;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 10px;
+      background: rgba(139, 94, 60, 0.08);
+      border: 1px dashed rgba(139, 94, 60, 0.42);
+      border-radius: 8px;
     }
-    .back-note-row.visible {
+    .back-note-box.visible {
       display: flex;
     }
+    .back-note-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: #5D432E;
+      line-height: 1.35;
+    }
     .note-input {
-      flex: 1;
+      width: 100%;
       background: #FCF9F2;
       color: #362C22;
       border: 1px solid #C6B69E;
@@ -440,6 +471,10 @@
       min-height: 38px;
     }
     .btn:hover { background: #A67B5B; }
+    .btn:disabled {
+      opacity: 0.72;
+      cursor: wait;
+    }
   </style>
 </head>
 <body>
@@ -500,7 +535,8 @@
             <div class="develop-track"><div class="develop-fill"></div></div>
             <div class="develop-status" id="developStatus">顯影中...</div>
           </div>
-          <div class="back-note-row" id="backNoteRow">
+          <div class="back-note-box" id="backNoteBox">
+            <div class="back-note-hint" id="backNoteHint"></div>
             <input type="text" id="postcardNoteInput" class="note-input" maxlength="40" />
           </div>
         </div>
@@ -516,7 +552,12 @@
   <script>
     const I18N = {
       zh: {
+        htmlLang: 'zh-TW',
         title: '象山 AR 明信片',
+        zhBtn: '中',
+        enBtn: 'EN',
+        jaBtn: '日文',
+        koBtn: '韓文',
         portrait: '直式',
         landscape: '橫式',
         upload: '上傳照片',
@@ -527,11 +568,13 @@
         snap: '拍照',
         retake: '重拍',
         save: '儲存',
+        savingSpin: '輸出轉圈中...',
         flipToBack: '明信片背面',
         flipToFront: '明信片正面',
         developing: '顯影中...',
         developed: '顯影完成',
-        notePlaceholder: '象山歷史短語（可修改）...',
+        backHint: '✏️ 您可以自行輸入想寫的文字（留空則顯示隨機象山歷史短語）',
+        notePlaceholder: '輸入自訂文字或使用象山歷史短語...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山明信片',
         historyQuotes: [
@@ -542,7 +585,12 @@
         ]
       },
       en: {
+        htmlLang: 'en',
         title: 'Xiangshan AR Postcard',
+        zhBtn: '中',
+        enBtn: 'EN',
+        jaBtn: '日文',
+        koBtn: '韓文',
         portrait: 'Portrait',
         landscape: 'Landscape',
         upload: 'Upload',
@@ -553,11 +601,13 @@
         snap: 'Snap',
         retake: 'Retake',
         save: 'Save',
+        savingSpin: 'Spinning Card...',
         flipToBack: 'Back Side',
         flipToFront: 'Front Side',
         developing: 'Developing...',
         developed: 'Ready',
-        notePlaceholder: 'Xiangshan historical note...',
+        backHint: '✏️ Type your own message below (or keep the random Xiangshan history quote)',
+        notePlaceholder: 'Write your custom message...',
         stampTitle: 'TAIPEI ‧ XIANGSHAN',
         filePrefix: 'Xiangshan_Postcard',
         historyQuotes: [
@@ -568,7 +618,12 @@
         ]
       },
       ja: {
+        htmlLang: 'ja',
         title: '象山 AR ポストカード',
+        zhBtn: '中国語',
+        enBtn: '英語',
+        jaBtn: '日本語',
+        koBtn: '韓国語',
         portrait: '縦向き',
         landscape: '横向き',
         upload: '写真選択',
@@ -579,11 +634,13 @@
         snap: '撮影',
         retake: '撮り直す',
         save: '保存',
+        savingSpin: '回転出力中...',
         flipToBack: '裏面を見る',
         flipToFront: '表面を見る',
         developing: '現像中...',
         developed: '現像完了',
-        notePlaceholder: '象山の歴史フレーズ...',
+        backHint: '✏️ 好きなメッセージを入力できます（空欄なら象山の歴史フレーズを表示）',
+        notePlaceholder: '自由なメッセージを入力...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山ポストカード',
         historyQuotes: [
@@ -594,7 +651,12 @@
         ]
       },
       ko: {
+        htmlLang: 'ko',
         title: '샹산 AR 엽서',
+        zhBtn: '중국어',
+        enBtn: '영어',
+        jaBtn: '일본어',
+        koBtn: '한국어',
         portrait: '세로',
         landscape: '가로',
         upload: '사진 업로드',
@@ -605,11 +667,13 @@
         snap: '촬영',
         retake: '재촬영',
         save: '저장',
+        savingSpin: '회전 출력 중...',
         flipToBack: '엽서 뒷면',
         flipToFront: '엽서 앞면',
         developing: '인화 중...',
         developed: '인화 완료',
-        notePlaceholder: '샹산 역사 문구...',
+        backHint: '✏️ 원하는 문구를 직접 입력할 수 있습니다 (비워두면 샹산 역사 문구 표시)',
+        notePlaceholder: '직접 입력할 문구...',
         stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
         filePrefix: '샹산엽서',
         historyQuotes: [
@@ -645,7 +709,8 @@
     const saveBtn = document.getElementById('saveBtn');
     const flashLayer = document.getElementById('flashLayer');
     const developStatus = document.getElementById('developStatus');
-    const backNoteRow = document.getElementById('backNoteRow');
+    const backNoteBox = document.getElementById('backNoteBox');
+    const backNoteHint = document.getElementById('backNoteHint');
     const postcardNoteInput = document.getElementById('postcardNoteInput');
     const langBtns = document.querySelectorAll('.lang-btn');
 
@@ -678,6 +743,8 @@
     let frontDataUrl = '';
     let showingBackSide = false;
     let developTimer = null;
+    let spinSaveTimer = null;
+    let isSpinningForSave = false;
     let randomQuoteIdx = 0;
     let randomSceneIdx = 0;
     let userEditedNote = false;
@@ -729,6 +796,7 @@
     function applyLanguage(lang) {
       currentLang = I18N[lang] ? lang : 'zh';
       const t = I18N[currentLang];
+      document.documentElement.lang = t.htmlLang;
       document.title = t.title;
       orientBtn.textContent = isPortrait ? t.portrait : t.landscape;
       uploadLabel.textContent = t.upload;
@@ -738,8 +806,9 @@
       headpieceText.textContent = t.headpiece;
       snapBtn.textContent = t.snap;
       closeBtn.textContent = t.retake;
-      saveBtn.textContent = t.save;
+      saveBtn.textContent = isSpinningForSave ? t.savingSpin : t.save;
       flipSideBtn.textContent = showingBackSide ? t.flipToFront : t.flipToBack;
+      backNoteHint.textContent = t.backHint;
       postcardNoteInput.placeholder = t.notePlaceholder;
 
       if (!userEditedNote) {
@@ -747,8 +816,17 @@
         postcardNoteInput.value = t.historyQuotes[safeIdx];
       }
 
+      const btnLabelMap = {
+        zh: t.zhBtn,
+        en: t.enBtn,
+        ja: t.jaBtn,
+        ko: t.koBtn
+      };
+
       langBtns.forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.lang === currentLang);
+        const code = btn.dataset.lang;
+        if (btnLabelMap[code]) btn.textContent = btnLabelMap[code];
+        btn.classList.toggle('active', code === currentLang);
       });
 
       if (showingBackSide && frontDataUrl) {
@@ -937,7 +1015,6 @@
       targetCtx.restore();
     }
 
-    // 在背面右上角繪製隨機生成的象山風景照片
     function drawRandomXiangshanPhoto(pCtx, x, y, pw, ph, sceneIdx) {
       pCtx.save();
       pCtx.beginPath();
@@ -946,22 +1023,18 @@
 
       const skyGrad = pCtx.createLinearGradient(x, y, x, y + ph);
       if (sceneIdx === 0) {
-        // 暮色象山與暖陽餘暉
         skyGrad.addColorStop(0, '#3C5A6E');
         skyGrad.addColorStop(0.55, '#D98A6C');
         skyGrad.addColorStop(1, '#F2C98A');
       } else if (sceneIdx === 1) {
-        // 清晨薄霧山嵐
         skyGrad.addColorStop(0, '#5A7D7C');
         skyGrad.addColorStop(0.6, '#A8C3B8');
         skyGrad.addColorStop(1, '#E6DEC8');
       } else if (sceneIdx === 2) {
-        // 森林綠蔭與山徑光影
         skyGrad.addColorStop(0, '#345744');
         skyGrad.addColorStop(0.6, '#6E9374');
         skyGrad.addColorStop(1, '#B8C99A');
       } else {
-        // 黃昏紫粉霞光
         skyGrad.addColorStop(0, '#4B446B');
         skyGrad.addColorStop(0.55, '#C97B84');
         skyGrad.addColorStop(1, '#F3B686');
@@ -969,7 +1042,6 @@
       pCtx.fillStyle = skyGrad;
       pCtx.fillRect(x, y, pw, ph);
 
-      // 太陽 / 霞光圓暈
       const sunX = x + pw * (sceneIdx % 2 === 0 ? 0.72 : 0.28);
       const sunY = y + ph * 0.34;
       const sunR = Math.min(pw, ph) * 0.14;
@@ -978,7 +1050,6 @@
       pCtx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
       pCtx.fill();
 
-      // 遠山稜線
       pCtx.fillStyle = sceneIdx === 2 ? '#2B4A38' : '#4A5D68';
       pCtx.beginPath();
       pCtx.moveTo(x, y + ph * 0.68);
@@ -989,7 +1060,6 @@
       pCtx.closePath();
       pCtx.fill();
 
-      // 象山近景山坡與起伏山稜
       pCtx.fillStyle = sceneIdx === 2 ? '#1E3829' : '#263B2E';
       pCtx.beginPath();
       pCtx.moveTo(x, y + ph * 0.76);
@@ -1000,7 +1070,6 @@
       pCtx.closePath();
       pCtx.fill();
 
-      // 山徑小徑線條
       pCtx.strokeStyle = 'rgba(244, 239, 230, 0.48)';
       pCtx.lineWidth = Math.max(1.5, pw * 0.012);
       pCtx.beginPath();
@@ -1008,7 +1077,6 @@
       pCtx.quadraticCurveTo(x + pw * 0.42, y + ph * 0.82, x + pw * 0.25, y + ph);
       pCtx.stroke();
 
-      // 照片微暗角與相紙白框邊
       const grad = pCtx.createRadialGradient(
         x + pw / 2, y + ph / 2, pw * 0.2,
         x + pw / 2, y + ph / 2, pw * 0.75
@@ -1025,7 +1093,6 @@
       pCtx.strokeRect(x, y, pw, ph);
     }
 
-    // 生成復古明信片背面紀念卡
     function generatePostcardBackDataUrl() {
       const t = I18N[currentLang];
       const isCupid = frameStyleIdx === 1;
@@ -1039,11 +1106,9 @@
       const w = bc.width;
       const h = bc.height;
 
-      // 暖米色明信片紙底
       bctx.fillStyle = '#F5EFE3';
       bctx.fillRect(0, 0, w, h);
 
-      // 細膩紙纖維點紋
       bctx.fillStyle = 'rgba(120, 96, 72, 0.05)';
       for (let y = 0; y < h; y += 6) {
         for (let x = (y % 12 === 0 ? 0 : 3); x < w; x += 6) {
@@ -1051,7 +1116,6 @@
         }
       }
 
-      // 外框雙線
       const pad = Math.round(Math.min(w, h) * 0.045);
       bctx.strokeStyle = accent;
       bctx.lineWidth = 3;
@@ -1061,14 +1125,12 @@
       bctx.lineWidth = 1;
       bctx.strokeRect(pad + 8, pad + 8, w - (pad + 8) * 2, h - (pad + 8) * 2);
 
-      // 右上角隨機生成的象山風景照片
       const photoW = Math.round(w * 0.24);
       const photoH = Math.round(photoW * 0.75);
       const photoX = w - pad - photoW - 22;
       const photoY = pad + 22;
       drawRandomXiangshanPhoto(bctx, photoX, photoY, photoW, photoH, randomSceneIdx);
 
-      // 照片左下疊加象山紀念郵戳
       const postX = photoX - Math.round(photoW * 0.14);
       const postY = photoY + photoH - Math.round(photoH * 0.14);
       const postR = Math.max(22, Math.round(photoW * 0.22));
@@ -1095,13 +1157,11 @@
       bctx.fillText(getTodayDate(), 0, postR * 0.24);
       bctx.restore();
 
-      // 左上角標題
       bctx.fillStyle = accent;
       bctx.font = `bold ${Math.max(16, Math.round(w * 0.028))}px sans-serif`;
       bctx.textAlign = 'left';
       bctx.fillText(t.stampTitle, pad + 26, pad + 52);
 
-      // 預設寫象山歷史短語（自動換行 + 書寫底線）
       const fallbackQuote = t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
       const noteText = (postcardNoteInput.value || '').trim() || fallbackQuote;
       const textStartY = isPortrait ? Math.round(h * 0.42) : Math.round(h * 0.46);
@@ -1139,7 +1199,6 @@
         bctx.stroke();
       }
 
-      // 底部 POSTCARD 字樣
       bctx.fillStyle = secondary;
       bctx.font = `bold ${Math.max(12, Math.round(w * 0.018))}px "Courier New", monospace`;
       bctx.textAlign = 'right';
@@ -1414,8 +1473,20 @@
     const polaroidSheet = document.getElementById('polaroidSheet');
     const resultImg = document.getElementById('resultImg');
 
+    function resetSpinState() {
+      isSpinningForSave = false;
+      saveBtn.disabled = false;
+      saveBtn.textContent = I18N[currentLang].save;
+      polaroidSheet.classList.remove('card-spin-out');
+      if (spinSaveTimer) {
+        clearTimeout(spinSaveTimer);
+        spinSaveTimer = null;
+      }
+    }
+
     snapBtn.addEventListener('click', () => {
       const t = I18N[currentLang];
+      resetSpinState();
       playShutterAndEjectSound();
       if (navigator.vibrate) {
         try { navigator.vibrate(25); } catch (_) {}
@@ -1449,7 +1520,7 @@
       pickRandomBackDefaults();
       frontDataUrl = snapCanvas.toDataURL('image/png');
       showingBackSide = false;
-      backNoteRow.classList.remove('visible');
+      backNoteBox.classList.remove('visible');
       flipSideBtn.textContent = t.flipToBack;
       developStatus.textContent = t.developing;
 
@@ -1470,14 +1541,15 @@
     });
 
     flipSideBtn.addEventListener('click', () => {
+      if (isSpinningForSave) return;
       const t = I18N[currentLang];
       showingBackSide = !showingBackSide;
       if (showingBackSide) {
-        backNoteRow.classList.add('visible');
+        backNoteBox.classList.add('visible');
         flipSideBtn.textContent = t.flipToFront;
         resultImg.src = generatePostcardBackDataUrl();
       } else {
-        backNoteRow.classList.remove('visible');
+        backNoteBox.classList.remove('visible');
         flipSideBtn.textContent = t.flipToBack;
         resultImg.src = frontDataUrl;
       }
@@ -1492,19 +1564,36 @@
 
     closeBtn.addEventListener('click', () => {
       if (developTimer) clearTimeout(developTimer);
+      resetSpinState();
       modal.classList.remove('open');
       polaroidSheet.classList.remove('ejected');
     });
 
     saveBtn.addEventListener('click', () => {
+      if (isSpinningForSave) return;
       const t = I18N[currentLang];
-      const a = document.createElement('a');
-      const orientText = isPortrait ? t.portrait : t.landscape;
-      const styleText = frameStyleIdx === 1 ? 'Cupid' : 'Basic';
-      const sideText = showingBackSide ? 'Back' : 'Front';
-      a.download = `${t.filePrefix}_${orientText}_${styleText}_${sideText}_${getTodayDate().replace(/\//g, '-')}.png`;
-      a.href = resultImg.src;
-      a.click();
+      isSpinningForSave = true;
+      saveBtn.disabled = true;
+      saveBtn.textContent = t.savingSpin;
+
+      if (showingBackSide) {
+        resultImg.src = generatePostcardBackDataUrl();
+      }
+
+      polaroidSheet.classList.remove('card-spin-out');
+      void polaroidSheet.offsetWidth;
+      polaroidSheet.classList.add('card-spin-out');
+
+      spinSaveTimer = setTimeout(() => {
+        const a = document.createElement('a');
+        const orientText = isPortrait ? t.portrait : t.landscape;
+        const styleText = frameStyleIdx === 1 ? 'Cupid' : 'Basic';
+        const sideText = showingBackSide ? 'Back' : 'Front';
+        a.download = `${t.filePrefix}_${orientText}_${styleText}_${sideText}_${getTodayDate().replace(/\//g, '-')}.png`;
+        a.href = resultImg.src;
+        a.click();
+        resetSpinState();
+      }, 1050);
     });
   </script>
 </body>
