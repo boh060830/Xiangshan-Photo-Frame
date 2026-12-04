@@ -350,7 +350,6 @@
       filter: brightness(1) contrast(1.03) sepia(0.06) blur(0px);
     }
 
-    /* 復古台灣印章重壓與反彈動畫 */
     .polaroid-sheet.retro-stamp-strike {
       animation: taiwanStampStrike 0.44s cubic-bezier(0.18, 0.88, 0.32, 1.15);
     }
@@ -362,7 +361,6 @@
       100% { transform: translateY(0) scale(1) rotate(0deg); }
     }
 
-    /* 復古印泥敲擊印痕與擴散波紋 */
     .retro-stamp-fx {
       position: absolute;
       right: 30px;
@@ -619,11 +617,10 @@
   </div>
 
   <script>
-    // 印章隨機參數（可依需求調大）
     const STAMP_RANDOM_CONFIG = {
       minScale: 0.82,
       maxScale: 1.48,
-      maxAngleDeg: 26, // ±26 度大角度傾斜
+      maxAngleDeg: 26,
       minOpacity: 0.82,
       maxOpacity: 0.98
     };
@@ -849,7 +846,6 @@
     let randomQuoteIdx = 0;
     let userEditedNote = false;
 
-    // 印章隨機狀態（大小與旋轉）
     let badgeRandomScale = 1.05;
     let badgeRandomAngle = -0.14;
     let postmarkRandomScale = 1.0;
@@ -857,7 +853,6 @@
     let stampInkOpacity = 0.92;
 
     function resolveStampInkColor() {
-      // 基本款預設固定綠色，邱比特款固定粉紅色
       return frameStyleIdx === 1 ? '#C85A7C' : '#2F523A';
     }
 
@@ -882,7 +877,6 @@
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const now = audioCtx.currentTime;
 
-        // 復古木頭／橡皮章重敲低頻咚聲
         const thud = audioCtx.createOscillator();
         const thudGain = audioCtx.createGain();
         thud.type = 'triangle';
@@ -895,7 +889,6 @@
         thud.start(now);
         thud.stop(now + 0.125);
 
-        // 印泥壓觸紙面高頻微脆聲
         const slap = audioCtx.createOscillator();
         const slapGain = audioCtx.createGain();
         slap.type = 'sine';
@@ -1373,7 +1366,6 @@
       const photoY = pad + 22;
       drawRetroPhotoThumbnail(bctx, photoX, photoY, photoW, photoH);
 
-      // 復古台灣郵戳（隨機大小與角度）
       const postX = photoX - Math.round(photoW * 0.14);
       const postY = photoY + photoH - Math.round(photoH * 0.14);
       const postR = Math.max(20, Math.round(photoW * 0.22 * postmarkRandomScale));
@@ -1463,16 +1455,67 @@
       return bc;
     }
 
+    function drawMiniHeart(hctx, cx, cy, size, fillColor, angle = 0) {
+      hctx.save();
+      hctx.translate(cx, cy);
+      hctx.rotate(angle);
+      const s = size / 16;
+      hctx.beginPath();
+      hctx.moveTo(0, 5 * s);
+      hctx.bezierCurveTo(-8 * s, -2 * s, -14 * s, -9 * s, -7 * s, -13 * s);
+      hctx.bezierCurveTo(-3 * s, -15 * s, 0, -11 * s, 0, -8 * s);
+      hctx.bezierCurveTo(0, -11 * s, 3 * s, -15 * s, 7 * s, -13 * s);
+      hctx.bezierCurveTo(14 * s, -9 * s, 8 * s, -2 * s, 0, 5 * s);
+      hctx.closePath();
+      hctx.fillStyle = fillColor;
+      hctx.fill();
+      hctx.restore();
+    }
+
+    function drawCupidHeartsBorder(cctx, cw, ch, outerInset) {
+      const deepPink = '#B83B67';
+      const softRose = '#E87A9E';
+      const heartSize = Math.max(12, Math.round(Math.min(cw, ch) * 0.022));
+      const step = Math.max(36, Math.round(heartSize * 2.5));
+
+      // 上下邊緣小愛心列
+      for (let x = outerInset + step * 0.6; x <= cw - outerInset - step * 0.6; x += step) {
+        const idx = Math.round(x / step);
+        const col = idx % 2 === 0 ? deepPink : softRose;
+        const rot = idx % 2 === 0 ? -0.14 : 0.14;
+        drawMiniHeart(cctx, x, outerInset + heartSize * 0.35, heartSize, col, rot);
+        drawMiniHeart(cctx, x, ch - outerInset - heartSize * 0.35, heartSize, col, -rot);
+      }
+
+      // 左右邊緣小愛心列
+      for (let y = outerInset + step * 0.8; y <= ch - outerInset - step * 0.8; y += step) {
+        const idx = Math.round(y / step);
+        const col = idx % 2 === 0 ? softRose : deepPink;
+        const rot = idx % 2 === 0 ? 0.12 : -0.12;
+        drawMiniHeart(cctx, outerInset + heartSize * 0.35, y, heartSize, col, rot);
+        drawMiniHeart(cctx, cw - outerInset - heartSize * 0.35, y, heartSize, col, -rot);
+      }
+
+      // 四個角落加大深粉紅小愛心
+      const cornerOffset = outerInset + heartSize * 0.45;
+      const bigHeart = heartSize * 1.35;
+      drawMiniHeart(cctx, cornerOffset, cornerOffset, bigHeart, deepPink, -0.2);
+      drawMiniHeart(cctx, cw - cornerOffset, cornerOffset, bigHeart, deepPink, 0.2);
+      drawMiniHeart(cctx, cornerOffset, ch - cornerOffset, bigHeart, deepPink, 0.2);
+      drawMiniHeart(cctx, cw - cornerOffset, ch - cornerOffset, bigHeart, deepPink, -0.2);
+    }
+
     function generateComboPostcardDataUrl() {
       const t = I18N[currentLang];
+      const isCupid = frameStyleIdx === 1;
       const frontSrc = frontCanvasSnapshot || canvas;
       const backSrc = generatePostcardBackCanvas();
       const cardW = frontSrc.width;
       const cardH = frontSrc.height;
 
-      const margin = Math.round(Math.min(cardW, cardH) * 0.055);
-      const gap = Math.round(Math.min(cardW, cardH) * 0.042);
-      const footerH = Math.round(Math.min(cardW, cardH) * 0.075);
+      const margin = Math.round(Math.min(cardW, cardH) * 0.065);
+      const gap = Math.round(Math.min(cardW, cardH) * 0.045);
+      const footerH = Math.round(Math.min(cardW, cardH) * 0.08);
 
       const comboCanvas = document.createElement('canvas');
       if (isPortrait) {
@@ -1488,15 +1531,35 @@
       const ch = comboCanvas.height;
 
       const bgGrad = cctx.createLinearGradient(0, 0, cw, ch);
-      bgGrad.addColorStop(0, '#25362B');
-      bgGrad.addColorStop(1, '#1A261E');
+      if (isCupid) {
+        bgGrad.addColorStop(0, '#4A192D');
+        bgGrad.addColorStop(0.5, '#361120');
+        bgGrad.addColorStop(1, '#260B16');
+      } else {
+        bgGrad.addColorStop(0, '#25362B');
+        bgGrad.addColorStop(1, '#1A261E');
+      }
       cctx.fillStyle = bgGrad;
       cctx.fillRect(0, 0, cw, ch);
 
-      const outerInset = Math.max(10, Math.round(margin * 0.35));
-      cctx.strokeStyle = 'rgba(216, 187, 152, 0.45)';
-      cctx.lineWidth = 2;
-      cctx.strokeRect(outerInset, outerInset, cw - outerInset * 2, ch - outerInset * 2);
+      const outerInset = Math.max(12, Math.round(margin * 0.36));
+      if (isCupid) {
+        // 深粉紅雙層邊框 + 小愛心
+        cctx.strokeStyle = '#B83B67';
+        cctx.lineWidth = 4;
+        cctx.strokeRect(outerInset, outerInset, cw - outerInset * 2, ch - outerInset * 2);
+
+        const innerInset = outerInset + Math.max(14, Math.round(margin * 0.32));
+        cctx.strokeStyle = '#F08CAE';
+        cctx.lineWidth = 1.8;
+        cctx.strokeRect(innerInset, innerInset, cw - innerInset * 2, ch - innerInset * 2);
+
+        drawCupidHeartsBorder(cctx, cw, ch, outerInset);
+      } else {
+        cctx.strokeStyle = 'rgba(216, 187, 152, 0.45)';
+        cctx.lineWidth = 2;
+        cctx.strokeRect(outerInset, outerInset, cw - outerInset * 2, ch - outerInset * 2);
+      }
 
       const frontX = margin;
       const frontY = margin;
@@ -1504,26 +1567,36 @@
       const backY = isPortrait ? margin : (margin + cardH + gap);
 
       cctx.save();
-      cctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
+      cctx.shadowColor = isCupid ? 'rgba(92, 16, 44, 0.55)' : 'rgba(0, 0, 0, 0.48)';
       cctx.shadowBlur = 18;
       cctx.shadowOffsetY = 8;
       cctx.drawImage(frontSrc, frontX, frontY, cardW, cardH);
       cctx.drawImage(backSrc, backX, backY, cardW, cardH);
       cctx.restore();
 
-      cctx.strokeStyle = 'rgba(245, 239, 227, 0.72)';
-      cctx.lineWidth = 2;
+      cctx.strokeStyle = isCupid ? '#D95B82' : 'rgba(245, 239, 227, 0.72)';
+      cctx.lineWidth = isCupid ? 3 : 2;
       cctx.strokeRect(frontX, frontY, cardW, cardH);
       cctx.strokeRect(backX, backY, cardW, cardH);
 
-      cctx.fillStyle = '#E5D3B8';
+      if (isCupid) {
+        const midHeartSize = Math.max(14, Math.round(Math.min(cardW, cardH) * 0.024));
+        if (isPortrait) {
+          drawMiniHeart(cctx, frontX + cardW + gap / 2, frontY + cardH / 2, midHeartSize * 1.25, '#E86B94', 0);
+        } else {
+          drawMiniHeart(cctx, frontX + cardW / 2, frontY + cardH + gap / 2, midHeartSize * 1.25, '#E86B94', 0);
+        }
+      }
+
+      cctx.fillStyle = isCupid ? '#FFC2D6' : '#E5D3B8';
       cctx.font = `bold ${Math.max(13, Math.round(footerH * 0.34))}px "Courier New", monospace`;
       cctx.textAlign = 'center';
       cctx.textBaseline = 'middle';
+      const footerLabel = isCupid ? `♥ ${t.comboFooter}  |  ${getTodayDate()} ♥` : `${t.comboFooter}  |  ${getTodayDate()}`;
       cctx.fillText(
-        `${t.comboFooter}  |  ${getTodayDate()}`,
+        footerLabel,
         cw / 2,
-        ch - margin * 0.5 - footerH * 0.42
+        ch - margin * 0.5 - footerH * 0.36
       );
 
       return comboCanvas.toDataURL('image/png');
