@@ -283,7 +283,7 @@
     .modal.open { display: flex; }
     .printer-slot {
       width: 100%;
-      max-width: 500px;
+      max-width: 560px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -328,11 +328,12 @@
 
     .polaroid-sheet img {
       max-width: 100%;
-      max-height: 56dvh;
+      max-height: 55dvh;
       width: auto;
       height: auto;
       border-radius: 4px;
       display: block;
+      margin: 0 auto;
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
       -webkit-touch-callout: default;
       user-select: auto;
@@ -413,9 +414,9 @@
     .modal-actions {
       margin-top: 12px;
       display: flex;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       justify-content: center;
-      gap: 8px;
+      gap: 7px;
       width: 100%;
     }
     .btn-sub {
@@ -423,14 +424,20 @@
       color: #F4EFE6;
       border: 1px solid #566E5D;
       border-radius: 999px;
-      padding: 9px 16px;
+      padding: 9px 14px;
       font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
       min-height: 38px;
+      transition: background 0.18s ease, border-color 0.18s ease;
     }
     .btn-sub:hover { background: #2E4436; }
+    .btn-sub.active-mode {
+      background: #35523E;
+      border-color: #A7D192;
+      color: #FFFFFF;
+    }
     .btn {
       background: linear-gradient(180deg, #9C6B45 0%, #7C5130 100%);
       color: #fff;
@@ -513,6 +520,7 @@
       <div class="modal-actions">
         <button type="button" class="btn-sub" id="closeBtn">重拍</button>
         <button type="button" class="btn-sub" id="flipSideBtn">明信片背面</button>
+        <button type="button" class="btn-sub" id="comboSideBtn">正反雙面合成圖</button>
         <button type="button" class="btn" id="saveBtn">儲存</button>
       </div>
     </div>
@@ -539,6 +547,8 @@
         save: '儲存',
         flipToBack: '明信片背面',
         flipToFront: '明信片正面',
+        comboCard: '正反雙面合成圖',
+        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '顯影中...',
         developed: '顯影完成',
         backHint: '✏️ 您可以自行輸入想寫的文字（留空則顯示隨機象山歷史短語）',
@@ -571,6 +581,8 @@
         save: 'Save',
         flipToBack: 'Back Side',
         flipToFront: 'Front Side',
+        comboCard: 'Front + Back Card',
+        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: 'Developing...',
         developed: 'Ready',
         backHint: '✏️ Type your own message below (or keep the random Xiangshan history quote)',
@@ -603,6 +615,8 @@
         save: '保存',
         flipToBack: '裏面を見る',
         flipToFront: '表面を見る',
+        comboCard: '表裏2面合成カード',
+        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '現像中...',
         developed: '現像完了',
         backHint: '✏️ 好きなメッセージを入力できます（空欄なら象山の歴史フレーズを表示）',
@@ -635,6 +649,8 @@
         save: '저장',
         flipToBack: '엽서 뒷면',
         flipToFront: '엽서 앞면',
+        comboCard: '앞·뒷면 합성 카드',
+        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '인화 중...',
         developed: '인화 완료',
         backHint: '✏️ 원하는 문구를 직접 입력할 수 있습니다 (비워두면 샹산 역사 문구 표시)',
@@ -671,6 +687,7 @@
     const snapBtn = document.getElementById('snapBtn');
     const closeBtn = document.getElementById('closeBtn');
     const flipSideBtn = document.getElementById('flipSideBtn');
+    const comboSideBtn = document.getElementById('comboSideBtn');
     const saveBtn = document.getElementById('saveBtn');
     const flashLayer = document.getElementById('flashLayer');
     const developStatus = document.getElementById('developStatus');
@@ -708,9 +725,11 @@
     let cupidArSource = null;
     let faceLandmarks = null;
 
+    let frontCanvasSnapshot = null;
     let frontDataUrl = '';
     let frontThumbElement = null;
-    let showingBackSide = false;
+    // 'front' | 'back' | 'combo'
+    let previewMode = 'front';
     let developTimer = null;
     let randomQuoteIdx = 0;
     let userEditedNote = false;
@@ -758,6 +777,30 @@
       } catch (_) {}
     }
 
+    function updatePreviewModeUI() {
+      const t = I18N[currentLang];
+      flipSideBtn.textContent = previewMode === 'back' ? t.flipToFront : t.flipToBack;
+      comboSideBtn.textContent = t.comboCard;
+
+      flipSideBtn.classList.toggle('active-mode', previewMode === 'back');
+      comboSideBtn.classList.toggle('active-mode', previewMode === 'combo');
+
+      if (previewMode === 'back' || previewMode === 'combo') {
+        backNoteBox.classList.add('visible');
+      } else {
+        backNoteBox.classList.remove('visible');
+      }
+
+      if (!frontDataUrl) return;
+      if (previewMode === 'front') {
+        resultImg.src = frontDataUrl;
+      } else if (previewMode === 'back') {
+        resultImg.src = generatePostcardBackCanvas().toDataURL('image/png');
+      } else if (previewMode === 'combo') {
+        resultImg.src = generateComboPostcardDataUrl();
+      }
+    }
+
     function applyLanguage(lang) {
       const targetLang = I18N[lang] ? lang : 'zh';
       currentLang = targetLang;
@@ -774,7 +817,6 @@
       snapBtn.textContent = t.snap;
       closeBtn.textContent = t.retake;
       saveBtn.textContent = t.save;
-      flipSideBtn.textContent = showingBackSide ? t.flipToFront : t.flipToBack;
       backNoteHint.textContent = t.backHint;
       postcardNoteInput.placeholder = t.notePlaceholder;
       developStatus.textContent = polaroidSheet.classList.contains('ejected') ? t.developed : t.developing;
@@ -799,9 +841,7 @@
         btn.classList.toggle('active', code === targetLang);
       }
 
-      if (showingBackSide && frontDataUrl) {
-        resultImg.src = generatePostcardBackDataUrl();
-      }
+      updatePreviewModeUI();
     }
 
     function syncFrameUI() {
@@ -1037,7 +1077,7 @@
       pCtx.strokeRect(x + 2, y + 2, pw - 4, ph - 4);
     }
 
-    function generatePostcardBackDataUrl() {
+    function generatePostcardBackCanvas() {
       const t = I18N[currentLang];
       const isCupid = frameStyleIdx === 1;
       const accent = isCupid ? '#C85A7C' : '#35543E';
@@ -1148,7 +1188,78 @@
       bctx.textAlign = 'right';
       bctx.fillText('POSTCARD ‧ TAIPEI', w - pad - 24, h - pad - 22);
 
-      return bc.toDataURL('image/png');
+      return bc;
+    }
+
+    function generateComboPostcardDataUrl() {
+      const t = I18N[currentLang];
+      const frontSrc = frontCanvasSnapshot || canvas;
+      const backSrc = generatePostcardBackCanvas();
+      const cardW = frontSrc.width;
+      const cardH = frontSrc.height;
+
+      const margin = Math.round(Math.min(cardW, cardH) * 0.055);
+      const gap = Math.round(Math.min(cardW, cardH) * 0.042);
+      const footerH = Math.round(Math.min(cardW, cardH) * 0.075);
+
+      const comboCanvas = document.createElement('canvas');
+      if (isPortrait) {
+        comboCanvas.width = cardW * 2 + margin * 2 + gap;
+        comboCanvas.height = cardH + margin * 2 + footerH;
+      } else {
+        comboCanvas.width = cardW + margin * 2;
+        comboCanvas.height = cardH * 2 + margin * 2 + gap + footerH;
+      }
+
+      const cctx = comboCanvas.getContext('2d');
+      const cw = comboCanvas.width;
+      const ch = comboCanvas.height;
+
+      // 森林綠 × 暖棕收藏卡底紙
+      const bgGrad = cctx.createLinearGradient(0, 0, cw, ch);
+      bgGrad.addColorStop(0, '#25362B');
+      bgGrad.addColorStop(1, '#1A261E');
+      cctx.fillStyle = bgGrad;
+      cctx.fillRect(0, 0, cw, ch);
+
+      // 細緻外框線
+      const outerInset = Math.max(10, Math.round(margin * 0.35));
+      cctx.strokeStyle = 'rgba(216, 187, 152, 0.45)';
+      cctx.lineWidth = 2;
+      cctx.strokeRect(outerInset, outerInset, cw - outerInset * 2, ch - outerInset * 2);
+
+      const frontX = margin;
+      const frontY = margin;
+      const backX = isPortrait ? (margin + cardW + gap) : margin;
+      const backY = isPortrait ? margin : (margin + cardH + gap);
+
+      // 繪製正面與背面卡片陰影
+      cctx.save();
+      cctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
+      cctx.shadowBlur = 18;
+      cctx.shadowOffsetY = 8;
+      cctx.drawImage(frontSrc, frontX, frontY, cardW, cardH);
+      cctx.drawImage(backSrc, backX, backY, cardW, cardH);
+      cctx.restore();
+
+      // 卡片白邊框線
+      cctx.strokeStyle = 'rgba(245, 239, 227, 0.72)';
+      cctx.lineWidth = 2;
+      cctx.strokeRect(frontX, frontY, cardW, cardH);
+      cctx.strokeRect(backX, backY, cardW, cardH);
+
+      // 底部紀念戳章字樣
+      cctx.fillStyle = '#E5D3B8';
+      cctx.font = `bold ${Math.max(13, Math.round(footerH * 0.34))}px "Courier New", monospace`;
+      cctx.textAlign = 'center';
+      cctx.textBaseline = 'middle';
+      cctx.fillText(
+        `${t.comboFooter}  |  ${getTodayDate()}`,
+        cw / 2,
+        ch - margin * 0.5 - footerH * 0.42
+      );
+
+      return comboCanvas.toDataURL('image/png');
     }
 
     function drawCoverMedia(source, srcW, srcH, targetW, targetH, mirror) {
@@ -1464,14 +1575,13 @@
       frontThumbElement = thumbCanvas;
 
       pickRandomBackDefaults();
+      frontCanvasSnapshot = snapCanvas;
       frontDataUrl = snapCanvas.toDataURL('image/png');
-      showingBackSide = false;
-      backNoteBox.classList.remove('visible');
-      flipSideBtn.textContent = t.flipToBack;
+      previewMode = 'front';
+      updatePreviewModeUI();
       developStatus.textContent = t.developing;
 
       polaroidSheet.classList.remove('ejected');
-      resultImg.src = frontDataUrl;
       modal.classList.add('open');
 
       if (developTimer) clearTimeout(developTimer);
@@ -1487,23 +1597,19 @@
     });
 
     flipSideBtn.addEventListener('click', () => {
-      const t = I18N[currentLang];
-      showingBackSide = !showingBackSide;
-      if (showingBackSide) {
-        backNoteBox.classList.add('visible');
-        flipSideBtn.textContent = t.flipToFront;
-        resultImg.src = generatePostcardBackDataUrl();
-      } else {
-        backNoteBox.classList.remove('visible');
-        flipSideBtn.textContent = t.flipToBack;
-        resultImg.src = frontDataUrl;
-      }
+      previewMode = previewMode === 'back' ? 'front' : 'back';
+      updatePreviewModeUI();
+    });
+
+    comboSideBtn.addEventListener('click', () => {
+      previewMode = 'combo';
+      updatePreviewModeUI();
     });
 
     postcardNoteInput.addEventListener('input', () => {
       userEditedNote = true;
-      if (showingBackSide) {
-        resultImg.src = generatePostcardBackDataUrl();
+      if (previewMode === 'back' || previewMode === 'combo') {
+        updatePreviewModeUI();
       }
     });
 
@@ -1515,13 +1621,16 @@
 
     saveBtn.addEventListener('click', () => {
       const t = I18N[currentLang];
-      if (showingBackSide) {
-        resultImg.src = generatePostcardBackDataUrl();
-      }
+      updatePreviewModeUI();
       const a = document.createElement('a');
       const orientText = isPortrait ? t.portrait : t.landscape;
       const styleText = frameStyleIdx === 1 ? 'Cupid' : 'Basic';
-      const sideText = showingBackSide ? 'Back' : 'Front';
+      const sideText =
+        previewMode === 'combo'
+          ? 'FrontBack'
+          : previewMode === 'back'
+            ? 'Back'
+            : 'Front';
       a.download = `${t.filePrefix}_${orientText}_${styleText}_${sideText}_${getTodayDate().replace(/\//g, '-')}.png`;
       a.href = resultImg.src;
       a.click();
