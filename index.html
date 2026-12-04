@@ -462,8 +462,8 @@
         <div class="lang-group" role="group" aria-label="Language">
           <button type="button" class="lang-btn active" data-lang="zh">中</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
-          <button type="button" class="lang-btn" data-lang="ja">日</button>
-          <button type="button" class="lang-btn" data-lang="ko">韓</button>
+          <button type="button" class="lang-btn" data-lang="ja">日文</button>
+          <button type="button" class="lang-btn" data-lang="ko">韓文</button>
         </div>
       </div>
     </div>
@@ -501,7 +501,7 @@
             <div class="develop-status" id="developStatus">顯影中...</div>
           </div>
           <div class="back-note-row" id="backNoteRow">
-            <input type="text" id="postcardNoteInput" class="note-input" maxlength="28" />
+            <input type="text" id="postcardNoteInput" class="note-input" maxlength="40" />
           </div>
         </div>
       </div>
@@ -531,10 +531,15 @@
         flipToFront: '明信片正面',
         developing: '顯影中...',
         developed: '顯影完成',
-        notePlaceholder: '寫一句象山紀念短語...',
-        defaultNote: '漫步象山，把夕陽與微風寄給你。',
+        notePlaceholder: '象山歷史短語（可修改）...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
-        filePrefix: '象山明信片'
+        filePrefix: '象山明信片',
+        historyQuotes: [
+          '四獸山之一象山，因山勢狀似伏象而得名，見證台北盆地山林變遷。',
+          '清代與日治時期山徑曾是林木採集與山村往來要道，如今成為眺望台北的經典山稜。',
+          '岩壁與林蔭交織的象山古道，承載著城市山林共生與自然保育的記憶。',
+          '登臨象山稜線俯瞰盆地星火，是旅人與台北山城對話的百年風景。'
+        ]
       },
       en: {
         title: 'Xiangshan AR Postcard',
@@ -552,10 +557,15 @@
         flipToFront: 'Front Side',
         developing: 'Developing...',
         developed: 'Ready',
-        notePlaceholder: 'Write a short greeting...',
-        defaultNote: 'Greetings from Xiangshan Trail, Taipei.',
+        notePlaceholder: 'Xiangshan historical note...',
         stampTitle: 'TAIPEI ‧ XIANGSHAN',
-        filePrefix: 'Xiangshan_Postcard'
+        filePrefix: 'Xiangshan_Postcard',
+        historyQuotes: [
+          'Named for its elephant-like silhouette among the Four Beasts hills overlooking Taipei.',
+          'Once a quiet forest path and mountain trail, now a timeless ridge above the city.',
+          'Mossy boulders and banyan shade reflect decades of urban-forest conservation.',
+          'From hillside trails to twilight views, Xiangshan holds generations of Taipei memories.'
+        ]
       },
       ja: {
         title: '象山 AR ポストカード',
@@ -573,10 +583,15 @@
         flipToFront: '表面を見る',
         developing: '現像中...',
         developed: '現像完了',
-        notePlaceholder: 'メッセージを入力...',
-        defaultNote: '象山からの風と景色をお届けします。',
+        notePlaceholder: '象山の歴史フレーズ...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
-        filePrefix: '象山ポストカード'
+        filePrefix: '象山ポストカード',
+        historyQuotes: [
+          '四獣山の一つ象山は、伏せた象に似た山容から名付けられた台北の歴史ある丘陵。',
+          'かつての山道や森の面影を残しつつ、今も街と自然をつなぐ展望の稜線として親しまれます。',
+          '岩場と樹林が織りなす山径には、台北の山林とともに歩んだ時間が刻まれています。',
+          '夕暮れと街灯りが灯る象山の風景は、訪れる人々の記憶に残る一枚です。'
+        ]
       },
       ko: {
         title: '샹산 AR 엽서',
@@ -594,15 +609,20 @@
         flipToFront: '엽서 앞면',
         developing: '인화 중...',
         developed: '인화 완료',
-        notePlaceholder: '짧은 메시지를 남겨보세요...',
-        defaultNote: '타이베이 샹산에서 보낸 추억의 한 장.',
+        notePlaceholder: '샹산 역사 문구...',
         stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
-        filePrefix: '샹산엽서'
+        filePrefix: '샹산엽서',
+        historyQuotes: [
+          '사수산 중 하나인 샹산은 코끼리를 닮은 산세에서 유래한 타이베이의 대표 산책로입니다.',
+          '오랜 산길과 울창한 숲길은 도시와 자연이 공존해 온 시간을 품고 있습니다.',
+          '바위 능선과 녹음이 어우러진 샹산의 풍경은 세대를 이어 사랑받는 추억의 공간입니다.',
+          '산등성이에서 바라보는 타이베이의 풍경은 엽서 속 한 장면처럼 오래 남습니다.'
+        ]
       }
     };
 
     let currentLang = 'zh';
-    let soundEnabled = false; // 預設靜音，不干擾現場
+    let soundEnabled = false;
     let audioCtx = null;
 
     const stage = document.getElementById('stage');
@@ -658,8 +678,18 @@
     let frontDataUrl = '';
     let showingBackSide = false;
     let developTimer = null;
+    let randomQuoteIdx = 0;
+    let randomSceneIdx = 0;
+    let userEditedNote = false;
 
-    // 輕柔機械快門與出紙音效（Web Audio API，無外部檔案依賴）
+    function pickRandomBackDefaults() {
+      const quotes = I18N[currentLang].historyQuotes;
+      randomQuoteIdx = Math.floor(Math.random() * quotes.length);
+      randomSceneIdx = Math.floor(Math.random() * 4);
+      userEditedNote = false;
+      postcardNoteInput.value = quotes[randomQuoteIdx];
+    }
+
     function playShutterAndEjectSound() {
       if (!soundEnabled) return;
       try {
@@ -669,7 +699,6 @@
         if (audioCtx.state === 'suspended') audioCtx.resume();
 
         const now = audioCtx.currentTime;
-        // 1. 快門清脆聲
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'triangle';
@@ -682,7 +711,6 @@
         osc.start(now);
         osc.stop(now + 0.07);
 
-        // 2. 相紙滑出微聲
         const ejectOsc = audioCtx.createOscillator();
         const ejectGain = audioCtx.createGain();
         ejectOsc.type = 'sine';
@@ -713,6 +741,11 @@
       saveBtn.textContent = t.save;
       flipSideBtn.textContent = showingBackSide ? t.flipToFront : t.flipToBack;
       postcardNoteInput.placeholder = t.notePlaceholder;
+
+      if (!userEditedNote) {
+        const safeIdx = randomQuoteIdx % t.historyQuotes.length;
+        postcardNoteInput.value = t.historyQuotes[safeIdx];
+      }
 
       langBtns.forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.lang === currentLang);
@@ -904,6 +937,94 @@
       targetCtx.restore();
     }
 
+    // 在背面右上角繪製隨機生成的象山風景照片
+    function drawRandomXiangshanPhoto(pCtx, x, y, pw, ph, sceneIdx) {
+      pCtx.save();
+      pCtx.beginPath();
+      pCtx.rect(x, y, pw, ph);
+      pCtx.clip();
+
+      const skyGrad = pCtx.createLinearGradient(x, y, x, y + ph);
+      if (sceneIdx === 0) {
+        // 暮色象山與暖陽餘暉
+        skyGrad.addColorStop(0, '#3C5A6E');
+        skyGrad.addColorStop(0.55, '#D98A6C');
+        skyGrad.addColorStop(1, '#F2C98A');
+      } else if (sceneIdx === 1) {
+        // 清晨薄霧山嵐
+        skyGrad.addColorStop(0, '#5A7D7C');
+        skyGrad.addColorStop(0.6, '#A8C3B8');
+        skyGrad.addColorStop(1, '#E6DEC8');
+      } else if (sceneIdx === 2) {
+        // 森林綠蔭與山徑光影
+        skyGrad.addColorStop(0, '#345744');
+        skyGrad.addColorStop(0.6, '#6E9374');
+        skyGrad.addColorStop(1, '#B8C99A');
+      } else {
+        // 黃昏紫粉霞光
+        skyGrad.addColorStop(0, '#4B446B');
+        skyGrad.addColorStop(0.55, '#C97B84');
+        skyGrad.addColorStop(1, '#F3B686');
+      }
+      pCtx.fillStyle = skyGrad;
+      pCtx.fillRect(x, y, pw, ph);
+
+      // 太陽 / 霞光圓暈
+      const sunX = x + pw * (sceneIdx % 2 === 0 ? 0.72 : 0.28);
+      const sunY = y + ph * 0.34;
+      const sunR = Math.min(pw, ph) * 0.14;
+      pCtx.fillStyle = 'rgba(255, 248, 224, 0.78)';
+      pCtx.beginPath();
+      pCtx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      pCtx.fill();
+
+      // 遠山稜線
+      pCtx.fillStyle = sceneIdx === 2 ? '#2B4A38' : '#4A5D68';
+      pCtx.beginPath();
+      pCtx.moveTo(x, y + ph * 0.68);
+      pCtx.quadraticCurveTo(x + pw * 0.28, y + ph * 0.44, x + pw * 0.56, y + ph * 0.62);
+      pCtx.quadraticCurveTo(x + pw * 0.8, y + ph * 0.48, x + pw, y + ph * 0.65);
+      pCtx.lineTo(x + pw, y + ph);
+      pCtx.lineTo(x, y + ph);
+      pCtx.closePath();
+      pCtx.fill();
+
+      // 象山近景山坡與起伏山稜
+      pCtx.fillStyle = sceneIdx === 2 ? '#1E3829' : '#263B2E';
+      pCtx.beginPath();
+      pCtx.moveTo(x, y + ph * 0.76);
+      pCtx.quadraticCurveTo(x + pw * 0.35, y + ph * 0.56, x + pw * 0.68, y + ph * 0.72);
+      pCtx.quadraticCurveTo(x + pw * 0.88, y + ph * 0.64, x + pw, y + ph * 0.75);
+      pCtx.lineTo(x + pw, y + ph);
+      pCtx.lineTo(x, y + ph);
+      pCtx.closePath();
+      pCtx.fill();
+
+      // 山徑小徑線條
+      pCtx.strokeStyle = 'rgba(244, 239, 230, 0.48)';
+      pCtx.lineWidth = Math.max(1.5, pw * 0.012);
+      pCtx.beginPath();
+      pCtx.moveTo(x + pw * 0.52, y + ph * 0.66);
+      pCtx.quadraticCurveTo(x + pw * 0.42, y + ph * 0.82, x + pw * 0.25, y + ph);
+      pCtx.stroke();
+
+      // 照片微暗角與相紙白框邊
+      const grad = pCtx.createRadialGradient(
+        x + pw / 2, y + ph / 2, pw * 0.2,
+        x + pw / 2, y + ph / 2, pw * 0.75
+      );
+      grad.addColorStop(0, 'rgba(0,0,0,0)');
+      grad.addColorStop(1, 'rgba(20, 16, 12, 0.26)');
+      pCtx.fillStyle = grad;
+      pCtx.fillRect(x, y, pw, ph);
+
+      pCtx.restore();
+
+      pCtx.strokeStyle = '#FFFDF8';
+      pCtx.lineWidth = 3;
+      pCtx.strokeRect(x, y, pw, ph);
+    }
+
     // 生成復古明信片背面紀念卡
     function generatePostcardBackDataUrl() {
       const t = I18N[currentLang];
@@ -940,44 +1061,34 @@
       bctx.lineWidth = 1;
       bctx.strokeRect(pad + 8, pad + 8, w - (pad + 8) * 2, h - (pad + 8) * 2);
 
-      // 右上角復古郵票框 + 象山圓形紀念郵戳
-      const stampW = Math.round(w * 0.17);
-      const stampH = Math.round(stampW * 1.22);
-      const stampX = w - pad - stampW - 22;
-      const stampY = pad + 24;
+      // 右上角隨機生成的象山風景照片
+      const photoW = Math.round(w * 0.24);
+      const photoH = Math.round(photoW * 0.75);
+      const photoX = w - pad - photoW - 22;
+      const photoY = pad + 22;
+      drawRandomXiangshanPhoto(bctx, photoX, photoY, photoW, photoH, randomSceneIdx);
 
-      bctx.save();
-      bctx.setLineDash([5, 4]);
-      bctx.strokeStyle = secondary;
-      bctx.lineWidth = 2;
-      bctx.strokeRect(stampX, stampY, stampW, stampH);
-      bctx.restore();
-
-      // 郵票內象山小山峰剪影
-      bctx.fillStyle = accent;
-      bctx.beginPath();
-      bctx.moveTo(stampX + stampW * 0.15, stampY + stampH * 0.78);
-      bctx.quadraticCurveTo(stampX + stampW * 0.42, stampY + stampH * 0.25, stampX + stampW * 0.65, stampY + stampH * 0.62);
-      bctx.quadraticCurveTo(stampX + stampW * 0.78, stampY + stampH * 0.45, stampX + stampW * 0.88, stampY + stampH * 0.78);
-      bctx.closePath();
-      bctx.fill();
-
-      // 圓形紀念郵戳與波浪郵戳線
-      const postX = stampX - stampW * 0.15;
-      const postY = stampY + stampH * 0.65;
-      const postR = Math.round(stampW * 0.42);
+      // 照片左下疊加象山紀念郵戳
+      const postX = photoX - Math.round(photoW * 0.14);
+      const postY = photoY + photoH - Math.round(photoH * 0.14);
+      const postR = Math.max(22, Math.round(photoW * 0.22));
 
       bctx.save();
       bctx.translate(postX, postY);
       bctx.rotate(-0.18);
-      bctx.strokeStyle = 'rgba(139, 94, 60, 0.78)';
+      bctx.fillStyle = 'rgba(245, 239, 227, 0.88)';
+      bctx.beginPath();
+      bctx.arc(0, 0, postR, 0, Math.PI * 2);
+      bctx.fill();
+
+      bctx.strokeStyle = 'rgba(139, 94, 60, 0.88)';
       bctx.lineWidth = 2;
       bctx.beginPath();
       bctx.arc(0, 0, postR, 0, Math.PI * 2);
       bctx.stroke();
 
-      bctx.font = `bold ${Math.max(10, Math.round(postR * 0.34))}px "Courier New", monospace`;
-      bctx.fillStyle = 'rgba(139, 94, 60, 0.88)';
+      bctx.font = `bold ${Math.max(9, Math.round(postR * 0.34))}px "Courier New", monospace`;
+      bctx.fillStyle = 'rgba(120, 74, 42, 0.95)';
       bctx.textAlign = 'center';
       bctx.textBaseline = 'middle';
       bctx.fillText('XIANGSHAN', 0, -postR * 0.22);
@@ -990,22 +1101,40 @@
       bctx.textAlign = 'left';
       bctx.fillText(t.stampTitle, pad + 26, pad + 52);
 
-      // 祝福語文字與書寫底線
-      const noteText = (postcardNoteInput.value || '').trim() || t.defaultNote;
+      // 預設寫象山歷史短語（自動換行 + 書寫底線）
+      const fallbackQuote = t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
+      const noteText = (postcardNoteInput.value || '').trim() || fallbackQuote;
       const textStartY = isPortrait ? Math.round(h * 0.42) : Math.round(h * 0.46);
-      const lineGap = Math.max(38, Math.round(h * 0.065));
-      const contentW = w - (pad + 28) * 2;
+      const lineGap = Math.max(40, Math.round(h * 0.068));
+      const leftX = pad + 28;
+      const contentW = w - leftX * 2;
 
       bctx.fillStyle = '#2B241D';
-      bctx.font = `${Math.max(16, Math.round(w * 0.026))}px sans-serif`;
-      bctx.fillText(noteText, pad + 28, textStartY - 12, contentW);
+      bctx.font = `${Math.max(15, Math.round(w * 0.024))}px sans-serif`;
+
+      const lines = [];
+      let currentLine = '';
+      for (const ch of noteText) {
+        const testLine = currentLine + ch;
+        if (bctx.measureText(testLine).width > contentW && currentLine) {
+          lines.push(currentLine);
+          currentLine = ch;
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+
+      lines.slice(0, 3).forEach((line, idx) => {
+        bctx.fillText(line, leftX, textStartY + idx * lineGap - 10, contentW);
+      });
 
       bctx.strokeStyle = 'rgba(139, 94, 60, 0.35)';
       bctx.lineWidth = 1.5;
       for (let i = 0; i < 4; i++) {
         const ly = textStartY + i * lineGap;
         bctx.beginPath();
-        bctx.moveTo(pad + 28, ly);
+        bctx.moveTo(leftX, ly);
         bctx.lineTo(w - pad - 28, ly);
         bctx.stroke();
       }
@@ -1273,6 +1402,7 @@
       backToCamBtn.style.display = 'none';
     });
 
+    pickRandomBackDefaults();
     applyLanguage('zh');
     syncFrameUI();
     initAssets();
@@ -1316,6 +1446,7 @@
 
       drawDateStampOnSnapshot(sCtx, snapCanvas.width, snapCanvas.height);
 
+      pickRandomBackDefaults();
       frontDataUrl = snapCanvas.toDataURL('image/png');
       showingBackSide = false;
       backNoteRow.classList.remove('visible');
@@ -1353,6 +1484,7 @@
     });
 
     postcardNoteInput.addEventListener('input', () => {
+      userEditedNote = true;
       if (showingBackSide) {
         resultImg.src = generatePostcardBackDataUrl();
       }
