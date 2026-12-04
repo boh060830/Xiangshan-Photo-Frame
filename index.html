@@ -520,8 +520,8 @@
         <div class="lang-group" role="group" aria-label="Language">
           <button type="button" class="lang-btn active" data-lang="zh">中文</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
-          <button type="button" class="lang-btn" data-lang="ja">日文</button>
-          <button type="button" class="lang-btn" data-lang="ko">韓文</button>
+          <button type="button" class="lang-btn" data-lang="ja">JA</button>
+          <button type="button" class="lang-btn" data-lang="ko">KO</button>
         </div>
       </div>
     </div>
@@ -596,8 +596,8 @@
         title: '象山 AR 明信片',
         zhBtn: '中文',
         enBtn: 'EN',
-        jaBtn: '日文',
-        koBtn: '韓文',
+        jaBtn: 'JA',
+        koBtn: 'KO',
         portrait: '直式',
         landscape: '橫式',
         upload: '上傳照片',
@@ -651,8 +651,8 @@
         title: 'Xiangshan AR Postcard',
         zhBtn: '中文',
         enBtn: 'EN',
-        jaBtn: '日文',
-        koBtn: '韓文',
+        jaBtn: 'JA',
+        koBtn: 'KO',
         portrait: 'Portrait',
         landscape: 'Landscape',
         upload: 'Upload',
@@ -704,10 +704,10 @@
       ja: {
         htmlLang: 'ja',
         title: '象山 AR ポストカード',
-        zhBtn: '中国語',
-        enBtn: '英語',
-        jaBtn: '日本語',
-        koBtn: '韓国語',
+        zhBtn: '中文',
+        enBtn: 'EN',
+        jaBtn: 'JA',
+        koBtn: 'KO',
         portrait: '縦向き',
         landscape: '横向き',
         upload: '写真選択',
@@ -759,10 +759,10 @@
       ko: {
         htmlLang: 'ko',
         title: '샹산 AR 엽서',
-        zhBtn: '중국어',
-        enBtn: '영어',
-        jaBtn: '일본어',
-        koBtn: '한국어',
+        zhBtn: '中文',
+        enBtn: 'EN',
+        jaBtn: 'JA',
+        koBtn: 'KO',
         portrait: '세로',
         landscape: '가로',
         upload: '사진 업로드',
@@ -911,15 +911,14 @@
       if (mode === 'umber') return '#875734';
       if (mode === 'rose') return '#C85A7C';
 
-      // 'auto'：依明信片款式與天氣時段自動變色
       if (frameStyleIdx === 1) {
         return '#C85A7C';
       }
       const autoWeatherColors = [
-        '#3E6663', // 晨霧山林：青綠
-        '#8A5A36', // 午後暖陽：暖棕
-        '#A85242', // 夕陽餘暉：磚紅
-        '#36456B'  // 夜景燈火：靛藍
+        '#3E6663',
+        '#8A5A36',
+        '#A85242',
+        '#36456B'
       ];
       return autoWeatherColors[selectedWeatherIdx % autoWeatherColors.length];
     }
@@ -1172,7 +1171,6 @@
               data[i + 3] = 0;
             }
           } else if (mode === 'whiteBadge') {
-            // 針對預設白色徽章：若為黑底則去背，並將白色圖案轉為純白 Alpha 遮罩方便著色
             const lum = (r + g + b) / 3;
             if (lum < 35) {
               data[i + 3] = 0;
