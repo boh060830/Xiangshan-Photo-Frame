@@ -9,7 +9,11 @@
     body {
       margin: 0;
       padding: 10px;
-      background: #1E2B22;
+      background-color: #1A261E;
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(62, 92, 72, 0.28), transparent 55%),
+        radial-gradient(circle at 80% 85%, rgba(139, 94, 60, 0.2), transparent 55%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 2px, transparent 2px, transparent 6px);
       color: #F4EFE6;
       font-family: "Microsoft JhengHei", "Noto Sans TC", "Hiragino Sans", "Meiryo", "Malgun Gothic", sans-serif;
       display: flex;
@@ -18,67 +22,125 @@
       justify-content: center;
       min-height: 100dvh;
     }
+
+    /* 森林綠 × 暖棕實體明信片機台外框 */
     .wrap {
       width: 100%;
       max-width: 1120px;
-      background: #26382C;
-      border: 1px solid #3A4F41;
-      border-radius: 16px;
+      background: linear-gradient(165deg, #283B2E 0%, #1E2D23 100%);
+      border: 1.5px solid #5D4735;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(244, 239, 230, 0.12),
+        inset 0 0 0 4px rgba(139, 94, 60, 0.16);
+      border-radius: 20px;
       padding: 10px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
+
     .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .controls {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    .controls::-webkit-scrollbar { display: none; }
+
+    .right-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: clamp(12px, 2.8vw, 13px);
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      background: linear-gradient(180deg, #24362A 0%, #1B281F 100%);
+      color: #F4EFE6;
+      border: 1px solid #566E5D;
+      padding: 7px 11px;
+      border-radius: 10px;
+      min-height: 36px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255,255,255,0.08);
+      user-select: none;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .tool-btn:hover {
+      background: #2E4436;
+      border-color: #8B5E3C;
+    }
+    .tool-btn:active { transform: scale(0.96); }
+
+    .icon-btn {
+      font-size: 15px;
+      padding: 6px 10px;
+      line-height: 1;
+    }
+    .icon-btn.sound-on {
+      border-color: #C4936B;
+      background: #3A2E23;
+    }
+
     .lang-group {
       display: inline-flex;
       align-items: center;
-      background: #18231C;
-      border: 1px solid #486351;
+      background: #16211A;
+      border: 1px solid #4E6354;
       border-radius: 10px;
       padding: 2px;
       gap: 2px;
-      margin-left: auto;
     }
     .lang-btn {
       background: transparent;
       color: #C9D8CD;
       border: none;
       border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 13px;
+      padding: 5px 9px;
+      font-size: 12px;
       font-weight: bold;
+      white-space: nowrap;
       cursor: pointer;
-      min-height: 34px;
+      min-height: 30px;
+      transition: background 0.18s ease, color 0.18s ease;
     }
     .lang-btn.active {
-      background: #8B5E3C;
+      background: linear-gradient(180deg, #9B6B46 0%, #7D5232 100%);
       color: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
     }
+
     .stage-outer {
       width: 100%;
-      height: calc(100dvh - 118px);
+      height: calc(100dvh - 116px);
       min-height: 360px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #141D17;
-      border-radius: 12px;
+      background: #111914;
+      border: 1px solid #35473B;
+      border-radius: 14px;
       padding: 6px;
       overflow: hidden;
       position: relative;
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.65);
     }
     .stage {
       position: relative;
@@ -89,6 +151,7 @@
       background: #141D17;
       border-radius: 10px;
       overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
     }
     .stage.portrait {
       width: auto;
@@ -102,15 +165,16 @@
       display: block;
     }
 
-    /* 顯示框上的浮動控制元件 */
+    /* 顯示框頂部克制半透明膠囊與強光暗底遮罩 */
     .overlay-top {
       position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 10px 18px;
+      background: linear-gradient(180deg, rgba(14, 21, 16, 0.58) 0%, rgba(14, 21, 16, 0) 100%);
       z-index: 15;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
@@ -118,9 +182,8 @@
     }
     .overlay-group {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       pointer-events: auto;
     }
     .hud-btn, .hud-toggle {
@@ -128,60 +191,71 @@
       align-items: center;
       justify-content: center;
       gap: 5px;
-      font-size: 12px;
-      font-weight: bold;
+      font-size: clamp(11px, 2.6vw, 12px);
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
       cursor: pointer;
-      background: rgba(24, 35, 28, 0.84);
+      background: rgba(20, 30, 23, 0.68);
       color: #F4EFE6;
-      border: 1px solid rgba(244, 239, 230, 0.35);
-      padding: 6px 10px;
+      border: 1px solid rgba(244, 239, 230, 0.28);
+      padding: 5px 10px;
       border-radius: 999px;
-      min-height: 34px;
-      backdrop-filter: blur(6px);
+      min-height: 31px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
       user-select: none;
+      transition: background 0.18s ease, border-color 0.18s ease;
     }
     .hud-btn:hover, .hud-toggle:hover {
-      background: rgba(46, 68, 54, 0.94);
+      background: rgba(36, 54, 42, 0.85);
     }
     .hud-btn.active-basic {
-      background: rgba(58, 92, 62, 0.92);
+      background: rgba(45, 76, 50, 0.86);
       border-color: #96C47E;
     }
     .hud-btn.active-cupid {
-      background: rgba(112, 54, 72, 0.92);
+      background: rgba(108, 49, 68, 0.86);
       border-color: #F2A2B6;
     }
     .hud-toggle input {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
       margin: 0;
-      accent-color: #8B5E3C;
+      accent-color: #A67B5B;
       cursor: pointer;
     }
+
+    /* 暖棕雙環實體快門按鈕 */
     .snap-floating-btn {
       position: absolute;
       left: 50%;
       bottom: 16px;
       transform: translateX(-50%);
       z-index: 15;
-      background: rgba(139, 94, 60, 0.95);
-      color: #fff;
+      background: linear-gradient(180deg, #9C6B45 0%, #7C5130 100%);
+      color: #FFFDF9;
       border: 2px solid #F4EFE6;
       border-radius: 999px;
-      padding: 10px 22px;
+      padding: 10px 24px;
       font-size: 14px;
       font-weight: bold;
-      cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      letter-spacing: 0.5px;
       white-space: nowrap;
-      backdrop-filter: blur(4px);
+      cursor: pointer;
+      box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.55),
+        0 0 0 3px rgba(139, 94, 60, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.12s ease, background 0.18s ease;
     }
     .snap-floating-btn:hover {
-      background: rgba(166, 123, 91, 0.98);
+      background: linear-gradient(180deg, #AD7A52 0%, #8B5E3C 100%);
       transform: translateX(-50%) scale(1.02);
     }
     .snap-floating-btn:active {
-      transform: translateX(-50%) scale(0.97);
+      transform: translateX(-50%) scale(0.96);
     }
 
     .flash-layer {
@@ -197,33 +271,13 @@
       opacity: 0.95;
       transition: none;
     }
-    .tool-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      font-size: 13px;
-      cursor: pointer;
-      background: #1E2B22;
-      color: #F4EFE6;
-      border: 1px solid #486351;
-      padding: 8px 12px;
-      border-radius: 10px;
-      min-height: 38px;
-      user-select: none;
-    }
-    .emoji-btn {
-      font-size: 17px;
-      padding: 6px 12px;
-      line-height: 1;
-    }
-    .tool-btn:hover { background: #2E4436; }
 
-    /* 復古洗照片顯影視窗 */
+    /* 復古拍立得洗照片顯影視窗 */
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(12, 18, 14, 0.86);
+      background: rgba(11, 17, 13, 0.88);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -233,18 +287,18 @@
     .modal.open { display: flex; }
     .printer-slot {
       width: 100%;
-      max-width: 520px;
+      max-width: 500px;
       display: flex;
       flex-direction: column;
       align-items: center;
     }
     .slot-lip {
       width: 92%;
-      height: 14px;
-      background: linear-gradient(180deg, #161E18 0%, #38291D 50%, #141B16 100%);
-      border: 1px solid #6E5039;
+      height: 15px;
+      background: linear-gradient(180deg, #121914 0%, #4A3525 50%, #111713 100%);
+      border: 1.5px solid #7C5B42;
       border-radius: 999px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
       z-index: 2;
     }
     .photo-eject-clip {
@@ -255,11 +309,20 @@
       display: flex;
       justify-content: center;
     }
+
+    /* 復古紙質拍立得相紙邊框 */
     .polaroid-sheet {
-      background: #F4EFE6;
-      padding: 12px 12px 20px;
+      background-color: #F5EFE4;
+      background-image:
+        radial-gradient(rgba(139, 94, 60, 0.06) 1px, transparent 0),
+        linear-gradient(180deg, #F8F3EA 0%, #EDE4D3 100%);
+      background-size: 14px 14px, 100% 100%;
+      border: 1px solid #D8CBB6;
+      padding: 12px 12px 14px;
       border-radius: 8px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      box-shadow:
+        0 20px 44px rgba(0, 0, 0, 0.68),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.7);
       transform: translateY(-105%);
       transition: transform 1.25s cubic-bezier(0.22, 0.85, 0.36, 1);
       max-width: 100%;
@@ -269,47 +332,112 @@
     }
     .polaroid-sheet img {
       max-width: 100%;
-      max-height: 68dvh;
+      max-height: 60dvh;
       width: auto;
       height: auto;
       border-radius: 4px;
       display: block;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
       -webkit-touch-callout: default;
       user-select: auto;
       -webkit-user-select: auto;
       pointer-events: auto;
-      filter: brightness(0.22) contrast(0.6) sepia(0.85) blur(6px);
+      filter: brightness(0.2) contrast(0.58) sepia(0.88) blur(6px);
       transition: filter 2.4s ease-out 0.45s;
     }
     .modal.open .polaroid-sheet.ejected img {
-      filter: brightness(1) contrast(1.03) sepia(0.08) blur(0px);
+      filter: brightness(1) contrast(1.03) sepia(0.06) blur(0px);
     }
+
+    /* 顯影進度條與狀態列 */
+    .develop-bar-wrap {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .develop-track {
+      width: 100%;
+      height: 4px;
+      background: #DFD4C0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .develop-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #3A5A43, #8B5E3C);
+      border-radius: 999px;
+      transition: width 2.6s ease-out 0.2s;
+    }
+    .modal.open .polaroid-sheet.ejected .develop-fill {
+      width: 100%;
+    }
+    .develop-status {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #6B5744;
+      letter-spacing: 0.4px;
+    }
+
+    /* 背面祝福語輸入列 */
+    .back-note-row {
+      margin-top: 8px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+    .back-note-row.visible {
+      display: flex;
+    }
+    .note-input {
+      flex: 1;
+      background: #FCF9F2;
+      color: #362C22;
+      border: 1px solid #C6B69E;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+    }
+    .note-input:focus {
+      border-color: #8B5E3C;
+    }
+
     .modal-actions {
       margin-top: 12px;
       display: flex;
+      flex-wrap: nowrap;
       justify-content: center;
-      gap: 12px;
+      gap: 8px;
       width: 100%;
     }
     .btn-sub {
-      background: #26382C;
+      background: #24362A;
       color: #F4EFE6;
-      border: 1px solid #486351;
+      border: 1px solid #566E5D;
       border-radius: 999px;
-      padding: 10px 20px;
-      font-size: 14px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
       cursor: pointer;
+      min-height: 38px;
     }
+    .btn-sub:hover { background: #2E4436; }
     .btn {
-      background: #8B5E3C;
+      background: linear-gradient(180deg, #9C6B45 0%, #7C5130 100%);
       color: #fff;
-      border: none;
+      border: 1px solid #C69872;
       border-radius: 999px;
-      padding: 10px 22px;
-      font-size: 14px;
+      padding: 9px 20px;
+      font-size: 13px;
       font-weight: bold;
+      white-space: nowrap;
       cursor: pointer;
-      min-height: 40px;
+      min-height: 38px;
     }
     .btn:hover { background: #A67B5B; }
   </style>
@@ -321,7 +449,7 @@
     <div class="top-bar">
       <div class="controls">
         <button type="button" class="tool-btn" id="orientBtn">直式</button>
-        <button type="button" class="tool-btn emoji-btn" id="flipCamBtn" aria-label="翻轉鏡頭">🔄</button>
+        <button type="button" class="tool-btn icon-btn" id="flipCamBtn" aria-label="翻轉鏡頭">🔄</button>
         <label class="tool-btn">
           <span id="uploadLabel">上傳照片</span>
           <input type="file" id="uploadPhotoInput" accept="image/*" hidden />
@@ -329,11 +457,14 @@
         <button type="button" class="tool-btn" id="backToCamBtn" style="display:none;">切回相機</button>
       </div>
 
-      <div class="lang-group" role="group" aria-label="Language">
-        <button type="button" class="lang-btn active" data-lang="zh">中</button>
-        <button type="button" class="lang-btn" data-lang="en">EN</button>
-        <button type="button" class="lang-btn" data-lang="ja">日</button>
-        <button type="button" class="lang-btn" data-lang="ko">韓</button>
+      <div class="right-tools">
+        <button type="button" class="tool-btn icon-btn" id="soundToggleBtn" aria-label="音效開關">🔇</button>
+        <div class="lang-group" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="zh">中</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ja">日</button>
+          <button type="button" class="lang-btn" data-lang="ko">韓</button>
+        </div>
       </div>
     </div>
 
@@ -365,10 +496,18 @@
       <div class="photo-eject-clip">
         <div id="polaroidSheet" class="polaroid-sheet">
           <img id="resultImg" alt="Postcard" />
+          <div class="develop-bar-wrap">
+            <div class="develop-track"><div class="develop-fill"></div></div>
+            <div class="develop-status" id="developStatus">顯影中...</div>
+          </div>
+          <div class="back-note-row" id="backNoteRow">
+            <input type="text" id="postcardNoteInput" class="note-input" maxlength="28" />
+          </div>
         </div>
       </div>
       <div class="modal-actions">
         <button type="button" class="btn-sub" id="closeBtn">重拍</button>
+        <button type="button" class="btn-sub" id="flipSideBtn">明信片背面</button>
         <button type="button" class="btn" id="saveBtn">儲存</button>
       </div>
     </div>
@@ -388,13 +527,20 @@
         snap: '拍照',
         retake: '重拍',
         save: '儲存',
+        flipToBack: '明信片背面',
+        flipToFront: '明信片正面',
+        developing: '顯影中...',
+        developed: '顯影完成',
+        notePlaceholder: '寫一句象山紀念短語...',
+        defaultNote: '漫步象山，把夕陽與微風寄給你。',
+        stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山明信片'
       },
       en: {
         title: 'Xiangshan AR Postcard',
         portrait: 'Portrait',
         landscape: 'Landscape',
-        upload: 'Upload Photo',
+        upload: 'Upload',
         backToCam: 'Camera',
         basicFrame: '🟢 Basic',
         cupidFrame: '🩷 Cupid',
@@ -402,20 +548,34 @@
         snap: 'Snap',
         retake: 'Retake',
         save: 'Save',
+        flipToBack: 'Back Side',
+        flipToFront: 'Front Side',
+        developing: 'Developing...',
+        developed: 'Ready',
+        notePlaceholder: 'Write a short greeting...',
+        defaultNote: 'Greetings from Xiangshan Trail, Taipei.',
+        stampTitle: 'TAIPEI ‧ XIANGSHAN',
         filePrefix: 'Xiangshan_Postcard'
       },
       ja: {
         title: '象山 AR ポストカード',
         portrait: '縦向き',
         landscape: '横向き',
-        upload: '写真アップロード',
+        upload: '写真選択',
         backToCam: 'カメラへ',
         basicFrame: '🟢 ベーシック',
         cupidFrame: '🩷 キューピッド',
-        headpiece: 'AR フレーム',
+        headpiece: 'AR 頭飾り',
         snap: '撮影',
         retake: '撮り直す',
         save: '保存',
+        flipToBack: '裏面を見る',
+        flipToFront: '表面を見る',
+        developing: '現像中...',
+        developed: '現像完了',
+        notePlaceholder: 'メッセージを入力...',
+        defaultNote: '象山からの風と景色をお届けします。',
+        stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山ポストカード'
       },
       ko: {
@@ -430,11 +590,20 @@
         snap: '촬영',
         retake: '재촬영',
         save: '저장',
+        flipToBack: '엽서 뒷면',
+        flipToFront: '엽서 앞면',
+        developing: '인화 중...',
+        developed: '인화 완료',
+        notePlaceholder: '짧은 메시지를 남겨보세요...',
+        defaultNote: '타이베이 샹산에서 보낸 추억의 한 장.',
+        stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
         filePrefix: '샹산엽서'
       }
     };
 
     let currentLang = 'zh';
+    let soundEnabled = false; // 預設靜音，不干擾現場
+    let audioCtx = null;
 
     const stage = document.getElementById('stage');
     const canvas = document.getElementById('canvas');
@@ -449,10 +618,15 @@
     const uploadLabel = document.getElementById('uploadLabel');
     const uploadPhotoInput = document.getElementById('uploadPhotoInput');
     const backToCamBtn = document.getElementById('backToCamBtn');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
     const snapBtn = document.getElementById('snapBtn');
     const closeBtn = document.getElementById('closeBtn');
+    const flipSideBtn = document.getElementById('flipSideBtn');
     const saveBtn = document.getElementById('saveBtn');
     const flashLayer = document.getElementById('flashLayer');
+    const developStatus = document.getElementById('developStatus');
+    const backNoteRow = document.getElementById('backNoteRow');
+    const postcardNoteInput = document.getElementById('postcardNoteInput');
     const langBtns = document.querySelectorAll('.lang-btn');
 
     const FRAMES = {
@@ -481,6 +655,49 @@
     let cupidArSource = null;
     let faceLandmarks = null;
 
+    let frontDataUrl = '';
+    let showingBackSide = false;
+    let developTimer = null;
+
+    // 輕柔機械快門與出紙音效（Web Audio API，無外部檔案依賴）
+    function playShutterAndEjectSound() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        // 1. 快門清脆聲
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.06);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+
+        // 2. 相紙滑出微聲
+        const ejectOsc = audioCtx.createOscillator();
+        const ejectGain = audioCtx.createGain();
+        ejectOsc.type = 'sine';
+        ejectOsc.frequency.setValueAtTime(160, now + 0.12);
+        ejectOsc.frequency.linearRampToValueAtTime(230, now + 0.65);
+        ejectGain.gain.setValueAtTime(0.001, now + 0.12);
+        ejectGain.gain.linearRampToValueAtTime(0.04, now + 0.25);
+        ejectGain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        ejectOsc.connect(ejectGain);
+        ejectGain.connect(audioCtx.destination);
+        ejectOsc.start(now + 0.12);
+        ejectOsc.stop(now + 0.75);
+      } catch (_) {}
+    }
+
     function applyLanguage(lang) {
       currentLang = I18N[lang] ? lang : 'zh';
       const t = I18N[currentLang];
@@ -494,10 +711,16 @@
       snapBtn.textContent = t.snap;
       closeBtn.textContent = t.retake;
       saveBtn.textContent = t.save;
+      flipSideBtn.textContent = showingBackSide ? t.flipToFront : t.flipToBack;
+      postcardNoteInput.placeholder = t.notePlaceholder;
 
       langBtns.forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.lang === currentLang);
       });
+
+      if (showingBackSide && frontDataUrl) {
+        resultImg.src = generatePostcardBackDataUrl();
+      }
     }
 
     function syncFrameUI() {
@@ -679,6 +902,121 @@
         targetCtx.fillText(dateStr, 0, 0);
       }
       targetCtx.restore();
+    }
+
+    // 生成復古明信片背面紀念卡
+    function generatePostcardBackDataUrl() {
+      const t = I18N[currentLang];
+      const isCupid = frameStyleIdx === 1;
+      const accent = isCupid ? '#C85A7C' : '#35543E';
+      const secondary = isCupid ? '#E69BB2' : '#8B5E3C';
+
+      const bc = document.createElement('canvas');
+      bc.width = canvas.width;
+      bc.height = canvas.height;
+      const bctx = bc.getContext('2d');
+      const w = bc.width;
+      const h = bc.height;
+
+      // 暖米色明信片紙底
+      bctx.fillStyle = '#F5EFE3';
+      bctx.fillRect(0, 0, w, h);
+
+      // 細膩紙纖維點紋
+      bctx.fillStyle = 'rgba(120, 96, 72, 0.05)';
+      for (let y = 0; y < h; y += 6) {
+        for (let x = (y % 12 === 0 ? 0 : 3); x < w; x += 6) {
+          bctx.fillRect(x, y, 1.5, 1.5);
+        }
+      }
+
+      // 外框雙線
+      const pad = Math.round(Math.min(w, h) * 0.045);
+      bctx.strokeStyle = accent;
+      bctx.lineWidth = 3;
+      bctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+      bctx.strokeStyle = secondary;
+      bctx.lineWidth = 1;
+      bctx.strokeRect(pad + 8, pad + 8, w - (pad + 8) * 2, h - (pad + 8) * 2);
+
+      // 右上角復古郵票框 + 象山圓形紀念郵戳
+      const stampW = Math.round(w * 0.17);
+      const stampH = Math.round(stampW * 1.22);
+      const stampX = w - pad - stampW - 22;
+      const stampY = pad + 24;
+
+      bctx.save();
+      bctx.setLineDash([5, 4]);
+      bctx.strokeStyle = secondary;
+      bctx.lineWidth = 2;
+      bctx.strokeRect(stampX, stampY, stampW, stampH);
+      bctx.restore();
+
+      // 郵票內象山小山峰剪影
+      bctx.fillStyle = accent;
+      bctx.beginPath();
+      bctx.moveTo(stampX + stampW * 0.15, stampY + stampH * 0.78);
+      bctx.quadraticCurveTo(stampX + stampW * 0.42, stampY + stampH * 0.25, stampX + stampW * 0.65, stampY + stampH * 0.62);
+      bctx.quadraticCurveTo(stampX + stampW * 0.78, stampY + stampH * 0.45, stampX + stampW * 0.88, stampY + stampH * 0.78);
+      bctx.closePath();
+      bctx.fill();
+
+      // 圓形紀念郵戳與波浪郵戳線
+      const postX = stampX - stampW * 0.15;
+      const postY = stampY + stampH * 0.65;
+      const postR = Math.round(stampW * 0.42);
+
+      bctx.save();
+      bctx.translate(postX, postY);
+      bctx.rotate(-0.18);
+      bctx.strokeStyle = 'rgba(139, 94, 60, 0.78)';
+      bctx.lineWidth = 2;
+      bctx.beginPath();
+      bctx.arc(0, 0, postR, 0, Math.PI * 2);
+      bctx.stroke();
+
+      bctx.font = `bold ${Math.max(10, Math.round(postR * 0.34))}px "Courier New", monospace`;
+      bctx.fillStyle = 'rgba(139, 94, 60, 0.88)';
+      bctx.textAlign = 'center';
+      bctx.textBaseline = 'middle';
+      bctx.fillText('XIANGSHAN', 0, -postR * 0.22);
+      bctx.fillText(getTodayDate(), 0, postR * 0.24);
+      bctx.restore();
+
+      // 左上角標題
+      bctx.fillStyle = accent;
+      bctx.font = `bold ${Math.max(16, Math.round(w * 0.028))}px sans-serif`;
+      bctx.textAlign = 'left';
+      bctx.fillText(t.stampTitle, pad + 26, pad + 52);
+
+      // 祝福語文字與書寫底線
+      const noteText = (postcardNoteInput.value || '').trim() || t.defaultNote;
+      const textStartY = isPortrait ? Math.round(h * 0.42) : Math.round(h * 0.46);
+      const lineGap = Math.max(38, Math.round(h * 0.065));
+      const contentW = w - (pad + 28) * 2;
+
+      bctx.fillStyle = '#2B241D';
+      bctx.font = `${Math.max(16, Math.round(w * 0.026))}px sans-serif`;
+      bctx.fillText(noteText, pad + 28, textStartY - 12, contentW);
+
+      bctx.strokeStyle = 'rgba(139, 94, 60, 0.35)';
+      bctx.lineWidth = 1.5;
+      for (let i = 0; i < 4; i++) {
+        const ly = textStartY + i * lineGap;
+        bctx.beginPath();
+        bctx.moveTo(pad + 28, ly);
+        bctx.lineTo(w - pad - 28, ly);
+        bctx.stroke();
+      }
+
+      // 底部 POSTCARD 字樣
+      bctx.fillStyle = secondary;
+      bctx.font = `bold ${Math.max(12, Math.round(w * 0.018))}px "Courier New", monospace`;
+      bctx.textAlign = 'right';
+      bctx.fillText('POSTCARD ‧ TAIPEI', w - pad - 24, h - pad - 22);
+
+      return bc.toDataURL('image/png');
     }
 
     function drawCoverMedia(source, srcW, srcH, targetW, targetH, mirror) {
@@ -878,6 +1216,12 @@
       } catch (_) {}
     }
 
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+      soundToggleBtn.classList.toggle('sound-on', soundEnabled);
+    });
+
     langBtns.forEach((btn) => {
       btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
     });
@@ -941,6 +1285,12 @@
     const resultImg = document.getElementById('resultImg');
 
     snapBtn.addEventListener('click', () => {
+      const t = I18N[currentLang];
+      playShutterAndEjectSound();
+      if (navigator.vibrate) {
+        try { navigator.vibrate(25); } catch (_) {}
+      }
+
       flashLayer.classList.add('active');
       requestAnimationFrame(() => {
         setTimeout(() => flashLayer.classList.remove('active'), 60);
@@ -966,9 +1316,20 @@
 
       drawDateStampOnSnapshot(sCtx, snapCanvas.width, snapCanvas.height);
 
+      frontDataUrl = snapCanvas.toDataURL('image/png');
+      showingBackSide = false;
+      backNoteRow.classList.remove('visible');
+      flipSideBtn.textContent = t.flipToBack;
+      developStatus.textContent = t.developing;
+
       polaroidSheet.classList.remove('ejected');
-      resultImg.src = snapCanvas.toDataURL('image/png');
+      resultImg.src = frontDataUrl;
       modal.classList.add('open');
+
+      if (developTimer) clearTimeout(developTimer);
+      developTimer = setTimeout(() => {
+        developStatus.textContent = I18N[currentLang].developed;
+      }, 2500);
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -977,7 +1338,28 @@
       });
     });
 
+    flipSideBtn.addEventListener('click', () => {
+      const t = I18N[currentLang];
+      showingBackSide = !showingBackSide;
+      if (showingBackSide) {
+        backNoteRow.classList.add('visible');
+        flipSideBtn.textContent = t.flipToFront;
+        resultImg.src = generatePostcardBackDataUrl();
+      } else {
+        backNoteRow.classList.remove('visible');
+        flipSideBtn.textContent = t.flipToBack;
+        resultImg.src = frontDataUrl;
+      }
+    });
+
+    postcardNoteInput.addEventListener('input', () => {
+      if (showingBackSide) {
+        resultImg.src = generatePostcardBackDataUrl();
+      }
+    });
+
     closeBtn.addEventListener('click', () => {
+      if (developTimer) clearTimeout(developTimer);
       modal.classList.remove('open');
       polaroidSheet.classList.remove('ejected');
     });
@@ -987,7 +1369,8 @@
       const a = document.createElement('a');
       const orientText = isPortrait ? t.portrait : t.landscape;
       const styleText = frameStyleIdx === 1 ? 'Cupid' : 'Basic';
-      a.download = `${t.filePrefix}_${orientText}_${styleText}_${getTodayDate().replace(/\//g, '-')}.png`;
+      const sideText = showingBackSide ? 'Back' : 'Front';
+      a.download = `${t.filePrefix}_${orientText}_${styleText}_${sideText}_${getTodayDate().replace(/\//g, '-')}.png`;
       a.href = resultImg.src;
       a.click();
     });
