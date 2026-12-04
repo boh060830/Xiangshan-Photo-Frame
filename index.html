@@ -350,39 +350,58 @@
       filter: brightness(1) contrast(1.03) sepia(0.06) blur(0px);
     }
 
-    /* 蓋章衝擊動畫 */
-    .polaroid-sheet.stamp-impact {
-      animation: stampThud 0.24s cubic-bezier(0.2, 0.9, 0.3, 1);
+    /* 復古台灣印章重壓與反彈動畫 */
+    .polaroid-sheet.retro-stamp-strike {
+      animation: taiwanStampStrike 0.44s cubic-bezier(0.18, 0.88, 0.32, 1.15);
     }
-    @keyframes stampThud {
-      0% { transform: translateY(0) scale(1); }
-      45% { transform: translateY(3px) scale(0.985); }
-      100% { transform: translateY(0) scale(1); }
+    @keyframes taiwanStampStrike {
+      0% { transform: translateY(0) scale(1) rotate(0deg); }
+      28% { transform: translateY(-5px) scale(1.015) rotate(-0.6deg); }
+      56% { transform: translateY(5px) scale(0.976) rotate(0.7deg); }
+      78% { transform: translateY(-1.5px) scale(0.996) rotate(-0.25deg); }
+      100% { transform: translateY(0) scale(1) rotate(0deg); }
     }
 
-    .stamp-flash-ring {
+    /* 復古印泥敲擊印痕與擴散波紋 */
+    .retro-stamp-fx {
       position: absolute;
-      right: 34px;
-      bottom: 52px;
-      width: 68px;
-      height: 68px;
+      right: 30px;
+      bottom: 54px;
+      width: 82px;
+      height: 82px;
       border-radius: 999px;
-      border: 2.5px dashed rgba(47, 82, 58, 0.85);
+      border: 3px double rgba(47, 82, 58, 0.92);
+      background: radial-gradient(circle, rgba(47, 82, 58, 0.24) 0%, rgba(47, 82, 58, 0.04) 72%, transparent 100%);
+      box-shadow: 0 0 0 2px rgba(245, 239, 227, 0.7), inset 0 0 10px rgba(47, 82, 58, 0.25);
       pointer-events: none;
       opacity: 0;
-      transform: scale(1.75);
-      z-index: 12;
+      z-index: 14;
     }
-    .stamp-flash-ring.cupid {
-      border-color: rgba(200, 90, 124, 0.88);
+    .retro-stamp-fx.cupid {
+      border-color: rgba(200, 90, 124, 0.94);
+      background: radial-gradient(circle, rgba(200, 90, 124, 0.24) 0%, rgba(200, 90, 124, 0.04) 72%, transparent 100%);
+      box-shadow: 0 0 0 2px rgba(255, 245, 248, 0.75), inset 0 0 10px rgba(200, 90, 124, 0.25);
     }
-    .stamp-flash-ring.active {
-      animation: stampRingDrop 0.42s cubic-bezier(0.16, 0.9, 0.28, 1) forwards;
+    .retro-stamp-fx.active {
+      animation: retroInkSlam 0.56s cubic-bezier(0.14, 0.92, 0.24, 1) forwards;
     }
-    @keyframes stampRingDrop {
-      0% { opacity: 0.92; transform: scale(1.8); }
-      65% { opacity: 0.75; transform: scale(0.95); }
-      100% { opacity: 0; transform: scale(1.12); }
+    @keyframes retroInkSlam {
+      0% {
+        opacity: 0;
+        transform: translate(12px, -24px) scale(2.35) rotate(-18deg);
+      }
+      45% {
+        opacity: 1;
+        transform: translate(0px, 0px) scale(0.92) rotate(4deg);
+      }
+      72% {
+        opacity: 0.85;
+        transform: translate(0px, 0px) scale(1.14) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(0px, 0px) scale(1.38) rotate(0deg);
+      }
     }
 
     .develop-bar-wrap {
@@ -430,32 +449,24 @@
       display: flex;
     }
 
-    .meta-row {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .meta-header {
+    .stamp-toolbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
       flex-wrap: wrap;
     }
-    .meta-label {
+    .stamp-info {
       font-size: 11px;
       font-weight: 700;
       color: #4D3928;
-      display: flex;
-      align-items: center;
-      gap: 4px;
     }
     .stamp-action-btn {
       background: #FAF5EC;
       color: #3E2F22;
       border: 1px solid #B9A385;
       border-radius: 999px;
-      padding: 3px 10px;
+      padding: 4px 12px;
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
@@ -463,36 +474,6 @@
     }
     .stamp-action-btn:hover { background: #EFE4D2; }
     .stamp-action-btn:active { transform: scale(0.95); }
-
-    .chip-group {
-      display: flex;
-      flex-wrap: nowrap;
-      gap: 5px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      padding-bottom: 2px;
-    }
-    .chip-group::-webkit-scrollbar { display: none; }
-    .chip-btn {
-      background: #FAF5EC;
-      color: #4B3828;
-      border: 1px solid #C8B69B;
-      border-radius: 999px;
-      padding: 4px 10px;
-      font-size: 11px;
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
-    }
-    .chip-btn:hover {
-      background: #EFE4D2;
-    }
-    .chip-btn.active {
-      background: #35543E;
-      color: #FFFDF8;
-      border-color: #35543E;
-    }
 
     .back-note-hint {
       font-size: 11px;
@@ -577,8 +558,8 @@
         <div class="lang-group" role="group" aria-label="Language">
           <button type="button" class="lang-btn active" data-lang="zh">中文</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
-          <button type="button" class="lang-btn" data-lang="ja">JA</button>
-          <button type="button" class="lang-btn" data-lang="ko">KO</button>
+          <button type="button" class="lang-btn" data-lang="ja">JP</button>
+          <button type="button" class="lang-btn" data-lang="ko">KR</button>
         </div>
       </div>
     </div>
@@ -610,7 +591,7 @@
       <div class="slot-lip"></div>
       <div class="photo-eject-clip">
         <div id="polaroidSheet" class="polaroid-sheet">
-          <div id="stampFlashRing" class="stamp-flash-ring"></div>
+          <div id="retroStampFx" class="retro-stamp-fx"></div>
           <img id="resultImg" alt="Postcard" />
           <div class="develop-bar-wrap">
             <div class="develop-track"><div class="develop-fill"></div></div>
@@ -618,12 +599,9 @@
           </div>
 
           <div class="back-note-box" id="backNoteBox">
-            <div class="meta-row">
-              <div class="meta-header">
-                <div class="meta-label" id="weatherSectionLabel">🌤️ 天氣／時段氛圍印章</div>
-                <button type="button" class="stamp-action-btn" id="restampBtn">🔏 蓋章</button>
-              </div>
-              <div class="chip-group" id="weatherChipGroup"></div>
+            <div class="stamp-toolbar">
+              <div class="stamp-info" id="stampInfoLabel"></div>
+              <button type="button" class="stamp-action-btn" id="restampBtn">🔏 重新蓋章</button>
             </div>
 
             <div class="back-note-hint" id="backNoteHint"></div>
@@ -641,14 +619,23 @@
   </div>
 
   <script>
+    // 印章隨機參數（可依需求調大）
+    const STAMP_RANDOM_CONFIG = {
+      minScale: 0.82,
+      maxScale: 1.48,
+      maxAngleDeg: 26, // ±26 度大角度傾斜
+      minOpacity: 0.82,
+      maxOpacity: 0.98
+    };
+
     const I18N = {
       zh: {
         htmlLang: 'zh-TW',
         title: '象山 AR 明信片',
         zhBtn: '中文',
         enBtn: 'EN',
-        jaBtn: 'JA',
-        koBtn: 'KO',
+        jaBtn: 'JP',
+        koBtn: 'KR',
         portrait: '直式',
         landscape: '橫式',
         upload: '上傳照片',
@@ -665,18 +652,12 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '顯影中...',
         developed: '顯影完成',
-        weatherLabel: '🌤️ 天氣／時段氛圍印章',
+        stampInfo: '🔏 復古印章（預設綠／邱比特粉，大小與角度隨機）',
         restampBtn: '🔏 重新蓋章',
         backHint: '✏️ 您可以自行輸入想寫的文字（留空則顯示隨機象山歷史短語）',
         notePlaceholder: '輸入自訂文字或使用象山歷史短語...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山明信片',
-        weathers: [
-          { chip: '🌫️ 晨霧山林', stamp: '晨霧山林 MISTY DAWN' },
-          { chip: '☀️ 午後暖陽', stamp: '午後暖陽 WARM SUN' },
-          { chip: '🌇 夕陽餘暉', stamp: '夕陽餘暉 GOLDEN DUSK' },
-          { chip: '🌃 夜景燈火', stamp: '夜景燈火 CITY LIGHTS' }
-        ],
         historyQuotes: [
           '四獸山之一象山，因山勢狀似伏象而得名，見證台北盆地山林變遷。',
           '清代與日治時期山徑曾是林木採集與山村往來要道，如今成為眺望台北的經典山稜。',
@@ -689,8 +670,8 @@
         title: 'Xiangshan AR Postcard',
         zhBtn: '中文',
         enBtn: 'EN',
-        jaBtn: 'JA',
-        koBtn: 'KO',
+        jaBtn: 'JP',
+        koBtn: 'KR',
         portrait: 'Portrait',
         landscape: 'Landscape',
         upload: 'Upload',
@@ -707,18 +688,12 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: 'Developing...',
         developed: 'Ready',
-        weatherLabel: '🌤️ Weather & Time Atmosphere Stamp',
+        stampInfo: '🔏 Retro Stamp (Green Default / Pink Cupid, Random Size & Angle)',
         restampBtn: '🔏 Re-stamp',
         backHint: '✏️ Type your own message below (or keep the random Xiangshan history quote)',
         notePlaceholder: 'Write your custom message...',
         stampTitle: 'TAIPEI ‧ XIANGSHAN',
         filePrefix: 'Xiangshan_Postcard',
-        weathers: [
-          { chip: '🌫️ Misty Dawn', stamp: 'MISTY DAWN ‧ FOREST' },
-          { chip: '☀️ Warm Sun', stamp: 'WARM AFTERNOON SUN' },
-          { chip: '🌇 Golden Dusk', stamp: 'GOLDEN DUSK GLOW' },
-          { chip: '🌃 City Lights', stamp: 'NIGHT CITY LIGHTS' }
-        ],
         historyQuotes: [
           'Named for its elephant-like silhouette among the Four Beasts hills overlooking Taipei.',
           'Once a quiet forest path and mountain trail, now a timeless ridge above the city.',
@@ -731,8 +706,8 @@
         title: '象山 AR ポストカード',
         zhBtn: '中文',
         enBtn: 'EN',
-        jaBtn: 'JA',
-        koBtn: 'KO',
+        jaBtn: 'JP',
+        koBtn: 'KR',
         portrait: '縦向き',
         landscape: '横向き',
         upload: '写真選択',
@@ -749,18 +724,12 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '現像中...',
         developed: '現像完了',
-        weatherLabel: '🌤️ 天気・時間帯スタンプ',
+        stampInfo: '🔏 レトロスタンプ（基本緑／キューピッド桃、サイズ・角度ランダム）',
         restampBtn: '🔏 押し直す',
         backHint: '✏️ 好きなメッセージを入力できます（空欄なら象山の歴史フレーズを表示）',
         notePlaceholder: '自由なメッセージを入力...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山ポストカード',
-        weathers: [
-          { chip: '🌫️ 朝霧の森', stamp: '朝霧の森 MISTY DAWN' },
-          { chip: '☀️ 午後の陽だまり', stamp: '午後の陽だまり WARM SUN' },
-          { chip: '🌇 夕暮れの残照', stamp: '夕暮れの残照 DUSK' },
-          { chip: '🌃 夜景の灯り', stamp: '夜景の灯り NIGHT VIEW' }
-        ],
         historyQuotes: [
           '四獣山の一つ象山は、伏せた象に似た山容から名付けられた台北の歴史ある丘陵。',
           'かつての山道や森の面影を残しつつ、今も街と自然をつなぐ展望の稜線として親しまれます。',
@@ -773,8 +742,8 @@
         title: '샹산 AR 엽서',
         zhBtn: '中文',
         enBtn: 'EN',
-        jaBtn: 'JA',
-        koBtn: 'KO',
+        jaBtn: 'JP',
+        koBtn: 'KR',
         portrait: '세로',
         landscape: '가로',
         upload: '사진 업로드',
@@ -791,18 +760,12 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '인화 중...',
         developed: '인화 완료',
-        weatherLabel: '🌤️ 날씨 · 시간대 분위기 스탬프',
+        stampInfo: '🔏 복고 도장 (기본 녹색 / 큐피드 핑크, 크기·각도 랜덤)',
         restampBtn: '🔏 다시 찍기',
         backHint: '✏️ 원하는 문구를 직접 입력할 수 있습니다 (비워두면 샹산 역사 문구 표시)',
         notePlaceholder: '직접 입력할 문구...',
         stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
         filePrefix: '샹산엽서',
-        weathers: [
-          { chip: '🌫️ 아침 안개 숲', stamp: '아침 안개 MISTY DAWN' },
-          { chip: '☀️ 오후의 햇살', stamp: '오후 햇살 WARM SUN' },
-          { chip: '🌇 노을빛 여운', stamp: '노을빛 여운 DUSK' },
-          { chip: '🌃 야경 불빛', stamp: '야경 불빛 CITY LIGHTS' }
-        ],
         historyQuotes: [
           '사수산 중 하나인 샹산은 코끼리를 닮은 산세에서 유래한 타이베이의 대표 산책로입니다.',
           '오랜 산길과 울창한 숲길은 도시와 자연이 공존해 온 시간을 품고 있습니다.',
@@ -840,10 +803,9 @@
     const backNoteBox = document.getElementById('backNoteBox');
     const backNoteHint = document.getElementById('backNoteHint');
     const postcardNoteInput = document.getElementById('postcardNoteInput');
-    const weatherSectionLabel = document.getElementById('weatherSectionLabel');
-    const weatherChipGroup = document.getElementById('weatherChipGroup');
+    const stampInfoLabel = document.getElementById('stampInfoLabel');
     const restampBtn = document.getElementById('restampBtn');
-    const stampFlashRing = document.getElementById('stampFlashRing');
+    const retroStampFx = document.getElementById('retroStampFx');
     const langBtns = Array.from(document.querySelectorAll('.lang-btn'));
     const modal = document.getElementById('modal');
     const polaroidSheet = document.getElementById('polaroidSheet');
@@ -887,17 +849,31 @@
     let randomQuoteIdx = 0;
     let userEditedNote = false;
 
-    let selectedWeatherIdx = 1;
-    // 每次蓋章微幅角度與印泥強度變化
-    let stampJitterAngle = 0.04;
+    // 印章隨機狀態（大小與旋轉）
+    let badgeRandomScale = 1.05;
+    let badgeRandomAngle = -0.14;
+    let postmarkRandomScale = 1.0;
+    let postmarkRandomAngle = -0.22;
     let stampInkOpacity = 0.92;
 
     function resolveStampInkColor() {
-      // 基本款預設固定綠色，Cupid 固定粉紅色
+      // 基本款預設固定綠色，邱比特款固定粉紅色
       return frameStyleIdx === 1 ? '#C85A7C' : '#2F523A';
     }
 
-    function playStampSound() {
+    function randomizeStampTransform() {
+      const { minScale, maxScale, maxAngleDeg, minOpacity, maxOpacity } = STAMP_RANDOM_CONFIG;
+      const randRange = (a, b) => a + Math.random() * (b - a);
+      const maxRad = (maxAngleDeg * Math.PI) / 180;
+
+      badgeRandomScale = randRange(minScale, maxScale);
+      badgeRandomAngle = randRange(-maxRad, maxRad);
+      postmarkRandomScale = randRange(minScale * 0.9, maxScale * 1.15);
+      postmarkRandomAngle = randRange(-maxRad * 1.15, maxRad * 1.15);
+      stampInkOpacity = randRange(minOpacity, maxOpacity);
+    }
+
+    function playRetroTaiwanStampSound() {
       if (!soundEnabled) return;
       try {
         if (!audioCtx) {
@@ -905,80 +881,63 @@
         }
         if (audioCtx.state === 'suspended') audioCtx.resume();
         const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(240, now);
-        osc.frequency.exponentialRampToValueAtTime(75, now + 0.085);
-        gain.gain.setValueAtTime(0.22, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.095);
+
+        // 復古木頭／橡皮章重敲低頻咚聲
+        const thud = audioCtx.createOscillator();
+        const thudGain = audioCtx.createGain();
+        thud.type = 'triangle';
+        thud.frequency.setValueAtTime(195, now);
+        thud.frequency.exponentialRampToValueAtTime(52, now + 0.11);
+        thudGain.gain.setValueAtTime(0.28, now);
+        thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        thud.connect(thudGain);
+        thudGain.connect(audioCtx.destination);
+        thud.start(now);
+        thud.stop(now + 0.125);
+
+        // 印泥壓觸紙面高頻微脆聲
+        const slap = audioCtx.createOscillator();
+        const slapGain = audioCtx.createGain();
+        slap.type = 'sine';
+        slap.frequency.setValueAtTime(680, now + 0.01);
+        slap.frequency.exponentialRampToValueAtTime(140, now + 0.05);
+        slapGain.gain.setValueAtTime(0.11, now + 0.01);
+        slapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        slap.connect(slapGain);
+        slapGain.connect(audioCtx.destination);
+        slap.start(now + 0.01);
+        slap.stop(now + 0.06);
       } catch (_) {}
     }
 
-    function triggerStampImpression(withSound = true) {
-      stampJitterAngle = (Math.random() - 0.5) * 0.14;
-      stampInkOpacity = 0.84 + Math.random() * 0.14;
+    function triggerRetroStampAnimation(withSound = true) {
+      randomizeStampTransform();
+      if (withSound) playRetroTaiwanStampSound();
 
-      if (withSound) playStampSound();
       if (navigator.vibrate) {
-        try { navigator.vibrate(18); } catch (_) {}
+        try { navigator.vibrate([22, 18, 12]); } catch (_) {}
       }
 
-      polaroidSheet.classList.remove('stamp-impact');
+      polaroidSheet.classList.remove('retro-stamp-strike');
       void polaroidSheet.offsetWidth;
-      polaroidSheet.classList.add('stamp-impact');
+      polaroidSheet.classList.add('retro-stamp-strike');
 
-      stampFlashRing.classList.toggle('cupid', frameStyleIdx === 1);
-      stampFlashRing.classList.remove('active');
-      void stampFlashRing.offsetWidth;
-      stampFlashRing.classList.add('active');
+      retroStampFx.classList.toggle('cupid', frameStyleIdx === 1);
+      retroStampFx.classList.remove('active');
+      void retroStampFx.offsetWidth;
+      retroStampFx.classList.add('active');
 
       if (previewMode === 'back' || previewMode === 'combo') {
         updatePreviewModeUI();
       }
     }
 
-    function detectTimeWeatherIdx() {
-      const hour = new Date().getHours();
-      if (hour >= 5 && hour < 10) return 0;
-      if (hour >= 10 && hour < 16) return 1;
-      if (hour >= 16 && hour < 19) return 2;
-      return 3;
-    }
-
-    function renderMetaChips() {
-      const t = I18N[currentLang];
-      weatherSectionLabel.textContent = t.weatherLabel;
-      restampBtn.textContent = t.restampBtn;
-
-      weatherChipGroup.innerHTML = '';
-      t.weathers.forEach((item, idx) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'chip-btn' + (idx === selectedWeatherIdx ? ' active' : '');
-        b.textContent = item.chip;
-        b.addEventListener('click', () => {
-          selectedWeatherIdx = idx;
-          renderMetaChips();
-          triggerStampImpression(true);
-        });
-        weatherChipGroup.appendChild(b);
-      });
-    }
-
     function pickRandomBackDefaults() {
       const quotes = I18N[currentLang].historyQuotes;
       randomQuoteIdx = Math.floor(Math.random() * quotes.length);
-      selectedWeatherIdx = detectTimeWeatherIdx();
-      stampJitterAngle = (Math.random() - 0.5) * 0.12;
-      stampInkOpacity = 0.9;
+      randomizeStampTransform();
       userEditedNote = false;
       postcardNoteInput.value = quotes[randomQuoteIdx];
-      renderMetaChips();
     }
 
     function playShutterAndEjectSound() {
@@ -1057,6 +1016,8 @@
       snapBtn.textContent = t.snap;
       closeBtn.textContent = t.retake;
       saveBtn.textContent = t.save;
+      stampInfoLabel.textContent = t.stampInfo;
+      restampBtn.textContent = t.restampBtn;
       backNoteHint.textContent = t.backHint;
       postcardNoteInput.placeholder = t.notePlaceholder;
       developStatus.textContent = polaroidSheet.classList.contains('ejected') ? t.developed : t.developing;
@@ -1081,7 +1042,6 @@
         btn.classList.toggle('active', code === targetLang);
       }
 
-      renderMetaChips();
       updatePreviewModeUI();
     }
 
@@ -1337,53 +1297,22 @@
       pCtx.strokeRect(x + 2, y + 2, pw - 4, ph - 4);
     }
 
-    function drawWeatherAtmosphereStamp(bctx, x, y, weatherIdx, inkColor) {
-      const t = I18N[currentLang];
-      const weatherObj = t.weathers[weatherIdx % t.weathers.length];
-
-      bctx.save();
-      bctx.globalAlpha = stampInkOpacity;
-      bctx.translate(x, y);
-      bctx.rotate(stampJitterAngle);
-
-      bctx.font = 'bold 12px "Courier New", sans-serif';
-      const textWidth = bctx.measureText(weatherObj.stamp).width;
-      const boxW = Math.max(152, textWidth + 32);
-      const boxH = 34;
-
-      bctx.fillStyle = inkColor + '14';
-      bctx.fillRect(0, 0, boxW, boxH);
-
-      bctx.strokeStyle = inkColor;
-      bctx.lineWidth = 2.2;
-      bctx.strokeRect(0, 0, boxW, boxH);
-
-      bctx.lineWidth = 0.9;
-      bctx.strokeRect(3, 3, boxW - 6, boxH - 6);
-
-      bctx.fillStyle = inkColor;
-      bctx.textAlign = 'center';
-      bctx.textBaseline = 'middle';
-      bctx.fillText(weatherObj.stamp, boxW / 2, boxH / 2 + 1);
-
-      bctx.restore();
-    }
-
-    function drawColoredXiangBadge(bctx, cx, cy, maxSize, tintColor) {
+    function drawColoredXiangBadge(bctx, cx, cy, baseSize, tintColor) {
       const src = badgeAlphaSource || badgeRawImg;
       if (!src) return;
 
+      const finalSize = baseSize * badgeRandomScale;
       const sw = src.naturalWidth || src.width || 128;
       const sh = src.naturalHeight || src.height || 128;
       const ratio = sw / sh;
 
       let drawW, drawH;
       if (ratio >= 1) {
-        drawW = maxSize;
-        drawH = maxSize / ratio;
+        drawW = finalSize;
+        drawH = finalSize / ratio;
       } else {
-        drawH = maxSize;
-        drawW = maxSize * ratio;
+        drawH = finalSize;
+        drawW = finalSize * ratio;
       }
 
       const tintCanvas = document.createElement('canvas');
@@ -1400,7 +1329,7 @@
       bctx.save();
       bctx.globalAlpha = stampInkOpacity;
       bctx.translate(cx, cy);
-      bctx.rotate(stampJitterAngle * 1.3);
+      bctx.rotate(badgeRandomAngle);
       bctx.drawImage(tintCanvas, -tintCanvas.width / 2, -tintCanvas.height / 2);
       bctx.restore();
     }
@@ -1444,15 +1373,16 @@
       const photoY = pad + 22;
       drawRetroPhotoThumbnail(bctx, photoX, photoY, photoW, photoH);
 
+      // 復古台灣郵戳（隨機大小與角度）
       const postX = photoX - Math.round(photoW * 0.14);
       const postY = photoY + photoH - Math.round(photoH * 0.14);
-      const postR = Math.max(22, Math.round(photoW * 0.22));
+      const postR = Math.max(20, Math.round(photoW * 0.22 * postmarkRandomScale));
 
       bctx.save();
       bctx.globalAlpha = stampInkOpacity;
       bctx.translate(postX, postY);
-      bctx.rotate(-0.18 + stampJitterAngle * 0.5);
-      bctx.fillStyle = 'rgba(245, 239, 227, 0.9)';
+      bctx.rotate(postmarkRandomAngle);
+      bctx.fillStyle = 'rgba(245, 239, 227, 0.88)';
       bctx.beginPath();
       bctx.arc(0, 0, postR, 0, Math.PI * 2);
       bctx.fill();
@@ -1464,18 +1394,18 @@
       bctx.stroke();
 
       bctx.strokeStyle = stampColor;
-      bctx.lineWidth = 0.8;
+      bctx.lineWidth = 0.85;
       bctx.setLineDash([2.5, 2]);
       bctx.beginPath();
       bctx.arc(0, 0, postR - 4, 0, Math.PI * 2);
       bctx.stroke();
       bctx.setLineDash([]);
 
-      bctx.font = `bold ${Math.max(9, Math.round(postR * 0.34))}px "Courier New", monospace`;
+      bctx.font = `bold ${Math.max(8, Math.round(postR * 0.32))}px "Courier New", monospace`;
       bctx.fillStyle = stampColor;
       bctx.textAlign = 'center';
       bctx.textBaseline = 'middle';
-      bctx.fillText('XIANGSHAN', 0, -postR * 0.22);
+      bctx.fillText('XIANGSHAN', 0, -postR * 0.24);
       bctx.fillText(getTodayDate(), 0, postR * 0.24);
       bctx.restore();
 
@@ -1483,7 +1413,7 @@
       bctx.fillStyle = accent;
       bctx.font = `bold ${Math.max(16, Math.round(w * 0.028))}px sans-serif`;
       bctx.textAlign = 'left';
-      bctx.fillText(t.stampTitle, leftX, pad + 50);
+      bctx.fillText(t.stampTitle, leftX, pad + 52);
 
       const fallbackQuote = t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
       const noteText = (postcardNoteInput.value || '').trim() || fallbackQuote;
@@ -1521,14 +1451,12 @@
         bctx.stroke();
       }
 
-      drawWeatherAtmosphereStamp(bctx, pad + 28, h - pad - 62, selectedWeatherIdx, stampColor);
-
-      const badgeSize = Math.max(64, Math.round(Math.min(w, h) * 0.11));
+      const baseBadgeSize = Math.max(66, Math.round(Math.min(w, h) * 0.11));
       drawColoredXiangBadge(
         bctx,
-        w - pad - badgeSize * 0.55 - 20,
-        h - pad - badgeSize * 0.52 - 18,
-        badgeSize,
+        w - pad - baseBadgeSize * 0.65 - 22,
+        h - pad - baseBadgeSize * 0.62 - 20,
+        baseBadgeSize,
         stampColor
       );
 
@@ -1824,12 +1752,18 @@
       frameStyleIdx = 0;
       syncFrameUI();
       applyFrameAspect();
+      if (previewMode === 'back' || previewMode === 'combo') {
+        triggerRetroStampAnimation(false);
+      }
     });
 
     cupidFrameBtn.addEventListener('click', () => {
       frameStyleIdx = 1;
       syncFrameUI();
       applyFrameAspect();
+      if (previewMode === 'back' || previewMode === 'combo') {
+        triggerRetroStampAnimation(false);
+      }
     });
 
     orientBtn.addEventListener('click', () => {
@@ -1868,7 +1802,7 @@
     });
 
     restampBtn.addEventListener('click', () => {
-      triggerStampImpression(true);
+      triggerRetroStampAnimation(true);
     });
 
     pickRandomBackDefaults();
@@ -1942,13 +1876,13 @@
     flipSideBtn.addEventListener('click', () => {
       previewMode = previewMode === 'back' ? 'front' : 'back';
       updatePreviewModeUI();
-      if (previewMode === 'back') triggerStampImpression(true);
+      if (previewMode === 'back') triggerRetroStampAnimation(true);
     });
 
     comboSideBtn.addEventListener('click', () => {
       previewMode = 'combo';
       updatePreviewModeUI();
-      triggerStampImpression(true);
+      triggerRetroStampAnimation(true);
     });
 
     postcardNoteInput.addEventListener('input', () => {
