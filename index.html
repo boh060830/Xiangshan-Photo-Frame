@@ -450,14 +450,8 @@
     .stamp-toolbar {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 8px;
-      flex-wrap: wrap;
-    }
-    .stamp-info {
-      font-size: 11px;
-      font-weight: 700;
-      color: #4D3928;
     }
     .stamp-action-btn {
       background: #FAF5EC;
@@ -598,7 +592,6 @@
 
           <div class="back-note-box" id="backNoteBox">
             <div class="stamp-toolbar">
-              <div class="stamp-info" id="stampInfoLabel"></div>
               <button type="button" class="stamp-action-btn" id="restampBtn">🔏 重新蓋章</button>
             </div>
 
@@ -649,7 +642,6 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '顯影中...',
         developed: '顯影完成',
-        stampInfo: '🔏 復古印章（預設綠／邱比特粉，大小與角度隨機）',
         restampBtn: '🔏 重新蓋章',
         backHint: '✏️ 您可以自行輸入想寫的文字（留空則顯示隨機象山歷史短語）',
         notePlaceholder: '輸入自訂文字或使用象山歷史短語...',
@@ -685,7 +677,6 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: 'Developing...',
         developed: 'Ready',
-        stampInfo: '🔏 Retro Stamp (Green Default / Pink Cupid, Random Size & Angle)',
         restampBtn: '🔏 Re-stamp',
         backHint: '✏️ Type your own message below (or keep the random Xiangshan history quote)',
         notePlaceholder: 'Write your custom message...',
@@ -721,7 +712,6 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '現像中...',
         developed: '現像完了',
-        stampInfo: '🔏 レトロスタンプ（基本緑／キューピッド桃、サイズ・角度ランダム）',
         restampBtn: '🔏 押し直す',
         backHint: '✏️ 好きなメッセージを入力できます（空欄なら象山の歴史フレーズを表示）',
         notePlaceholder: '自由なメッセージを入力...',
@@ -757,7 +747,6 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '인화 중...',
         developed: '인화 완료',
-        stampInfo: '🔏 복고 도장 (기본 녹색 / 큐피드 핑크, 크기·각도 랜덤)',
         restampBtn: '🔏 다시 찍기',
         backHint: '✏️ 원하는 문구를 직접 입력할 수 있습니다 (비워두면 샹산 역사 문구 표시)',
         notePlaceholder: '직접 입력할 문구...',
@@ -800,7 +789,6 @@
     const backNoteBox = document.getElementById('backNoteBox');
     const backNoteHint = document.getElementById('backNoteHint');
     const postcardNoteInput = document.getElementById('postcardNoteInput');
-    const stampInfoLabel = document.getElementById('stampInfoLabel');
     const restampBtn = document.getElementById('restampBtn');
     const retroStampFx = document.getElementById('retroStampFx');
     const langBtns = Array.from(document.querySelectorAll('.lang-btn'));
@@ -1009,7 +997,6 @@
       snapBtn.textContent = t.snap;
       closeBtn.textContent = t.retake;
       saveBtn.textContent = t.save;
-      stampInfoLabel.textContent = t.stampInfo;
       restampBtn.textContent = t.restampBtn;
       backNoteHint.textContent = t.backHint;
       postcardNoteInput.placeholder = t.notePlaceholder;
@@ -1478,7 +1465,6 @@
       const heartSize = Math.max(12, Math.round(Math.min(cw, ch) * 0.022));
       const step = Math.max(36, Math.round(heartSize * 2.5));
 
-      // 上下邊緣小愛心列
       for (let x = outerInset + step * 0.6; x <= cw - outerInset - step * 0.6; x += step) {
         const idx = Math.round(x / step);
         const col = idx % 2 === 0 ? deepPink : softRose;
@@ -1487,7 +1473,6 @@
         drawMiniHeart(cctx, x, ch - outerInset - heartSize * 0.35, heartSize, col, -rot);
       }
 
-      // 左右邊緣小愛心列
       for (let y = outerInset + step * 0.8; y <= ch - outerInset - step * 0.8; y += step) {
         const idx = Math.round(y / step);
         const col = idx % 2 === 0 ? softRose : deepPink;
@@ -1496,7 +1481,6 @@
         drawMiniHeart(cctx, cw - outerInset - heartSize * 0.35, y, heartSize, col, -rot);
       }
 
-      // 四個角落加大深粉紅小愛心
       const cornerOffset = outerInset + heartSize * 0.45;
       const bigHeart = heartSize * 1.35;
       drawMiniHeart(cctx, cornerOffset, cornerOffset, bigHeart, deepPink, -0.2);
@@ -1544,7 +1528,6 @@
 
       const outerInset = Math.max(12, Math.round(margin * 0.36));
       if (isCupid) {
-        // 深粉紅雙層邊框 + 小愛心
         cctx.strokeStyle = '#B83B67';
         cctx.lineWidth = 4;
         cctx.strokeRect(outerInset, outerInset, cw - outerInset * 2, ch - outerInset * 2);
