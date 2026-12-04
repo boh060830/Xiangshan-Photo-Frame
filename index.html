@@ -1,1 +1,1531 @@
-<video id="video" playsinline autoplay muted style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;"></video>
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>象山 AR 明信片</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 10px;
+      background-color: #1A261E;
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(62, 92, 72, 0.28), transparent 55%),
+        radial-gradient(circle at 80% 85%, rgba(139, 94, 60, 0.2), transparent 55%),
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 2px, transparent 2px, transparent 6px);
+      color: #F4EFE6;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", "Hiragino Sans", "Meiryo", "Malgun Gothic", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100dvh;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 1120px;
+      background: linear-gradient(165deg, #283B2E 0%, #1E2D23 100%);
+      border: 1.5px solid #5D4735;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(244, 239, 230, 0.12),
+        inset 0 0 0 4px rgba(139, 94, 60, 0.16);
+      border-radius: 20px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .controls::-webkit-scrollbar { display: none; }
+
+    .right-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+
+    .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: clamp(12px, 2.8vw, 13px);
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      background: linear-gradient(180deg, #24362A 0%, #1B281F 100%);
+      color: #F4EFE6;
+      border: 1px solid #566E5D;
+      padding: 7px 11px;
+      border-radius: 10px;
+      min-height: 36px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255,255,255,0.08);
+      user-select: none;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .tool-btn:hover {
+      background: #2E4436;
+      border-color: #8B5E3C;
+    }
+    .tool-btn:active { transform: scale(0.96); }
+
+    .icon-btn {
+      font-size: 15px;
+      padding: 6px 10px;
+      line-height: 1;
+    }
+    .icon-btn.sound-on {
+      border-color: #C4936B;
+      background: #3A2E23;
+    }
+
+    .lang-group {
+      display: inline-flex;
+      align-items: center;
+      background: #16211A;
+      border: 1px solid #4E6354;
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .lang-btn {
+      background: transparent;
+      color: #C9D8CD;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+      min-height: 30px;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .lang-btn.active {
+      background: linear-gradient(180deg, #9B6B46 0%, #7D5232 100%);
+      color: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .stage-outer {
+      width: 100%;
+      height: calc(100dvh - 116px);
+      min-height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #111914;
+      border: 1px solid #35473B;
+      border-radius: 14px;
+      padding: 6px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.65);
+    }
+    .stage {
+      position: relative;
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      aspect-ratio: 1024 / 724;
+      background: #141D17;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .stage.portrait {
+      width: auto;
+      height: 100%;
+      max-width: 100%;
+      aspect-ratio: 724 / 1024;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .overlay-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 10px 18px;
+      background: linear-gradient(180deg, rgba(14, 21, 16, 0.58) 0%, rgba(14, 21, 16, 0) 100%);
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .overlay-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      pointer-events: auto;
+    }
+    .hud-btn, .hud-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: clamp(11px, 2.6vw, 12px);
+      font-weight: 600;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      cursor: pointer;
+      background: rgba(20, 30, 23, 0.68);
+      color: #F4EFE6;
+      border: 1px solid rgba(244, 239, 230, 0.28);
+      padding: 5px 10px;
+      border-radius: 999px;
+      min-height: 31px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+      user-select: none;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .hud-btn:hover, .hud-toggle:hover {
+      background: rgba(36, 54, 42, 0.85);
+    }
+    .hud-btn.active-basic {
+      background: rgba(45, 76, 50, 0.86);
+      border-color: #96C47E;
+    }
+    .hud-btn.active-cupid {
+      background: rgba(108, 49, 68, 0.86);
+      border-color: #F2A2B6;
+    }
+    .hud-toggle input {
+      width: 14px;
+      height: 14px;
+      margin: 0;
+      accent-color: #A67B5B;
+      cursor: pointer;
+    }
+
+    .snap-floating-btn {
+      position: absolute;
+      left: 50%;
+      bottom: 16px;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: linear-gradient(180deg, #9C6B45 0%, #7C5130 100%);
+      color: #FFFDF9;
+      border: 2px solid #F4EFE6;
+      border-radius: 999px;
+      padding: 10px 24px;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.55),
+        0 0 0 3px rgba(139, 94, 60, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.12s ease, background 0.18s ease;
+    }
+    .snap-floating-btn:hover {
+      background: linear-gradient(180deg, #AD7A52 0%, #8B5E3C 100%);
+      transform: translateX(-50%) scale(1.02);
+    }
+    .snap-floating-btn:active {
+      transform: translateX(-50%) scale(0.96);
+    }
+
+    .flash-layer {
+      position: fixed;
+      inset: 0;
+      background: #FFFDF7;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: opacity 0.35s ease-out;
+    }
+    .flash-layer.active {
+      opacity: 0.95;
+      transition: none;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 13, 0.88);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+    .modal.open { display: flex; }
+    .printer-slot {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .slot-lip {
+      width: 92%;
+      height: 15px;
+      background: linear-gradient(180deg, #121914 0%, #4A3525 50%, #111713 100%);
+      border: 1.5px solid #7C5B42;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.75);
+      z-index: 2;
+    }
+    .photo-eject-clip {
+      width: 100%;
+      overflow: hidden;
+      padding: 0 10px 14px;
+      margin-top: -6px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .polaroid-sheet {
+      background-color: #F5EFE4;
+      background-image:
+        radial-gradient(rgba(139, 94, 60, 0.06) 1px, transparent 0),
+        linear-gradient(180deg, #F8F3EA 0%, #EDE4D3 100%);
+      background-size: 14px 14px, 100% 100%;
+      border: 1px solid #D8CBB6;
+      padding: 12px 12px 14px;
+      border-radius: 8px;
+      box-shadow:
+        0 20px 44px rgba(0, 0, 0, 0.68),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+      transform: translateY(-105%);
+      transition: transform 1.25s cubic-bezier(0.22, 0.85, 0.36, 1);
+      max-width: 100%;
+    }
+    .modal.open .polaroid-sheet.ejected {
+      transform: translateY(0);
+    }
+
+    .polaroid-sheet img {
+      max-width: 100%;
+      max-height: 56dvh;
+      width: auto;
+      height: auto;
+      border-radius: 4px;
+      display: block;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      -webkit-touch-callout: default;
+      user-select: auto;
+      -webkit-user-select: auto;
+      pointer-events: auto;
+      filter: brightness(0.2) contrast(0.58) sepia(0.88) blur(6px);
+      transition: filter 2.4s ease-out 0.45s;
+    }
+    .modal.open .polaroid-sheet.ejected img {
+      filter: brightness(1) contrast(1.03) sepia(0.06) blur(0px);
+    }
+
+    .develop-bar-wrap {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .develop-track {
+      width: 100%;
+      height: 4px;
+      background: #DFD4C0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .develop-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #3A5A43, #8B5E3C);
+      border-radius: 999px;
+      transition: width 2.6s ease-out 0.2s;
+    }
+    .modal.open .polaroid-sheet.ejected .develop-fill {
+      width: 100%;
+    }
+    .develop-status {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: #6B5744;
+      letter-spacing: 0.4px;
+    }
+
+    .back-note-box {
+      margin-top: 8px;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 10px;
+      background: rgba(139, 94, 60, 0.08);
+      border: 1px dashed rgba(139, 94, 60, 0.42);
+      border-radius: 8px;
+    }
+    .back-note-box.visible {
+      display: flex;
+    }
+    .back-note-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: #5D432E;
+      line-height: 1.35;
+    }
+    .note-input {
+      width: 100%;
+      background: #FCF9F2;
+      color: #362C22;
+      border: 1px solid #C6B69E;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+    }
+    .note-input:focus {
+      border-color: #8B5E3C;
+    }
+
+    .modal-actions {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .btn-sub {
+      background: #24362A;
+      color: #F4EFE6;
+      border: 1px solid #566E5D;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      min-height: 38px;
+    }
+    .btn-sub:hover { background: #2E4436; }
+    .btn {
+      background: linear-gradient(180deg, #9C6B45 0%, #7C5130 100%);
+      color: #fff;
+      border: 1px solid #C69872;
+      border-radius: 999px;
+      padding: 9px 20px;
+      font-size: 13px;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+      min-height: 38px;
+    }
+    .btn:hover { background: #A67B5B; }
+  </style>
+</head>
+<body>
+  <div id="flashLayer" class="flash-layer"></div>
+
+  <div class="wrap">
+    <div class="top-bar">
+      <div class="controls">
+        <button type="button" class="tool-btn" id="orientBtn">直式</button>
+        <button type="button" class="tool-btn icon-btn" id="flipCamBtn" aria-label="翻轉鏡頭">🔄</button>
+        <label class="tool-btn">
+          <span id="uploadLabel">上傳照片</span>
+          <input type="file" id="uploadPhotoInput" accept="image/*" hidden />
+        </label>
+        <button type="button" class="tool-btn" id="backToCamBtn" style="display:none;">切回相機</button>
+      </div>
+
+      <div class="right-tools">
+        <button type="button" class="tool-btn icon-btn" id="soundToggleBtn" aria-label="音效開關">🔇</button>
+        <div class="lang-group" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="zh">中文</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+          <button type="button" class="lang-btn" data-lang="ja">日文</button>
+          <button type="button" class="lang-btn" data-lang="ko">韓文</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-outer">
+      <div id="stage" class="stage portrait">
+        <div class="overlay-top">
+          <div class="overlay-group">
+            <button type="button" class="hud-btn active-basic" id="basicFrameBtn">🟢 基本款</button>
+            <button type="button" class="hud-btn" id="cupidFrameBtn">🩷 Cupid</button>
+          </div>
+          <div class="overlay-group">
+            <label class="hud-toggle">
+              <input type="checkbox" id="useHeadpiece" checked />
+              <span id="headpieceText">AR 頭框</span>
+            </label>
+          </div>
+        </div>
+
+        <video id="video" playsinline autoplay muted style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;"></video>
+        <canvas id="canvas" width="724" height="1024"></canvas>
+        <button type="button" class="snap-floating-btn" id="snapBtn">拍照</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal" class="modal">
+    <div class="printer-slot">
+      <div class="slot-lip"></div>
+      <div class="photo-eject-clip">
+        <div id="polaroidSheet" class="polaroid-sheet">
+          <img id="resultImg" alt="Postcard" />
+          <div class="develop-bar-wrap">
+            <div class="develop-track"><div class="develop-fill"></div></div>
+            <div class="develop-status" id="developStatus">顯影中...</div>
+          </div>
+          <div class="back-note-box" id="backNoteBox">
+            <div class="back-note-hint" id="backNoteHint"></div>
+            <input type="text" id="postcardNoteInput" class="note-input" maxlength="40" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sub" id="closeBtn">重拍</button>
+        <button type="button" class="btn-sub" id="flipSideBtn">明信片背面</button>
+        <button type="button" class="btn" id="saveBtn">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      zh: {
+        htmlLang: 'zh-TW',
+        title: '象山 AR 明信片',
+        zhBtn: '中文',
+        enBtn: 'EN',
+        jaBtn: '日文',
+        koBtn: '韓文',
+        portrait: '直式',
+        landscape: '橫式',
+        upload: '上傳照片',
+        backToCam: '切回相機',
+        basicFrame: '🟢 基本款',
+        cupidFrame: '🩷 Cupid',
+        headpiece: 'AR 頭框',
+        snap: '拍照',
+        retake: '重拍',
+        save: '儲存',
+        flipToBack: '明信片背面',
+        flipToFront: '明信片正面',
+        developing: '顯影中...',
+        developed: '顯影完成',
+        backHint: '✏️ 您可以自行輸入想寫的文字（留空則顯示隨機象山歷史短語）',
+        notePlaceholder: '輸入自訂文字或使用象山歷史短語...',
+        stampTitle: '台北 ‧ 象山 XIANGSHAN',
+        filePrefix: '象山明信片',
+        historyQuotes: [
+          '四獸山之一象山，因山勢狀似伏象而得名，見證台北盆地山林變遷。',
+          '清代與日治時期山徑曾是林木採集與山村往來要道，如今成為眺望台北的經典山稜。',
+          '岩壁與林蔭交織的象山古道，承載著城市山林共生與自然保育的記憶。',
+          '登臨象山稜線俯瞰盆地星火，是旅人與台北山城對話的百年風景。'
+        ]
+      },
+      en: {
+        htmlLang: 'en',
+        title: 'Xiangshan AR Postcard',
+        zhBtn: '中文',
+        enBtn: 'EN',
+        jaBtn: '日文',
+        koBtn: '韓文',
+        portrait: 'Portrait',
+        landscape: 'Landscape',
+        upload: 'Upload',
+        backToCam: 'Camera',
+        basicFrame: '🟢 Basic',
+        cupidFrame: '🩷 Cupid',
+        headpiece: 'AR Headpiece',
+        snap: 'Snap',
+        retake: 'Retake',
+        save: 'Save',
+        flipToBack: 'Back Side',
+        flipToFront: 'Front Side',
+        developing: 'Developing...',
+        developed: 'Ready',
+        backHint: '✏️ Type your own message below (or keep the random Xiangshan history quote)',
+        notePlaceholder: 'Write your custom message...',
+        stampTitle: 'TAIPEI ‧ XIANGSHAN',
+        filePrefix: 'Xiangshan_Postcard',
+        historyQuotes: [
+          'Named for its elephant-like silhouette among the Four Beasts hills overlooking Taipei.',
+          'Once a quiet forest path and mountain trail, now a timeless ridge above the city.',
+          'Mossy boulders and banyan shade reflect decades of urban-forest conservation.',
+          'From hillside trails to twilight views, Xiangshan holds generations of Taipei memories.'
+        ]
+      },
+      ja: {
+        htmlLang: 'ja',
+        title: '象山 AR ポストカード',
+        zhBtn: '中国語',
+        enBtn: '英語',
+        jaBtn: '日本語',
+        koBtn: '韓国語',
+        portrait: '縦向き',
+        landscape: '横向き',
+        upload: '写真選択',
+        backToCam: 'カメラへ',
+        basicFrame: '🟢 ベーシック',
+        cupidFrame: '🩷 キューピッド',
+        headpiece: 'AR 頭飾り',
+        snap: '撮影',
+        retake: '撮り直す',
+        save: '保存',
+        flipToBack: '裏面を見る',
+        flipToFront: '表面を見る',
+        developing: '現像中...',
+        developed: '現像完了',
+        backHint: '✏️ 好きなメッセージを入力できます（空欄なら象山の歴史フレーズを表示）',
+        notePlaceholder: '自由なメッセージを入力...',
+        stampTitle: '台北 ‧ 象山 XIANGSHAN',
+        filePrefix: '象山ポストカード',
+        historyQuotes: [
+          '四獣山の一つ象山は、伏せた象に似た山容から名付けられた台北の歴史ある丘陵。',
+          'かつての山道や森の面影を残しつつ、今も街と自然をつなぐ展望の稜線として親しまれます。',
+          '岩場と樹林が織りなす山径には、台北の山林とともに歩んだ時間が刻まれています。',
+          '夕暮れと街灯りが灯る象山の風景は、訪れる人々の記憶に残る一枚です。'
+        ]
+      },
+      ko: {
+        htmlLang: 'ko',
+        title: '샹산 AR 엽서',
+        zhBtn: '중국어',
+        enBtn: '영어',
+        jaBtn: '일본어',
+        koBtn: '한국어',
+        portrait: '세로',
+        landscape: '가로',
+        upload: '사진 업로드',
+        backToCam: '카메라',
+        basicFrame: '🟢 기본',
+        cupidFrame: '🩷 큐피드',
+        headpiece: 'AR 머리장식',
+        snap: '촬영',
+        retake: '재촬영',
+        save: '저장',
+        flipToBack: '엽서 뒷면',
+        flipToFront: '엽서 앞면',
+        developing: '인화 중...',
+        developed: '인화 완료',
+        backHint: '✏️ 원하는 문구를 직접 입력할 수 있습니다 (비워두면 샹산 역사 문구 표시)',
+        notePlaceholder: '직접 입력할 문구...',
+        stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
+        filePrefix: '샹산엽서',
+        historyQuotes: [
+          '사수산 중 하나인 샹산은 코끼리를 닮은 산세에서 유래한 타이베이의 대표 산책로입니다.',
+          '오랜 산길과 울창한 숲길은 도시와 자연이 공존해 온 시간을 품고 있습니다.',
+          '바위 능선과 녹음이 어우러진 샹산의 풍경은 세대를 이어 사랑받는 추억의 공간입니다.',
+          '산등성이에서 바라보는 타이베이의 풍경은 엽서 속 한 장면처럼 오래 남습니다.'
+        ]
+      }
+    };
+
+    let currentLang = 'zh';
+    let soundEnabled = false;
+    let audioCtx = null;
+
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const video = document.getElementById('video');
+    const useHeadpieceEl = document.getElementById('useHeadpiece');
+    const headpieceText = document.getElementById('headpieceText');
+    const basicFrameBtn = document.getElementById('basicFrameBtn');
+    const cupidFrameBtn = document.getElementById('cupidFrameBtn');
+    const orientBtn = document.getElementById('orientBtn');
+    const flipCamBtn = document.getElementById('flipCamBtn');
+    const uploadLabel = document.getElementById('uploadLabel');
+    const uploadPhotoInput = document.getElementById('uploadPhotoInput');
+    const backToCamBtn = document.getElementById('backToCamBtn');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const snapBtn = document.getElementById('snapBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const flipSideBtn = document.getElementById('flipSideBtn');
+    const saveBtn = document.getElementById('saveBtn');
+    const flashLayer = document.getElementById('flashLayer');
+    const developStatus = document.getElementById('developStatus');
+    const backNoteBox = document.getElementById('backNoteBox');
+    const backNoteHint = document.getElementById('backNoteHint');
+    const postcardNoteInput = document.getElementById('postcardNoteInput');
+    const langBtns = Array.from(document.querySelectorAll('.lang-btn'));
+    const modal = document.getElementById('modal');
+    const polaroidSheet = document.getElementById('polaroidSheet');
+    const resultImg = document.getElementById('resultImg');
+
+    const FRAMES = {
+      landscape: ['frame_2.png', 'frame_2_1.png'],
+      portrait: ['frame_3.png', 'frame_3_1.png']
+    };
+    const XIANG_AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
+    const CUPID_AR_FILE = 'cupid.png';
+
+    let isPortrait = true;
+    let frameStyleIdx = 0;
+    let facingMode = 'user';
+    let currentStream = null;
+    let uploadedPhoto = null;
+
+    const loadedFrames = {
+      landscape: [null, null],
+      portrait: [null, null]
+    };
+    const frameRatios = {
+      landscape: [1024 / 724, 1024 / 724],
+      portrait: [724 / 1024, 724 / 1024]
+    };
+
+    let xiangArSource = null;
+    let cupidArSource = null;
+    let faceLandmarks = null;
+
+    let frontDataUrl = '';
+    let frontThumbElement = null;
+    let showingBackSide = false;
+    let developTimer = null;
+    let randomQuoteIdx = 0;
+    let userEditedNote = false;
+
+    function pickRandomBackDefaults() {
+      const quotes = I18N[currentLang].historyQuotes;
+      randomQuoteIdx = Math.floor(Math.random() * quotes.length);
+      userEditedNote = false;
+      postcardNoteInput.value = quotes[randomQuoteIdx];
+    }
+
+    function playShutterAndEjectSound() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.06);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.07);
+
+        const ejectOsc = audioCtx.createOscillator();
+        const ejectGain = audioCtx.createGain();
+        ejectOsc.type = 'sine';
+        ejectOsc.frequency.setValueAtTime(160, now + 0.12);
+        ejectOsc.frequency.linearRampToValueAtTime(230, now + 0.65);
+        ejectGain.gain.setValueAtTime(0.001, now + 0.12);
+        ejectGain.gain.linearRampToValueAtTime(0.04, now + 0.25);
+        ejectGain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        ejectOsc.connect(ejectGain);
+        ejectGain.connect(audioCtx.destination);
+        ejectOsc.start(now + 0.12);
+        ejectOsc.stop(now + 0.75);
+      } catch (_) {}
+    }
+
+    function applyLanguage(lang) {
+      const targetLang = I18N[lang] ? lang : 'zh';
+      currentLang = targetLang;
+      const t = I18N[targetLang];
+
+      document.documentElement.lang = t.htmlLang;
+      document.title = t.title;
+      orientBtn.textContent = isPortrait ? t.portrait : t.landscape;
+      uploadLabel.textContent = t.upload;
+      backToCamBtn.textContent = t.backToCam;
+      basicFrameBtn.textContent = t.basicFrame;
+      cupidFrameBtn.textContent = t.cupidFrame;
+      headpieceText.textContent = t.headpiece;
+      snapBtn.textContent = t.snap;
+      closeBtn.textContent = t.retake;
+      saveBtn.textContent = t.save;
+      flipSideBtn.textContent = showingBackSide ? t.flipToFront : t.flipToBack;
+      backNoteHint.textContent = t.backHint;
+      postcardNoteInput.placeholder = t.notePlaceholder;
+      developStatus.textContent = polaroidSheet.classList.contains('ejected') ? t.developed : t.developing;
+
+      if (!userEditedNote) {
+        const safeIdx = randomQuoteIdx % t.historyQuotes.length;
+        postcardNoteInput.value = t.historyQuotes[safeIdx];
+      }
+
+      const btnLabelMap = {
+        zh: t.zhBtn,
+        en: t.enBtn,
+        ja: t.jaBtn,
+        ko: t.koBtn
+      };
+
+      for (const btn of langBtns) {
+        const code = btn.dataset.lang;
+        if (btnLabelMap[code]) {
+          btn.textContent = btnLabelMap[code];
+        }
+        btn.classList.toggle('active', code === targetLang);
+      }
+
+      if (showingBackSide && frontDataUrl) {
+        resultImg.src = generatePostcardBackDataUrl();
+      }
+    }
+
+    function syncFrameUI() {
+      const isCupid = frameStyleIdx === 1;
+      basicFrameBtn.classList.toggle('active-basic', !isCupid);
+      cupidFrameBtn.classList.toggle('active-cupid', isCupid);
+    }
+
+    function getActiveFrameImg() {
+      const orientKey = isPortrait ? 'portrait' : 'landscape';
+      return loadedFrames[orientKey][frameStyleIdx] || loadedFrames[orientKey][0];
+    }
+
+    function getActiveFrameRatio() {
+      const orientKey = isPortrait ? 'portrait' : 'landscape';
+      return frameRatios[orientKey][frameStyleIdx] || frameRatios[orientKey][0];
+    }
+
+    function getActiveArSource() {
+      return frameStyleIdx === 1 ? cupidArSource : xiangArSource;
+    }
+
+    function applyFrameAspect() {
+      const ratio = getActiveFrameRatio();
+      stage.style.aspectRatio = `${ratio}`;
+      if (isPortrait) {
+        stage.classList.add('portrait');
+        const h = 1024;
+        const w = Math.max(1, Math.round(h * ratio));
+        canvas.width = w;
+        canvas.height = h;
+      } else {
+        stage.classList.remove('portrait');
+        const w = 1024;
+        const h = Math.max(1, Math.round(w / ratio));
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
+
+    function isMirrored() {
+      return !uploadedPhoto && facingMode === 'user';
+    }
+
+    function getTodayDate() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}/${m}/${d}`;
+    }
+
+    function makeTransparent(img, mode) {
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return img;
+
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const cctx = c.getContext('2d');
+        cctx.drawImage(img, 0, 0);
+
+        const imgData = cctx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i + 3] === 0) continue;
+          const r = data[i];
+          const g = data[i + 1];
+          const b = data[i + 2];
+
+          if (mode === 'frame') {
+            const px = i / 4;
+            const x = px % w;
+            const y = Math.floor(px / w);
+            const inStampArea = (x < w * 0.36) && (y > h * 0.68);
+            if (!inStampArea && r < 24 && g < 24 && b < 24) {
+              data[i + 3] = 0;
+            }
+          } else if (mode === 'ar') {
+            const avg = (r + g + b) / 3;
+            if (avg < 55) {
+              data[i + 3] = 0;
+            }
+          }
+        }
+
+        cctx.putImageData(imgData, 0, 0);
+        return c;
+      } catch (e) {
+        return img;
+      }
+    }
+
+    function loadSingleImage(fileName, onLoaded) {
+      const img = new Image();
+      img.onload = () => onLoaded(img);
+      img.src = encodeURI(fileName);
+    }
+
+    function loadFirstAvailable(candidates, idx, onLoaded) {
+      if (idx >= candidates.length) return;
+      const candidate = candidates[idx];
+      const img = new Image();
+      img.onload = () => onLoaded(img);
+      img.onerror = () => loadFirstAvailable(candidates, idx + 1, onLoaded);
+      img.src = encodeURI(candidate);
+    }
+
+    function initAssets() {
+      FRAMES.landscape.forEach((fileName, idx) => {
+        loadSingleImage(fileName, (img) => {
+          const nw = img.naturalWidth || img.width;
+          const nh = img.naturalHeight || img.height;
+          if (nw && nh) frameRatios.landscape[idx] = nw / nh;
+          loadedFrames.landscape[idx] = makeTransparent(img, 'frame');
+          if (!isPortrait && frameStyleIdx === idx) applyFrameAspect();
+        });
+      });
+
+      FRAMES.portrait.forEach((fileName, idx) => {
+        loadSingleImage(fileName, (img) => {
+          const nw = img.naturalWidth || img.width;
+          const nh = img.naturalHeight || img.height;
+          if (nw && nh) frameRatios.portrait[idx] = nw / nh;
+          loadedFrames.portrait[idx] = makeTransparent(img, 'frame');
+          if (isPortrait && frameStyleIdx === idx) applyFrameAspect();
+        });
+      });
+
+      loadFirstAvailable(XIANG_AR_CANDIDATES, 0, (img) => {
+        xiangArSource = makeTransparent(img, 'ar');
+      });
+
+      loadSingleImage(CUPID_AR_FILE, (img) => {
+        cupidArSource = makeTransparent(img, 'ar');
+      });
+    }
+
+    function drawDateStampOnSnapshot(targetCtx, w, h) {
+      const dateStr = getTodayDate();
+      const isCupid = frameStyleIdx === 1;
+      const cmX = isPortrait ? 1.85 : (2.57 + 0.4);
+      const cmY = isPortrait ? 36.78 : 25.59;
+
+      const refW = isPortrait ? 21.0 : 42.0;
+      const refH = isPortrait ? 42.0 : 29.7;
+
+      const px = w * (cmX / refW);
+      const py = h * (cmY / refH);
+      const boxW = w * (4.45 / refW);
+      const boxH = Math.max(12, h * (0.86 / refH));
+      const rad = (3.6 * Math.PI) / 180;
+
+      const baseFontSize = Math.max(11, Math.round(boxH * 0.85));
+      const fontSize = isPortrait ? baseFontSize : Math.round(baseFontSize * 1.3);
+      const safeX = Math.max(8, Math.min(px, w - boxW - 8));
+      const safeY = Math.max(fontSize, Math.min(py, h - fontSize));
+
+      targetCtx.save();
+      targetCtx.translate(safeX, safeY);
+      targetCtx.rotate(rad);
+      targetCtx.font = `bold ${fontSize}px "Courier New", monospace`;
+      targetCtx.textBaseline = 'middle';
+
+      if (isCupid) {
+        targetCtx.strokeStyle = 'rgba(255, 245, 248, 0.88)';
+        targetCtx.lineWidth = isPortrait ? 2.8 : 3.4;
+        targetCtx.strokeText(dateStr, 0, 0);
+        targetCtx.fillStyle = '#D95B82';
+        targetCtx.fillText(dateStr, 0, 0);
+      } else {
+        targetCtx.strokeStyle = 'rgba(244, 239, 230, 0.75)';
+        targetCtx.lineWidth = isPortrait ? 2.5 : 3.2;
+        targetCtx.strokeText(dateStr, 0, 0);
+        targetCtx.fillStyle = 'rgba(25, 23, 20, 0.95)';
+        targetCtx.fillText(dateStr, 0, 0);
+      }
+      targetCtx.restore();
+    }
+
+    function drawRetroPhotoThumbnail(pCtx, x, y, pw, ph) {
+      pCtx.save();
+      pCtx.beginPath();
+      pCtx.rect(x, y, pw, ph);
+      pCtx.clip();
+
+      pCtx.fillStyle = '#E8DEC8';
+      pCtx.fillRect(x, y, pw, ph);
+
+      const src = frontThumbElement || canvas;
+      const sw = src.naturalWidth || src.width || pw;
+      const sh = src.naturalHeight || src.height || ph;
+      const srcRatio = sw / sh;
+      const dstRatio = pw / ph;
+
+      let drawW, drawH, offsetX, offsetY;
+      if (srcRatio > dstRatio) {
+        drawH = ph;
+        drawW = ph * srcRatio;
+        offsetX = x + (pw - drawW) / 2;
+        offsetY = y;
+      } else {
+        drawW = pw;
+        drawH = pw / srcRatio;
+        offsetX = x;
+        offsetY = y + (ph - drawH) / 2;
+      }
+
+      pCtx.filter = 'sepia(0.58) contrast(1.06) brightness(0.96) saturate(0.82)';
+      pCtx.drawImage(src, offsetX, offsetY, drawW, drawH);
+      pCtx.filter = 'none';
+
+      const vignette = pCtx.createRadialGradient(
+        x + pw / 2, y + ph / 2, Math.min(pw, ph) * 0.2,
+        x + pw / 2, y + ph / 2, Math.max(pw, ph) * 0.72
+      );
+      vignette.addColorStop(0, 'rgba(255, 248, 232, 0.04)');
+      vignette.addColorStop(1, 'rgba(56, 36, 18, 0.34)');
+      pCtx.fillStyle = vignette;
+      pCtx.fillRect(x, y, pw, ph);
+
+      pCtx.restore();
+
+      pCtx.strokeStyle = '#FFFDF8';
+      pCtx.lineWidth = 3;
+      pCtx.strokeRect(x, y, pw, ph);
+
+      pCtx.strokeStyle = 'rgba(139, 94, 60, 0.45)';
+      pCtx.lineWidth = 1;
+      pCtx.strokeRect(x + 2, y + 2, pw - 4, ph - 4);
+    }
+
+    function generatePostcardBackDataUrl() {
+      const t = I18N[currentLang];
+      const isCupid = frameStyleIdx === 1;
+      const accent = isCupid ? '#C85A7C' : '#35543E';
+      const secondary = isCupid ? '#E69BB2' : '#8B5E3C';
+
+      const bc = document.createElement('canvas');
+      bc.width = canvas.width;
+      bc.height = canvas.height;
+      const bctx = bc.getContext('2d');
+      const w = bc.width;
+      const h = bc.height;
+
+      bctx.fillStyle = '#F5EFE3';
+      bctx.fillRect(0, 0, w, h);
+
+      bctx.fillStyle = 'rgba(120, 96, 72, 0.05)';
+      for (let y = 0; y < h; y += 6) {
+        for (let x = (y % 12 === 0 ? 0 : 3); x < w; x += 6) {
+          bctx.fillRect(x, y, 1.5, 1.5);
+        }
+      }
+
+      const pad = Math.round(Math.min(w, h) * 0.045);
+      bctx.strokeStyle = accent;
+      bctx.lineWidth = 3;
+      bctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+
+      bctx.strokeStyle = secondary;
+      bctx.lineWidth = 1;
+      bctx.strokeRect(pad + 8, pad + 8, w - (pad + 8) * 2, h - (pad + 8) * 2);
+
+      const photoW = Math.round(w * 0.24);
+      const photoH = Math.round(photoW * 0.75);
+      const photoX = w - pad - photoW - 22;
+      const photoY = pad + 22;
+      drawRetroPhotoThumbnail(bctx, photoX, photoY, photoW, photoH);
+
+      const postX = photoX - Math.round(photoW * 0.14);
+      const postY = photoY + photoH - Math.round(photoH * 0.14);
+      const postR = Math.max(22, Math.round(photoW * 0.22));
+
+      bctx.save();
+      bctx.translate(postX, postY);
+      bctx.rotate(-0.18);
+      bctx.fillStyle = 'rgba(245, 239, 227, 0.88)';
+      bctx.beginPath();
+      bctx.arc(0, 0, postR, 0, Math.PI * 2);
+      bctx.fill();
+
+      bctx.strokeStyle = 'rgba(139, 94, 60, 0.88)';
+      bctx.lineWidth = 2;
+      bctx.beginPath();
+      bctx.arc(0, 0, postR, 0, Math.PI * 2);
+      bctx.stroke();
+
+      bctx.font = `bold ${Math.max(9, Math.round(postR * 0.34))}px "Courier New", monospace`;
+      bctx.fillStyle = 'rgba(120, 74, 42, 0.95)';
+      bctx.textAlign = 'center';
+      bctx.textBaseline = 'middle';
+      bctx.fillText('XIANGSHAN', 0, -postR * 0.22);
+      bctx.fillText(getTodayDate(), 0, postR * 0.24);
+      bctx.restore();
+
+      bctx.fillStyle = accent;
+      bctx.font = `bold ${Math.max(16, Math.round(w * 0.028))}px sans-serif`;
+      bctx.textAlign = 'left';
+      bctx.fillText(t.stampTitle, pad + 26, pad + 52);
+
+      const fallbackQuote = t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
+      const noteText = (postcardNoteInput.value || '').trim() || fallbackQuote;
+      const textStartY = isPortrait ? Math.round(h * 0.42) : Math.round(h * 0.46);
+      const lineGap = Math.max(40, Math.round(h * 0.068));
+      const leftX = pad + 28;
+      const contentW = w - leftX * 2;
+
+      bctx.fillStyle = '#2B241D';
+      bctx.font = `${Math.max(15, Math.round(w * 0.024))}px sans-serif`;
+
+      const lines = [];
+      let currentLine = '';
+      for (const ch of noteText) {
+        const testLine = currentLine + ch;
+        if (bctx.measureText(testLine).width > contentW && currentLine) {
+          lines.push(currentLine);
+          currentLine = ch;
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+
+      lines.slice(0, 3).forEach((line, idx) => {
+        bctx.fillText(line, leftX, textStartY + idx * lineGap - 10, contentW);
+      });
+
+      bctx.strokeStyle = 'rgba(139, 94, 60, 0.35)';
+      bctx.lineWidth = 1.5;
+      for (let i = 0; i < 4; i++) {
+        const ly = textStartY + i * lineGap;
+        bctx.beginPath();
+        bctx.moveTo(leftX, ly);
+        bctx.lineTo(w - pad - 28, ly);
+        bctx.stroke();
+      }
+
+      bctx.fillStyle = secondary;
+      bctx.font = `bold ${Math.max(12, Math.round(w * 0.018))}px "Courier New", monospace`;
+      bctx.textAlign = 'right';
+      bctx.fillText('POSTCARD ‧ TAIPEI', w - pad - 24, h - pad - 22);
+
+      return bc.toDataURL('image/png');
+    }
+
+    function drawCoverMedia(source, srcW, srcH, targetW, targetH, mirror) {
+      const srcRatio = srcW / srcH;
+      const targetRatio = targetW / targetH;
+      let drawW, drawH, offsetX, offsetY;
+
+      if (srcRatio > targetRatio) {
+        drawH = targetH;
+        drawW = targetH * srcRatio;
+        offsetX = (targetW - drawW) / 2;
+        offsetY = 0;
+      } else {
+        drawW = targetW;
+        drawH = targetW / srcRatio;
+        offsetX = 0;
+        offsetY = (targetH - drawH) / 2;
+      }
+
+      ctx.save();
+      if (mirror) {
+        ctx.translate(targetW, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(source, offsetX, offsetY, drawW, drawH);
+      ctx.restore();
+    }
+
+    function mapLandmarkToCover(nx, ny, srcW, srcH, targetW, targetH, mirror) {
+      const srcRatio = srcW / srcH;
+      const targetRatio = targetW / targetH;
+      let drawW, drawH, offsetX, offsetY;
+
+      if (srcRatio > targetRatio) {
+        drawH = targetH;
+        drawW = targetH * srcRatio;
+        offsetX = (targetW - drawW) / 2;
+        offsetY = 0;
+      } else {
+        drawW = targetW;
+        drawH = targetW / srcRatio;
+        offsetX = 0;
+        offsetY = (targetH - drawH) / 2;
+      }
+
+      const rawX = offsetX + nx * drawW;
+      const x = mirror ? (targetW - rawX) : rawX;
+      const y = offsetY + ny * drawH;
+      return { x, y };
+    }
+
+    function drawHeadpiece(srcW, srcH) {
+      const activeAr = getActiveArSource();
+      if (uploadedPhoto || !useHeadpieceEl.checked || !activeAr || !faceLandmarks) return;
+
+      const forehead = faceLandmarks[10];
+      const chin = faceLandmarks[152];
+      const leftCheek = faceLandmarks[234];
+      const rightCheek = faceLandmarks[454];
+      if (!forehead || !chin || !leftCheek || !rightCheek) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+      const mirrored = isMirrored();
+
+      const ptA = mapLandmarkToCover(leftCheek.x, leftCheek.y, srcW, srcH, w, h, mirrored);
+      const ptB = mapLandmarkToCover(rightCheek.x, rightCheek.y, srcW, srcH, w, h, mirrored);
+      const ptF = mapLandmarkToCover(forehead.x, forehead.y, srcW, srcH, w, h, mirrored);
+      const ptC = mapLandmarkToCover(chin.x, chin.y, srcW, srcH, w, h, mirrored);
+
+      const screenLeft = ptA.x <= ptB.x ? ptA : ptB;
+      const screenRight = ptA.x <= ptB.x ? ptB : ptA;
+
+      const dx = screenRight.x - screenLeft.x;
+      const dy = screenRight.y - screenLeft.y;
+      const faceW = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+
+      const arW = activeAr.naturalWidth || activeAr.width || 512;
+      const arH = activeAr.naturalHeight || activeAr.height || 512;
+
+      if (frameStyleIdx === 1) {
+        const drawW = faceW * 1.9;
+        const drawH = drawW * (arH / arW);
+        const cx = (screenLeft.x + screenRight.x) / 2;
+        const topY = ptF.y - faceW * 0.22;
+
+        ctx.save();
+        ctx.translate(cx, topY);
+        ctx.rotate(angle);
+        ctx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
+        ctx.restore();
+      } else {
+        const cx = (screenLeft.x + screenRight.x) / 2;
+        const faceMidY = (ptF.y + ptC.y) / 2;
+        const drawW = faceW * 1.85;
+        const drawH = drawW * (arH / arW);
+
+        ctx.save();
+        ctx.translate(cx, faceMidY);
+        ctx.rotate(angle);
+        ctx.drawImage(
+          activeAr,
+          -drawW / 2 + drawW * 0.16,
+          -drawH / 2 - drawH * 0.05,
+          drawW,
+          drawH
+        );
+        ctx.restore();
+      }
+    }
+
+    function render() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (uploadedPhoto) {
+        const pw = uploadedPhoto.naturalWidth || uploadedPhoto.width;
+        const ph = uploadedPhoto.naturalHeight || uploadedPhoto.height;
+        drawCoverMedia(uploadedPhoto, pw, ph, w, h, false);
+      } else if (video.readyState >= 2 && video.videoWidth > 0) {
+        const vw = video.videoWidth;
+        const vh = video.videoHeight;
+        drawCoverMedia(video, vw, vh, w, h, isMirrored());
+        drawHeadpiece(vw, vh);
+      } else {
+        ctx.fillStyle = '#141D17';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      const activeFrameImg = getActiveFrameImg();
+      if (activeFrameImg) {
+        ctx.drawImage(activeFrameImg, 0, 0, w, h);
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) {
+          resolve();
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    let faceMeshStarted = false;
+    let faceMeshInstance = null;
+
+    async function openCameraStream() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      if (currentStream) {
+        currentStream.getTracks().forEach((t) => t.stop());
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: facingMode },
+          audio: false
+        });
+        currentStream = stream;
+        video.srcObject = stream;
+        await video.play();
+      } catch (_) {
+        try {
+          const fallbackStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+          });
+          currentStream = fallbackStream;
+          video.srcObject = fallbackStream;
+          await video.play();
+        } catch (_) {}
+      }
+    }
+
+    async function initCameraAndAR() {
+      await openCameraStream();
+
+      if (faceMeshStarted) return;
+      faceMeshStarted = true;
+      try {
+        await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js');
+        if (typeof window.FaceMesh === 'function') {
+          faceMeshInstance = new window.FaceMesh({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+          });
+          faceMeshInstance.setOptions({ maxNumFaces: 1, refineLandmarks: true });
+          faceMeshInstance.onResults((res) => {
+            faceLandmarks = (res.multiFaceLandmarks && res.multiFaceLandmarks[0]) || null;
+          });
+
+          async function track() {
+            if (!uploadedPhoto && video.readyState >= 2 && faceMeshInstance) {
+              try { await faceMeshInstance.send({ image: video }); } catch (_) {}
+            }
+            requestAnimationFrame(track);
+          }
+          track();
+        }
+      } catch (_) {}
+    }
+
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+      soundToggleBtn.classList.toggle('sound-on', soundEnabled);
+    });
+
+    for (const btn of langBtns) {
+      btn.addEventListener('click', () => {
+        applyLanguage(btn.dataset.lang);
+      });
+    }
+
+    basicFrameBtn.addEventListener('click', () => {
+      frameStyleIdx = 0;
+      syncFrameUI();
+      applyFrameAspect();
+    });
+
+    cupidFrameBtn.addEventListener('click', () => {
+      frameStyleIdx = 1;
+      syncFrameUI();
+      applyFrameAspect();
+    });
+
+    orientBtn.addEventListener('click', () => {
+      isPortrait = !isPortrait;
+      applyLanguage(currentLang);
+      applyFrameAspect();
+    });
+
+    flipCamBtn.addEventListener('click', async () => {
+      uploadedPhoto = null;
+      backToCamBtn.style.display = 'none';
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      faceLandmarks = null;
+      await openCameraStream();
+    });
+
+    uploadPhotoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedPhoto = img;
+          backToCamBtn.style.display = 'inline-flex';
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    backToCamBtn.addEventListener('click', () => {
+      uploadedPhoto = null;
+      uploadPhotoInput.value = '';
+      backToCamBtn.style.display = 'none';
+    });
+
+    pickRandomBackDefaults();
+    applyLanguage('zh');
+    syncFrameUI();
+    initAssets();
+    applyFrameAspect();
+    render();
+    initCameraAndAR();
+
+    snapBtn.addEventListener('click', () => {
+      const t = I18N[currentLang];
+      playShutterAndEjectSound();
+      if (navigator.vibrate) {
+        try { navigator.vibrate(25); } catch (_) {}
+      }
+
+      flashLayer.classList.add('active');
+      requestAnimationFrame(() => {
+        setTimeout(() => flashLayer.classList.remove('active'), 60);
+      });
+
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = canvas.width;
+      snapCanvas.height = canvas.height;
+      const sCtx = snapCanvas.getContext('2d');
+
+      sCtx.filter = 'contrast(1.04) saturate(0.92) sepia(0.12)';
+      sCtx.drawImage(canvas, 0, 0);
+      sCtx.filter = 'none';
+
+      const vignette = sCtx.createRadialGradient(
+        snapCanvas.width / 2, snapCanvas.height / 2, snapCanvas.width * 0.35,
+        snapCanvas.width / 2, snapCanvas.height / 2, Math.max(snapCanvas.width, snapCanvas.height) * 0.72
+      );
+      vignette.addColorStop(0, 'rgba(0,0,0,0)');
+      vignette.addColorStop(1, 'rgba(30, 22, 14, 0.22)');
+      sCtx.fillStyle = vignette;
+      sCtx.fillRect(0, 0, snapCanvas.width, snapCanvas.height);
+
+      drawDateStampOnSnapshot(sCtx, snapCanvas.width, snapCanvas.height);
+
+      const thumbCanvas = document.createElement('canvas');
+      thumbCanvas.width = canvas.width;
+      thumbCanvas.height = canvas.height;
+      thumbCanvas.getContext('2d').drawImage(canvas, 0, 0);
+      frontThumbElement = thumbCanvas;
+
+      pickRandomBackDefaults();
+      frontDataUrl = snapCanvas.toDataURL('image/png');
+      showingBackSide = false;
+      backNoteBox.classList.remove('visible');
+      flipSideBtn.textContent = t.flipToBack;
+      developStatus.textContent = t.developing;
+
+      polaroidSheet.classList.remove('ejected');
+      resultImg.src = frontDataUrl;
+      modal.classList.add('open');
+
+      if (developTimer) clearTimeout(developTimer);
+      developTimer = setTimeout(() => {
+        developStatus.textContent = I18N[currentLang].developed;
+      }, 2500);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          polaroidSheet.classList.add('ejected');
+        });
+      });
+    });
+
+    flipSideBtn.addEventListener('click', () => {
+      const t = I18N[currentLang];
+      showingBackSide = !showingBackSide;
+      if (showingBackSide) {
+        backNoteBox.classList.add('visible');
+        flipSideBtn.textContent = t.flipToFront;
+        resultImg.src = generatePostcardBackDataUrl();
+      } else {
+        backNoteBox.classList.remove('visible');
+        flipSideBtn.textContent = t.flipToBack;
+        resultImg.src = frontDataUrl;
+      }
+    });
+
+    postcardNoteInput.addEventListener('input', () => {
+      userEditedNote = true;
+      if (showingBackSide) {
+        resultImg.src = generatePostcardBackDataUrl();
+      }
+    });
+
+    closeBtn.addEventListener('click', () => {
+      if (developTimer) clearTimeout(developTimer);
+      modal.classList.remove('open');
+      polaroidSheet.classList.remove('ejected');
+    });
+
+    saveBtn.addEventListener('click', () => {
+      const t = I18N[currentLang];
+      if (showingBackSide) {
+        resultImg.src = generatePostcardBackDataUrl();
+      }
+      const a = document.createElement('a');
+      const orientText = isPortrait ? t.portrait : t.landscape;
+      const styleText = frameStyleIdx === 1 ? 'Cupid' : 'Basic';
+      const sideText = showingBackSide ? 'Back' : 'Front';
+      a.download = `${t.filePrefix}_${orientText}_${styleText}_${sideText}_${getTodayDate().replace(/\//g, '-')}.png`;
+      a.href = resultImg.src;
+      a.click();
+    });
+  </script>
+</body>
+</html>
