@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>象山 AR 明信片拍照 Xiangshan AR Postcard</title>
+  <title>象山 AR 明信片</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -11,7 +11,7 @@
       padding: 10px;
       background: #1E2B22;
       color: #F4EFE6;
-      font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+      font-family: "Microsoft JhengHei", "Noto Sans TC", "Hiragino Sans", "Meiryo", "Malgun Gothic", sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -29,10 +29,48 @@
       flex-direction: column;
       gap: 10px;
     }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .lang-group {
+      display: inline-flex;
+      align-items: center;
+      background: #18231C;
+      border: 1px solid #486351;
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+      margin-left: auto;
+    }
+    .lang-btn {
+      background: transparent;
+      color: #C9D8CD;
+      border: none;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      min-height: 34px;
+    }
+    .lang-btn.active {
+      background: #8B5E3C;
+      color: #FFFFFF;
+    }
     .stage-outer {
       width: 100%;
       height: calc(100dvh - 118px);
-      min-height: 340px;
+      min-height: 360px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -63,17 +101,74 @@
       height: 100%;
       display: block;
     }
+
+    /* 顯示框上的浮動控制元件 */
+    .overlay-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .overlay-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .hud-btn, .hud-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      background: rgba(24, 35, 28, 0.84);
+      color: #F4EFE6;
+      border: 1px solid rgba(244, 239, 230, 0.35);
+      padding: 6px 10px;
+      border-radius: 999px;
+      min-height: 34px;
+      backdrop-filter: blur(6px);
+      user-select: none;
+    }
+    .hud-btn:hover, .hud-toggle:hover {
+      background: rgba(46, 68, 54, 0.94);
+    }
+    .hud-btn.active-basic {
+      background: rgba(58, 92, 62, 0.92);
+      border-color: #96C47E;
+    }
+    .hud-btn.active-cupid {
+      background: rgba(112, 54, 72, 0.92);
+      border-color: #F2A2B6;
+    }
+    .hud-toggle input {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      accent-color: #8B5E3C;
+      cursor: pointer;
+    }
     .snap-floating-btn {
       position: absolute;
       left: 50%;
-      bottom: 18px;
+      bottom: 16px;
       transform: translateX(-50%);
       z-index: 15;
-      background: rgba(139, 94, 60, 0.94);
+      background: rgba(139, 94, 60, 0.95);
       color: #fff;
       border: 2px solid #F4EFE6;
       border-radius: 999px;
-      padding: 11px 24px;
+      padding: 10px 22px;
       font-size: 14px;
       font-weight: bold;
       cursor: pointer;
@@ -88,6 +183,7 @@
     .snap-floating-btn:active {
       transform: translateX(-50%) scale(0.97);
     }
+
     .flash-layer {
       position: fixed;
       inset: 0;
@@ -101,18 +197,7 @@
       opacity: 0.95;
       transition: none;
     }
-    .bar {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .toggle-label, .tool-btn {
+    .tool-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -127,36 +212,14 @@
       min-height: 38px;
       user-select: none;
     }
-    .tool-btn.active-basic {
-      border-color: #7FA86B;
-      background: #283D2B;
-    }
-    .tool-btn.active-cupid {
-      border-color: #D48A9C;
-      background: #3D2830;
-    }
     .emoji-btn {
       font-size: 17px;
       padding: 6px 12px;
       line-height: 1;
     }
-    .tool-btn:hover, .toggle-label:hover { background: #2E4436; }
-    .toggle-label input {
-      width: 16px;
-      height: 16px;
-      accent-color: #8B5E3C;
-      cursor: pointer;
-    }
-    .headpiece-badge {
-      font-size: 12px;
-      color: #C9D8CD;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #18231C;
-      border: 1px solid #354A3C;
-    }
+    .tool-btn:hover { background: #2E4436; }
 
-    /* 復古洗照片顯影視窗 Retro Developing Modal */
+    /* 復古洗照片顯影視窗 */
     .modal {
       position: fixed;
       inset: 0;
@@ -194,7 +257,7 @@
     }
     .polaroid-sheet {
       background: #F4EFE6;
-      padding: 12px 12px 24px;
+      padding: 12px 12px 20px;
       border-radius: 8px;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
       transform: translateY(-105%);
@@ -206,7 +269,7 @@
     }
     .polaroid-sheet img {
       max-width: 100%;
-      max-height: 66dvh;
+      max-height: 68dvh;
       width: auto;
       height: auto;
       border-radius: 4px;
@@ -220,13 +283,6 @@
     }
     .modal.open .polaroid-sheet.ejected img {
       filter: brightness(1) contrast(1.03) sepia(0.08) blur(0px);
-    }
-    .develop-hint {
-      text-align: center;
-      font-size: 12px;
-      color: #6B5846;
-      margin-top: 8px;
-      letter-spacing: 0.5px;
     }
     .modal-actions {
       margin-top: 12px;
@@ -262,36 +318,43 @@
   <div id="flashLayer" class="flash-layer"></div>
 
   <div class="wrap">
-    <div class="stage-outer">
-      <div id="stage" class="stage portrait">
-        <video id="video" playsinline autoplay muted style="display:none;"></video>
-        <canvas id="canvas" width="724" height="1024"></canvas>
-        <button type="button" class="snap-floating-btn" id="snapBtn">拍照並下載明信片 Snap &amp; Save</button>
+    <div class="top-bar">
+      <div class="controls">
+        <button type="button" class="tool-btn" id="orientBtn">直式</button>
+        <button type="button" class="tool-btn emoji-btn" id="flipCamBtn" aria-label="翻轉鏡頭">🔄</button>
+        <label class="tool-btn">
+          <span id="uploadLabel">上傳照片</span>
+          <input type="file" id="uploadPhotoInput" accept="image/*" hidden />
+        </label>
+        <button type="button" class="tool-btn" id="backToCamBtn" style="display:none;">切回相機</button>
+      </div>
+
+      <div class="lang-group" role="group" aria-label="Language">
+        <button type="button" class="lang-btn active" data-lang="zh">中</button>
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="ja">日</button>
+        <button type="button" class="lang-btn" data-lang="ko">韓</button>
       </div>
     </div>
 
-    <div class="bar">
-      <div class="controls">
-        <button type="button" class="tool-btn" id="orientBtn">直式 Portrait</button>
-        <button type="button" class="tool-btn active-basic" id="basicFrameBtn">🟢 綠色基本款 Green Basic</button>
-        <button type="button" class="tool-btn" id="cupidFrameBtn">🩷 粉紅 Cupid 款 Pink Cupid</button>
-      </div>
+    <div class="stage-outer">
+      <div id="stage" class="stage portrait">
+        <div class="overlay-top">
+          <div class="overlay-group">
+            <button type="button" class="hud-btn active-basic" id="basicFrameBtn">🟢 基本款</button>
+            <button type="button" class="hud-btn" id="cupidFrameBtn">🩷 Cupid</button>
+          </div>
+          <div class="overlay-group">
+            <label class="hud-toggle">
+              <input type="checkbox" id="useHeadpiece" checked />
+              <span id="headpieceText">AR 頭框</span>
+            </label>
+          </div>
+        </div>
 
-      <div class="controls">
-        <label class="toggle-label">
-          <input type="checkbox" id="useHeadpiece" checked />
-          <span>套用 AR 頭框 AR Headpiece</span>
-        </label>
-
-        <span class="headpiece-badge" id="headpieceLockLabel">頭框 Headpiece：象山 Xiangshan</span>
-
-        <button type="button" class="tool-btn emoji-btn" id="flipCamBtn" title="翻轉鏡頭 Flip Camera" aria-label="翻轉鏡頭 Flip Camera">🔄</button>
-
-        <label class="tool-btn">
-          <span>🖼️ 上傳照片 Upload</span>
-          <input type="file" id="uploadPhotoInput" accept="image/*" hidden />
-        </label>
-        <button type="button" class="tool-btn" id="backToCamBtn" style="display:none;">📷 切回相機 Camera</button>
+        <video id="video" playsinline autoplay muted style="display:none;"></video>
+        <canvas id="canvas" width="724" height="1024"></canvas>
+        <button type="button" class="snap-floating-btn" id="snapBtn">拍照</button>
       </div>
     </div>
   </div>
@@ -301,31 +364,96 @@
       <div class="slot-lip"></div>
       <div class="photo-eject-clip">
         <div id="polaroidSheet" class="polaroid-sheet">
-          <img id="resultImg" alt="明信片成品 Postcard Result" />
-          <div class="develop-hint">象山紀念明信片 Xiangshan Postcard ‧ 可長按圖片儲存 Long-press to save</div>
+          <img id="resultImg" alt="Postcard" />
         </div>
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn-sub" id="closeBtn">重拍 Retake</button>
-        <button type="button" class="btn" id="saveBtn">儲存圖片 Save</button>
+        <button type="button" class="btn-sub" id="closeBtn">重拍</button>
+        <button type="button" class="btn" id="saveBtn">儲存</button>
       </div>
     </div>
   </div>
 
   <script>
+    const I18N = {
+      zh: {
+        title: '象山 AR 明信片',
+        portrait: '直式',
+        landscape: '橫式',
+        upload: '上傳照片',
+        backToCam: '切回相機',
+        basicFrame: '🟢 基本款',
+        cupidFrame: '🩷 Cupid',
+        headpiece: 'AR 頭框',
+        snap: '拍照',
+        retake: '重拍',
+        save: '儲存',
+        filePrefix: '象山明信片'
+      },
+      en: {
+        title: 'Xiangshan AR Postcard',
+        portrait: 'Portrait',
+        landscape: 'Landscape',
+        upload: 'Upload Photo',
+        backToCam: 'Camera',
+        basicFrame: '🟢 Basic',
+        cupidFrame: '🩷 Cupid',
+        headpiece: 'AR Headpiece',
+        snap: 'Snap',
+        retake: 'Retake',
+        save: 'Save',
+        filePrefix: 'Xiangshan_Postcard'
+      },
+      ja: {
+        title: '象山 AR ポストカード',
+        portrait: '縦向き',
+        landscape: '横向き',
+        upload: '写真アップロード',
+        backToCam: 'カメラへ',
+        basicFrame: '🟢 ベーシック',
+        cupidFrame: '🩷 キューピッド',
+        headpiece: 'AR フレーム',
+        snap: '撮影',
+        retake: '撮り直す',
+        save: '保存',
+        filePrefix: '象山ポストカード'
+      },
+      ko: {
+        title: '샹산 AR 엽서',
+        portrait: '세로',
+        landscape: '가로',
+        upload: '사진 업로드',
+        backToCam: '카메라',
+        basicFrame: '🟢 기본',
+        cupidFrame: '🩷 큐피드',
+        headpiece: 'AR 머리장식',
+        snap: '촬영',
+        retake: '재촬영',
+        save: '저장',
+        filePrefix: '샹산엽서'
+      }
+    };
+
+    let currentLang = 'zh';
+
     const stage = document.getElementById('stage');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const video = document.getElementById('video');
     const useHeadpieceEl = document.getElementById('useHeadpiece');
+    const headpieceText = document.getElementById('headpieceText');
     const basicFrameBtn = document.getElementById('basicFrameBtn');
     const cupidFrameBtn = document.getElementById('cupidFrameBtn');
-    const headpieceLockLabel = document.getElementById('headpieceLockLabel');
     const orientBtn = document.getElementById('orientBtn');
     const flipCamBtn = document.getElementById('flipCamBtn');
+    const uploadLabel = document.getElementById('uploadLabel');
     const uploadPhotoInput = document.getElementById('uploadPhotoInput');
     const backToCamBtn = document.getElementById('backToCamBtn');
+    const snapBtn = document.getElementById('snapBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const saveBtn = document.getElementById('saveBtn');
     const flashLayer = document.getElementById('flashLayer');
+    const langBtns = document.querySelectorAll('.lang-btn');
 
     const FRAMES = {
       landscape: ['frame_2.png', 'frame_2_1.png'],
@@ -335,7 +463,7 @@
     const CUPID_AR_FILE = 'cupid.png';
 
     let isPortrait = true;
-    let frameStyleIdx = 0; // 0: 綠色基本款 Green Basic, 1: 粉紅 Cupid 款 Pink Cupid
+    let frameStyleIdx = 0; // 0: 基本款 -> 象山頭框; 1: Cupid -> 邱比特頭框
     let facingMode = 'user';
     let currentStream = null;
     let uploadedPhoto = null;
@@ -353,14 +481,29 @@
     let cupidArSource = null;
     let faceLandmarks = null;
 
-    function syncFrameAndHeadpieceUI() {
+    function applyLanguage(lang) {
+      currentLang = I18N[lang] ? lang : 'zh';
+      const t = I18N[currentLang];
+      document.title = t.title;
+      orientBtn.textContent = isPortrait ? t.portrait : t.landscape;
+      uploadLabel.textContent = t.upload;
+      backToCamBtn.textContent = t.backToCam;
+      basicFrameBtn.textContent = t.basicFrame;
+      cupidFrameBtn.textContent = t.cupidFrame;
+      headpieceText.textContent = t.headpiece;
+      snapBtn.textContent = t.snap;
+      closeBtn.textContent = t.retake;
+      saveBtn.textContent = t.save;
+
+      langBtns.forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lang === currentLang);
+      });
+    }
+
+    function syncFrameUI() {
       const isCupid = frameStyleIdx === 1;
       basicFrameBtn.classList.toggle('active-basic', !isCupid);
       cupidFrameBtn.classList.toggle('active-cupid', isCupid);
-
-      headpieceLockLabel.textContent = isCupid
-        ? '頭框 Headpiece：邱比特 Cupid（已綁定）'
-        : '頭框 Headpiece：象山 Xiangshan（已綁定）';
     }
 
     function getActiveFrameImg() {
@@ -523,18 +666,15 @@
       targetCtx.textBaseline = 'middle';
 
       if (isCupid) {
-        // 選了 Cupid 款：日期改為粉紅色，並加上淺色描邊增加對比
         targetCtx.strokeStyle = 'rgba(255, 245, 248, 0.88)';
         targetCtx.lineWidth = isPortrait ? 2.8 : 3.4;
         targetCtx.strokeText(dateStr, 0, 0);
-
         targetCtx.fillStyle = '#D95B82';
         targetCtx.fillText(dateStr, 0, 0);
       } else {
         targetCtx.strokeStyle = 'rgba(244, 239, 230, 0.75)';
         targetCtx.lineWidth = isPortrait ? 2.5 : 3.2;
         targetCtx.strokeText(dateStr, 0, 0);
-
         targetCtx.fillStyle = 'rgba(25, 23, 20, 0.95)';
         targetCtx.fillText(dateStr, 0, 0);
       }
@@ -738,21 +878,25 @@
       } catch (_) {}
     }
 
+    langBtns.forEach((btn) => {
+      btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+    });
+
     basicFrameBtn.addEventListener('click', () => {
       frameStyleIdx = 0;
-      syncFrameAndHeadpieceUI();
+      syncFrameUI();
       applyFrameAspect();
     });
 
     cupidFrameBtn.addEventListener('click', () => {
       frameStyleIdx = 1;
-      syncFrameAndHeadpieceUI();
+      syncFrameUI();
       applyFrameAspect();
     });
 
     orientBtn.addEventListener('click', () => {
       isPortrait = !isPortrait;
-      orientBtn.textContent = isPortrait ? '直式 Portrait' : '橫式 Landscape';
+      applyLanguage(currentLang);
       applyFrameAspect();
     });
 
@@ -785,7 +929,8 @@
       backToCamBtn.style.display = 'none';
     });
 
-    syncFrameAndHeadpieceUI();
+    applyLanguage('zh');
+    syncFrameUI();
     initAssets();
     applyFrameAspect();
     render();
@@ -795,7 +940,7 @@
     const polaroidSheet = document.getElementById('polaroidSheet');
     const resultImg = document.getElementById('resultImg');
 
-    document.getElementById('snapBtn').addEventListener('click', () => {
+    snapBtn.addEventListener('click', () => {
       flashLayer.classList.add('active');
       requestAnimationFrame(() => {
         setTimeout(() => flashLayer.classList.remove('active'), 60);
@@ -832,16 +977,17 @@
       });
     });
 
-    document.getElementById('closeBtn').addEventListener('click', () => {
+    closeBtn.addEventListener('click', () => {
       modal.classList.remove('open');
       polaroidSheet.classList.remove('ejected');
     });
 
-    document.getElementById('saveBtn').addEventListener('click', () => {
+    saveBtn.addEventListener('click', () => {
+      const t = I18N[currentLang];
       const a = document.createElement('a');
-      const suffix = isPortrait ? '直式Portrait' : '橫式Landscape';
-      const styleSuffix = frameStyleIdx === 1 ? '粉紅Cupid' : '綠色基本款';
-      a.download = `象山明信片_${suffix}_${styleSuffix}_${getTodayDate().replace(/\//g, '-')}.png`;
+      const orientText = isPortrait ? t.portrait : t.landscape;
+      const styleText = frameStyleIdx === 1 ? 'Cupid' : 'Basic';
+      a.download = `${t.filePrefix}_${orientText}_${styleText}_${getTodayDate().replace(/\//g, '-')}.png`;
       a.href = resultImg.src;
       a.click();
     });
