@@ -23,7 +23,6 @@
       min-height: 100dvh;
     }
 
-    /* 森林綠 × 暖棕實體明信片機台外框 */
     .wrap {
       width: 100%;
       max-width: 1120px;
@@ -165,7 +164,6 @@
       display: block;
     }
 
-    /* 顯示框頂部克制半透明膠囊與強光暗底遮罩 */
     .overlay-top {
       position: absolute;
       top: 0;
@@ -227,7 +225,6 @@
       cursor: pointer;
     }
 
-    /* 暖棕雙環實體快門按鈕 */
     .snap-floating-btn {
       position: absolute;
       left: 50%;
@@ -272,7 +269,6 @@
       transition: none;
     }
 
-    /* 復古拍立得洗照片顯影視窗 */
     .modal {
       position: fixed;
       inset: 0;
@@ -283,7 +279,6 @@
       justify-content: center;
       padding: 14px;
       z-index: 50;
-      perspective: 1100px;
     }
     .modal.open { display: flex; }
     .printer-slot {
@@ -304,14 +299,13 @@
     }
     .photo-eject-clip {
       width: 100%;
-      overflow: visible;
+      overflow: hidden;
       padding: 0 10px 14px;
       margin-top: -6px;
       display: flex;
       justify-content: center;
     }
 
-    /* 復古紙質拍立得相紙邊框 */
     .polaroid-sheet {
       background-color: #F5EFE4;
       background-image:
@@ -327,28 +321,9 @@
       transform: translateY(-105%);
       transition: transform 1.25s cubic-bezier(0.22, 0.85, 0.36, 1);
       max-width: 100%;
-      transform-style: preserve-3d;
     }
     .modal.open .polaroid-sheet.ejected {
       transform: translateY(0);
-    }
-    .modal.open .polaroid-sheet.ejected.card-spin-out {
-      animation: cardExportSpin 1.05s cubic-bezier(0.25, 0.85, 0.3, 1) forwards;
-    }
-
-    @keyframes cardExportSpin {
-      0% {
-        transform: translateY(0) rotate(0deg) scale(1);
-        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.68);
-      }
-      45% {
-        transform: translateY(-6px) rotate(180deg) scale(1.04);
-        box-shadow: 0 26px 54px rgba(139, 94, 60, 0.45);
-      }
-      100% {
-        transform: translateY(0) rotate(360deg) scale(1);
-        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.68);
-      }
     }
 
     .polaroid-sheet img {
@@ -370,7 +345,6 @@
       filter: brightness(1) contrast(1.03) sepia(0.06) blur(0px);
     }
 
-    /* 顯影進度條與狀態列 */
     .develop-bar-wrap {
       margin-top: 10px;
       display: flex;
@@ -402,7 +376,6 @@
       letter-spacing: 0.4px;
     }
 
-    /* 背面自訂文字提示與輸入列 */
     .back-note-box {
       margin-top: 8px;
       display: none;
@@ -471,10 +444,6 @@
       min-height: 38px;
     }
     .btn:hover { background: #A67B5B; }
-    .btn:disabled {
-      opacity: 0.72;
-      cursor: wait;
-    }
   </style>
 </head>
 <body>
@@ -495,7 +464,7 @@
       <div class="right-tools">
         <button type="button" class="tool-btn icon-btn" id="soundToggleBtn" aria-label="音效開關">🔇</button>
         <div class="lang-group" role="group" aria-label="Language">
-          <button type="button" class="lang-btn active" data-lang="zh">中</button>
+          <button type="button" class="lang-btn active" data-lang="zh">中文</button>
           <button type="button" class="lang-btn" data-lang="en">EN</button>
           <button type="button" class="lang-btn" data-lang="ja">日文</button>
           <button type="button" class="lang-btn" data-lang="ko">韓文</button>
@@ -554,7 +523,7 @@
       zh: {
         htmlLang: 'zh-TW',
         title: '象山 AR 明信片',
-        zhBtn: '中',
+        zhBtn: '中文',
         enBtn: 'EN',
         jaBtn: '日文',
         koBtn: '韓文',
@@ -568,7 +537,6 @@
         snap: '拍照',
         retake: '重拍',
         save: '儲存',
-        savingSpin: '輸出轉圈中...',
         flipToBack: '明信片背面',
         flipToFront: '明信片正面',
         developing: '顯影中...',
@@ -587,7 +555,7 @@
       en: {
         htmlLang: 'en',
         title: 'Xiangshan AR Postcard',
-        zhBtn: '中',
+        zhBtn: '中文',
         enBtn: 'EN',
         jaBtn: '日文',
         koBtn: '韓文',
@@ -601,7 +569,6 @@
         snap: 'Snap',
         retake: 'Retake',
         save: 'Save',
-        savingSpin: 'Spinning Card...',
         flipToBack: 'Back Side',
         flipToFront: 'Front Side',
         developing: 'Developing...',
@@ -634,7 +601,6 @@
         snap: '撮影',
         retake: '撮り直す',
         save: '保存',
-        savingSpin: '回転出力中...',
         flipToBack: '裏面を見る',
         flipToFront: '表面を見る',
         developing: '現像中...',
@@ -667,7 +633,6 @@
         snap: '촬영',
         retake: '재촬영',
         save: '저장',
-        savingSpin: '회전 출력 중...',
         flipToBack: '엽서 뒷면',
         flipToFront: '엽서 앞면',
         developing: '인화 중...',
@@ -712,889 +677,10 @@
     const backNoteBox = document.getElementById('backNoteBox');
     const backNoteHint = document.getElementById('backNoteHint');
     const postcardNoteInput = document.getElementById('postcardNoteInput');
-    const langBtns = document.querySelectorAll('.lang-btn');
+    const langBtns = Array.from(document.querySelectorAll('.lang-btn'));
 
     const FRAMES = {
       landscape: ['frame_2.png', 'frame_2_1.png'],
       portrait: ['frame_3.png', 'frame_3_1.png']
     };
-    const XIANG_AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
-    const CUPID_AR_FILE = 'cupid.png';
-
-    let isPortrait = true;
-    let frameStyleIdx = 0; // 0: 基本款 -> 象山頭框; 1: Cupid -> 邱比特頭框
-    let facingMode = 'user';
-    let currentStream = null;
-    let uploadedPhoto = null;
-
-    const loadedFrames = {
-      landscape: [null, null],
-      portrait: [null, null]
-    };
-    const frameRatios = {
-      landscape: [1024 / 724, 1024 / 724],
-      portrait: [724 / 1024, 724 / 1024]
-    };
-
-    let xiangArSource = null;
-    let cupidArSource = null;
-    let faceLandmarks = null;
-
-    let frontDataUrl = '';
-    let showingBackSide = false;
-    let developTimer = null;
-    let spinSaveTimer = null;
-    let isSpinningForSave = false;
-    let randomQuoteIdx = 0;
-    let randomSceneIdx = 0;
-    let userEditedNote = false;
-
-    function pickRandomBackDefaults() {
-      const quotes = I18N[currentLang].historyQuotes;
-      randomQuoteIdx = Math.floor(Math.random() * quotes.length);
-      randomSceneIdx = Math.floor(Math.random() * 4);
-      userEditedNote = false;
-      postcardNoteInput.value = quotes[randomQuoteIdx];
-    }
-
-    function playShutterAndEjectSound() {
-      if (!soundEnabled) return;
-      try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-
-        const now = audioCtx.currentTime;
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(920, now);
-        osc.frequency.exponentialRampToValueAtTime(220, now + 0.06);
-        gain.gain.setValueAtTime(0.16, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.07);
-
-        const ejectOsc = audioCtx.createOscillator();
-        const ejectGain = audioCtx.createGain();
-        ejectOsc.type = 'sine';
-        ejectOsc.frequency.setValueAtTime(160, now + 0.12);
-        ejectOsc.frequency.linearRampToValueAtTime(230, now + 0.65);
-        ejectGain.gain.setValueAtTime(0.001, now + 0.12);
-        ejectGain.gain.linearRampToValueAtTime(0.04, now + 0.25);
-        ejectGain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
-        ejectOsc.connect(ejectGain);
-        ejectGain.connect(audioCtx.destination);
-        ejectOsc.start(now + 0.12);
-        ejectOsc.stop(now + 0.75);
-      } catch (_) {}
-    }
-
-    function applyLanguage(lang) {
-      currentLang = I18N[lang] ? lang : 'zh';
-      const t = I18N[currentLang];
-      document.documentElement.lang = t.htmlLang;
-      document.title = t.title;
-      orientBtn.textContent = isPortrait ? t.portrait : t.landscape;
-      uploadLabel.textContent = t.upload;
-      backToCamBtn.textContent = t.backToCam;
-      basicFrameBtn.textContent = t.basicFrame;
-      cupidFrameBtn.textContent = t.cupidFrame;
-      headpieceText.textContent = t.headpiece;
-      snapBtn.textContent = t.snap;
-      closeBtn.textContent = t.retake;
-      saveBtn.textContent = isSpinningForSave ? t.savingSpin : t.save;
-      flipSideBtn.textContent = showingBackSide ? t.flipToFront : t.flipToBack;
-      backNoteHint.textContent = t.backHint;
-      postcardNoteInput.placeholder = t.notePlaceholder;
-
-      if (!userEditedNote) {
-        const safeIdx = randomQuoteIdx % t.historyQuotes.length;
-        postcardNoteInput.value = t.historyQuotes[safeIdx];
-      }
-
-      const btnLabelMap = {
-        zh: t.zhBtn,
-        en: t.enBtn,
-        ja: t.jaBtn,
-        ko: t.koBtn
-      };
-
-      langBtns.forEach((btn) => {
-        const code = btn.dataset.lang;
-        if (btnLabelMap[code]) btn.textContent = btnLabelMap[code];
-        btn.classList.toggle('active', code === currentLang);
-      });
-
-      if (showingBackSide && frontDataUrl) {
-        resultImg.src = generatePostcardBackDataUrl();
-      }
-    }
-
-    function syncFrameUI() {
-      const isCupid = frameStyleIdx === 1;
-      basicFrameBtn.classList.toggle('active-basic', !isCupid);
-      cupidFrameBtn.classList.toggle('active-cupid', isCupid);
-    }
-
-    function getActiveFrameImg() {
-      const orientKey = isPortrait ? 'portrait' : 'landscape';
-      return loadedFrames[orientKey][frameStyleIdx] || loadedFrames[orientKey][0];
-    }
-
-    function getActiveFrameRatio() {
-      const orientKey = isPortrait ? 'portrait' : 'landscape';
-      return frameRatios[orientKey][frameStyleIdx] || frameRatios[orientKey][0];
-    }
-
-    function getActiveArSource() {
-      return frameStyleIdx === 1 ? cupidArSource : xiangArSource;
-    }
-
-    function applyFrameAspect() {
-      const ratio = getActiveFrameRatio();
-      stage.style.aspectRatio = `${ratio}`;
-      if (isPortrait) {
-        stage.classList.add('portrait');
-        const h = 1024;
-        const w = Math.max(1, Math.round(h * ratio));
-        canvas.width = w;
-        canvas.height = h;
-      } else {
-        stage.classList.remove('portrait');
-        const w = 1024;
-        const h = Math.max(1, Math.round(w / ratio));
-        canvas.width = w;
-        canvas.height = h;
-      }
-    }
-
-    function isMirrored() {
-      return !uploadedPhoto && facingMode === 'user';
-    }
-
-    function getTodayDate() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}/${m}/${d}`;
-    }
-
-    function makeTransparent(img, mode) {
-      try {
-        const w = img.naturalWidth || img.width;
-        const h = img.naturalHeight || img.height;
-        if (!w || !h) return img;
-
-        const c = document.createElement('canvas');
-        c.width = w;
-        c.height = h;
-        const cctx = c.getContext('2d');
-        cctx.drawImage(img, 0, 0);
-
-        const imgData = cctx.getImageData(0, 0, w, h);
-        const data = imgData.data;
-
-        for (let i = 0; i < data.length; i += 4) {
-          if (data[i + 3] === 0) continue;
-          const r = data[i];
-          const g = data[i + 1];
-          const b = data[i + 2];
-
-          if (mode === 'frame') {
-            const px = i / 4;
-            const x = px % w;
-            const y = Math.floor(px / w);
-            const inStampArea = (x < w * 0.36) && (y > h * 0.68);
-            if (!inStampArea && r < 24 && g < 24 && b < 24) {
-              data[i + 3] = 0;
-            }
-          } else if (mode === 'ar') {
-            const avg = (r + g + b) / 3;
-            if (avg < 55) {
-              data[i + 3] = 0;
-            }
-          }
-        }
-
-        cctx.putImageData(imgData, 0, 0);
-        return c;
-      } catch (e) {
-        return img;
-      }
-    }
-
-    function loadSingleImage(fileName, onLoaded) {
-      const img = new Image();
-      img.onload = () => onLoaded(img);
-      img.src = encodeURI(fileName);
-    }
-
-    function loadFirstAvailable(candidates, idx, onLoaded) {
-      if (idx >= candidates.length) return;
-      const candidate = candidates[idx];
-      const img = new Image();
-      img.onload = () => onLoaded(img);
-      img.onerror = () => loadFirstAvailable(candidates, idx + 1, onLoaded);
-      img.src = encodeURI(candidate);
-    }
-
-    function initAssets() {
-      FRAMES.landscape.forEach((fileName, idx) => {
-        loadSingleImage(fileName, (img) => {
-          const nw = img.naturalWidth || img.width;
-          const nh = img.naturalHeight || img.height;
-          if (nw && nh) frameRatios.landscape[idx] = nw / nh;
-          loadedFrames.landscape[idx] = makeTransparent(img, 'frame');
-          if (!isPortrait && frameStyleIdx === idx) applyFrameAspect();
-        });
-      });
-
-      FRAMES.portrait.forEach((fileName, idx) => {
-        loadSingleImage(fileName, (img) => {
-          const nw = img.naturalWidth || img.width;
-          const nh = img.naturalHeight || img.height;
-          if (nw && nh) frameRatios.portrait[idx] = nw / nh;
-          loadedFrames.portrait[idx] = makeTransparent(img, 'frame');
-          if (isPortrait && frameStyleIdx === idx) applyFrameAspect();
-        });
-      });
-
-      loadFirstAvailable(XIANG_AR_CANDIDATES, 0, (img) => {
-        xiangArSource = makeTransparent(img, 'ar');
-      });
-
-      loadSingleImage(CUPID_AR_FILE, (img) => {
-        cupidArSource = makeTransparent(img, 'ar');
-      });
-    }
-
-    function drawDateStampOnSnapshot(targetCtx, w, h) {
-      const dateStr = getTodayDate();
-      const isCupid = frameStyleIdx === 1;
-      const cmX = isPortrait ? 1.85 : (2.57 + 0.4);
-      const cmY = isPortrait ? 36.78 : 25.59;
-
-      const refW = isPortrait ? 21.0 : 42.0;
-      const refH = isPortrait ? 42.0 : 29.7;
-
-      const px = w * (cmX / refW);
-      const py = h * (cmY / refH);
-      const boxW = w * (4.45 / refW);
-      const boxH = Math.max(12, h * (0.86 / refH));
-      const rad = (3.6 * Math.PI) / 180;
-
-      const baseFontSize = Math.max(11, Math.round(boxH * 0.85));
-      const fontSize = isPortrait ? baseFontSize : Math.round(baseFontSize * 1.3);
-      const safeX = Math.max(8, Math.min(px, w - boxW - 8));
-      const safeY = Math.max(fontSize, Math.min(py, h - fontSize));
-
-      targetCtx.save();
-      targetCtx.translate(safeX, safeY);
-      targetCtx.rotate(rad);
-      targetCtx.font = `bold ${fontSize}px "Courier New", monospace`;
-      targetCtx.textBaseline = 'middle';
-
-      if (isCupid) {
-        targetCtx.strokeStyle = 'rgba(255, 245, 248, 0.88)';
-        targetCtx.lineWidth = isPortrait ? 2.8 : 3.4;
-        targetCtx.strokeText(dateStr, 0, 0);
-        targetCtx.fillStyle = '#D95B82';
-        targetCtx.fillText(dateStr, 0, 0);
-      } else {
-        targetCtx.strokeStyle = 'rgba(244, 239, 230, 0.75)';
-        targetCtx.lineWidth = isPortrait ? 2.5 : 3.2;
-        targetCtx.strokeText(dateStr, 0, 0);
-        targetCtx.fillStyle = 'rgba(25, 23, 20, 0.95)';
-        targetCtx.fillText(dateStr, 0, 0);
-      }
-      targetCtx.restore();
-    }
-
-    function drawRandomXiangshanPhoto(pCtx, x, y, pw, ph, sceneIdx) {
-      pCtx.save();
-      pCtx.beginPath();
-      pCtx.rect(x, y, pw, ph);
-      pCtx.clip();
-
-      const skyGrad = pCtx.createLinearGradient(x, y, x, y + ph);
-      if (sceneIdx === 0) {
-        skyGrad.addColorStop(0, '#3C5A6E');
-        skyGrad.addColorStop(0.55, '#D98A6C');
-        skyGrad.addColorStop(1, '#F2C98A');
-      } else if (sceneIdx === 1) {
-        skyGrad.addColorStop(0, '#5A7D7C');
-        skyGrad.addColorStop(0.6, '#A8C3B8');
-        skyGrad.addColorStop(1, '#E6DEC8');
-      } else if (sceneIdx === 2) {
-        skyGrad.addColorStop(0, '#345744');
-        skyGrad.addColorStop(0.6, '#6E9374');
-        skyGrad.addColorStop(1, '#B8C99A');
-      } else {
-        skyGrad.addColorStop(0, '#4B446B');
-        skyGrad.addColorStop(0.55, '#C97B84');
-        skyGrad.addColorStop(1, '#F3B686');
-      }
-      pCtx.fillStyle = skyGrad;
-      pCtx.fillRect(x, y, pw, ph);
-
-      const sunX = x + pw * (sceneIdx % 2 === 0 ? 0.72 : 0.28);
-      const sunY = y + ph * 0.34;
-      const sunR = Math.min(pw, ph) * 0.14;
-      pCtx.fillStyle = 'rgba(255, 248, 224, 0.78)';
-      pCtx.beginPath();
-      pCtx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
-      pCtx.fill();
-
-      pCtx.fillStyle = sceneIdx === 2 ? '#2B4A38' : '#4A5D68';
-      pCtx.beginPath();
-      pCtx.moveTo(x, y + ph * 0.68);
-      pCtx.quadraticCurveTo(x + pw * 0.28, y + ph * 0.44, x + pw * 0.56, y + ph * 0.62);
-      pCtx.quadraticCurveTo(x + pw * 0.8, y + ph * 0.48, x + pw, y + ph * 0.65);
-      pCtx.lineTo(x + pw, y + ph);
-      pCtx.lineTo(x, y + ph);
-      pCtx.closePath();
-      pCtx.fill();
-
-      pCtx.fillStyle = sceneIdx === 2 ? '#1E3829' : '#263B2E';
-      pCtx.beginPath();
-      pCtx.moveTo(x, y + ph * 0.76);
-      pCtx.quadraticCurveTo(x + pw * 0.35, y + ph * 0.56, x + pw * 0.68, y + ph * 0.72);
-      pCtx.quadraticCurveTo(x + pw * 0.88, y + ph * 0.64, x + pw, y + ph * 0.75);
-      pCtx.lineTo(x + pw, y + ph);
-      pCtx.lineTo(x, y + ph);
-      pCtx.closePath();
-      pCtx.fill();
-
-      pCtx.strokeStyle = 'rgba(244, 239, 230, 0.48)';
-      pCtx.lineWidth = Math.max(1.5, pw * 0.012);
-      pCtx.beginPath();
-      pCtx.moveTo(x + pw * 0.52, y + ph * 0.66);
-      pCtx.quadraticCurveTo(x + pw * 0.42, y + ph * 0.82, x + pw * 0.25, y + ph);
-      pCtx.stroke();
-
-      const grad = pCtx.createRadialGradient(
-        x + pw / 2, y + ph / 2, pw * 0.2,
-        x + pw / 2, y + ph / 2, pw * 0.75
-      );
-      grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(1, 'rgba(20, 16, 12, 0.26)');
-      pCtx.fillStyle = grad;
-      pCtx.fillRect(x, y, pw, ph);
-
-      pCtx.restore();
-
-      pCtx.strokeStyle = '#FFFDF8';
-      pCtx.lineWidth = 3;
-      pCtx.strokeRect(x, y, pw, ph);
-    }
-
-    function generatePostcardBackDataUrl() {
-      const t = I18N[currentLang];
-      const isCupid = frameStyleIdx === 1;
-      const accent = isCupid ? '#C85A7C' : '#35543E';
-      const secondary = isCupid ? '#E69BB2' : '#8B5E3C';
-
-      const bc = document.createElement('canvas');
-      bc.width = canvas.width;
-      bc.height = canvas.height;
-      const bctx = bc.getContext('2d');
-      const w = bc.width;
-      const h = bc.height;
-
-      bctx.fillStyle = '#F5EFE3';
-      bctx.fillRect(0, 0, w, h);
-
-      bctx.fillStyle = 'rgba(120, 96, 72, 0.05)';
-      for (let y = 0; y < h; y += 6) {
-        for (let x = (y % 12 === 0 ? 0 : 3); x < w; x += 6) {
-          bctx.fillRect(x, y, 1.5, 1.5);
-        }
-      }
-
-      const pad = Math.round(Math.min(w, h) * 0.045);
-      bctx.strokeStyle = accent;
-      bctx.lineWidth = 3;
-      bctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
-
-      bctx.strokeStyle = secondary;
-      bctx.lineWidth = 1;
-      bctx.strokeRect(pad + 8, pad + 8, w - (pad + 8) * 2, h - (pad + 8) * 2);
-
-      const photoW = Math.round(w * 0.24);
-      const photoH = Math.round(photoW * 0.75);
-      const photoX = w - pad - photoW - 22;
-      const photoY = pad + 22;
-      drawRandomXiangshanPhoto(bctx, photoX, photoY, photoW, photoH, randomSceneIdx);
-
-      const postX = photoX - Math.round(photoW * 0.14);
-      const postY = photoY + photoH - Math.round(photoH * 0.14);
-      const postR = Math.max(22, Math.round(photoW * 0.22));
-
-      bctx.save();
-      bctx.translate(postX, postY);
-      bctx.rotate(-0.18);
-      bctx.fillStyle = 'rgba(245, 239, 227, 0.88)';
-      bctx.beginPath();
-      bctx.arc(0, 0, postR, 0, Math.PI * 2);
-      bctx.fill();
-
-      bctx.strokeStyle = 'rgba(139, 94, 60, 0.88)';
-      bctx.lineWidth = 2;
-      bctx.beginPath();
-      bctx.arc(0, 0, postR, 0, Math.PI * 2);
-      bctx.stroke();
-
-      bctx.font = `bold ${Math.max(9, Math.round(postR * 0.34))}px "Courier New", monospace`;
-      bctx.fillStyle = 'rgba(120, 74, 42, 0.95)';
-      bctx.textAlign = 'center';
-      bctx.textBaseline = 'middle';
-      bctx.fillText('XIANGSHAN', 0, -postR * 0.22);
-      bctx.fillText(getTodayDate(), 0, postR * 0.24);
-      bctx.restore();
-
-      bctx.fillStyle = accent;
-      bctx.font = `bold ${Math.max(16, Math.round(w * 0.028))}px sans-serif`;
-      bctx.textAlign = 'left';
-      bctx.fillText(t.stampTitle, pad + 26, pad + 52);
-
-      const fallbackQuote = t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
-      const noteText = (postcardNoteInput.value || '').trim() || fallbackQuote;
-      const textStartY = isPortrait ? Math.round(h * 0.42) : Math.round(h * 0.46);
-      const lineGap = Math.max(40, Math.round(h * 0.068));
-      const leftX = pad + 28;
-      const contentW = w - leftX * 2;
-
-      bctx.fillStyle = '#2B241D';
-      bctx.font = `${Math.max(15, Math.round(w * 0.024))}px sans-serif`;
-
-      const lines = [];
-      let currentLine = '';
-      for (const ch of noteText) {
-        const testLine = currentLine + ch;
-        if (bctx.measureText(testLine).width > contentW && currentLine) {
-          lines.push(currentLine);
-          currentLine = ch;
-        } else {
-          currentLine = testLine;
-        }
-      }
-      if (currentLine) lines.push(currentLine);
-
-      lines.slice(0, 3).forEach((line, idx) => {
-        bctx.fillText(line, leftX, textStartY + idx * lineGap - 10, contentW);
-      });
-
-      bctx.strokeStyle = 'rgba(139, 94, 60, 0.35)';
-      bctx.lineWidth = 1.5;
-      for (let i = 0; i < 4; i++) {
-        const ly = textStartY + i * lineGap;
-        bctx.beginPath();
-        bctx.moveTo(leftX, ly);
-        bctx.lineTo(w - pad - 28, ly);
-        bctx.stroke();
-      }
-
-      bctx.fillStyle = secondary;
-      bctx.font = `bold ${Math.max(12, Math.round(w * 0.018))}px "Courier New", monospace`;
-      bctx.textAlign = 'right';
-      bctx.fillText('POSTCARD ‧ TAIPEI', w - pad - 24, h - pad - 22);
-
-      return bc.toDataURL('image/png');
-    }
-
-    function drawCoverMedia(source, srcW, srcH, targetW, targetH, mirror) {
-      const srcRatio = srcW / srcH;
-      const targetRatio = targetW / targetH;
-      let drawW, drawH, offsetX, offsetY;
-
-      if (srcRatio > targetRatio) {
-        drawH = targetH;
-        drawW = targetH * srcRatio;
-        offsetX = (targetW - drawW) / 2;
-        offsetY = 0;
-      } else {
-        drawW = targetW;
-        drawH = targetW / srcRatio;
-        offsetX = 0;
-        offsetY = (targetH - drawH) / 2;
-      }
-
-      ctx.save();
-      if (mirror) {
-        ctx.translate(targetW, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(source, offsetX, offsetY, drawW, drawH);
-      ctx.restore();
-    }
-
-    function mapLandmarkToCover(nx, ny, srcW, srcH, targetW, targetH, mirror) {
-      const srcRatio = srcW / srcH;
-      const targetRatio = targetW / targetH;
-      let drawW, drawH, offsetX, offsetY;
-
-      if (srcRatio > targetRatio) {
-        drawH = targetH;
-        drawW = targetH * srcRatio;
-        offsetX = (targetW - drawW) / 2;
-        offsetY = 0;
-      } else {
-        drawW = targetW;
-        drawH = targetW / srcRatio;
-        offsetX = 0;
-        offsetY = (targetH - drawH) / 2;
-      }
-
-      const rawX = offsetX + nx * drawW;
-      const x = mirror ? (targetW - rawX) : rawX;
-      const y = offsetY + ny * drawH;
-      return { x, y };
-    }
-
-    function drawHeadpiece(srcW, srcH) {
-      const activeAr = getActiveArSource();
-      if (uploadedPhoto || !useHeadpieceEl.checked || !activeAr || !faceLandmarks) return;
-
-      const forehead = faceLandmarks[10];
-      const chin = faceLandmarks[152];
-      const leftCheek = faceLandmarks[234];
-      const rightCheek = faceLandmarks[454];
-      if (!forehead || !chin || !leftCheek || !rightCheek) return;
-
-      const w = canvas.width;
-      const h = canvas.height;
-      const mirrored = isMirrored();
-
-      const ptA = mapLandmarkToCover(leftCheek.x, leftCheek.y, srcW, srcH, w, h, mirrored);
-      const ptB = mapLandmarkToCover(rightCheek.x, rightCheek.y, srcW, srcH, w, h, mirrored);
-      const ptF = mapLandmarkToCover(forehead.x, forehead.y, srcW, srcH, w, h, mirrored);
-      const ptC = mapLandmarkToCover(chin.x, chin.y, srcW, srcH, w, h, mirrored);
-
-      const screenLeft = ptA.x <= ptB.x ? ptA : ptB;
-      const screenRight = ptA.x <= ptB.x ? ptB : ptA;
-
-      const dx = screenRight.x - screenLeft.x;
-      const dy = screenRight.y - screenLeft.y;
-      const faceW = Math.hypot(dx, dy);
-      const angle = Math.atan2(dy, dx);
-
-      const arW = activeAr.naturalWidth || activeAr.width || 512;
-      const arH = activeAr.naturalHeight || activeAr.height || 512;
-
-      if (frameStyleIdx === 1) {
-        const drawW = faceW * 1.9;
-        const drawH = drawW * (arH / arW);
-        const cx = (screenLeft.x + screenRight.x) / 2;
-        const topY = ptF.y - faceW * 0.22;
-
-        ctx.save();
-        ctx.translate(cx, topY);
-        ctx.rotate(angle);
-        ctx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
-        ctx.restore();
-      } else {
-        const cx = (screenLeft.x + screenRight.x) / 2;
-        const faceMidY = (ptF.y + ptC.y) / 2;
-        const drawW = faceW * 1.85;
-        const drawH = drawW * (arH / arW);
-
-        ctx.save();
-        ctx.translate(cx, faceMidY);
-        ctx.rotate(angle);
-        ctx.drawImage(
-          activeAr,
-          -drawW / 2 + drawW * 0.16,
-          -drawH / 2 - drawH * 0.05,
-          drawW,
-          drawH
-        );
-        ctx.restore();
-      }
-    }
-
-    function render() {
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
-
-      if (uploadedPhoto) {
-        const pw = uploadedPhoto.naturalWidth || uploadedPhoto.width;
-        const ph = uploadedPhoto.naturalHeight || uploadedPhoto.height;
-        drawCoverMedia(uploadedPhoto, pw, ph, w, h, false);
-      } else if (video.readyState >= 2 && video.videoWidth > 0) {
-        const vw = video.videoWidth;
-        const vh = video.videoHeight;
-        drawCoverMedia(video, vw, vh, w, h, isMirrored());
-        drawHeadpiece(vw, vh);
-      } else {
-        ctx.fillStyle = '#141D17';
-        ctx.fillRect(0, 0, w, h);
-      }
-
-      const activeFrameImg = getActiveFrameImg();
-      if (activeFrameImg) {
-        ctx.drawImage(activeFrameImg, 0, 0, w, h);
-      }
-
-      requestAnimationFrame(render);
-    }
-
-    function loadScript(src) {
-      return new Promise((resolve, reject) => {
-        if (document.querySelector(`script[src="${src}"]`)) {
-          resolve();
-          return;
-        }
-        const s = document.createElement('script');
-        s.src = src;
-        s.onload = resolve;
-        s.onerror = reject;
-        document.head.appendChild(s);
-      });
-    }
-
-    let faceMeshStarted = false;
-    let faceMeshInstance = null;
-
-    async function openCameraStream() {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-      if (currentStream) {
-        currentStream.getTracks().forEach((t) => t.stop());
-      }
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: { ideal: facingMode } },
-          audio: false
-        });
-        currentStream = stream;
-        video.srcObject = stream;
-        await video.play();
-      } catch (_) {}
-    }
-
-    async function initCameraAndAR() {
-      await openCameraStream();
-
-      if (faceMeshStarted) return;
-      faceMeshStarted = true;
-      try {
-        await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js');
-        if (typeof window.FaceMesh === 'function') {
-          faceMeshInstance = new window.FaceMesh({
-            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
-          });
-          faceMeshInstance.setOptions({ maxNumFaces: 1, refineLandmarks: true });
-          faceMeshInstance.onResults((res) => {
-            faceLandmarks = (res.multiFaceLandmarks && res.multiFaceLandmarks[0]) || null;
-          });
-
-          async function track() {
-            if (!uploadedPhoto && video.readyState >= 2 && faceMeshInstance) {
-              try { await faceMeshInstance.send({ image: video }); } catch (_) {}
-            }
-            requestAnimationFrame(track);
-          }
-          track();
-        }
-      } catch (_) {}
-    }
-
-    soundToggleBtn.addEventListener('click', () => {
-      soundEnabled = !soundEnabled;
-      soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
-      soundToggleBtn.classList.toggle('sound-on', soundEnabled);
-    });
-
-    langBtns.forEach((btn) => {
-      btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
-    });
-
-    basicFrameBtn.addEventListener('click', () => {
-      frameStyleIdx = 0;
-      syncFrameUI();
-      applyFrameAspect();
-    });
-
-    cupidFrameBtn.addEventListener('click', () => {
-      frameStyleIdx = 1;
-      syncFrameUI();
-      applyFrameAspect();
-    });
-
-    orientBtn.addEventListener('click', () => {
-      isPortrait = !isPortrait;
-      applyLanguage(currentLang);
-      applyFrameAspect();
-    });
-
-    flipCamBtn.addEventListener('click', async () => {
-      uploadedPhoto = null;
-      backToCamBtn.style.display = 'none';
-      facingMode = facingMode === 'user' ? 'environment' : 'user';
-      faceLandmarks = null;
-      await openCameraStream();
-    });
-
-    uploadPhotoInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          uploadedPhoto = img;
-          backToCamBtn.style.display = 'inline-flex';
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    backToCamBtn.addEventListener('click', () => {
-      uploadedPhoto = null;
-      uploadPhotoInput.value = '';
-      backToCamBtn.style.display = 'none';
-    });
-
-    pickRandomBackDefaults();
-    applyLanguage('zh');
-    syncFrameUI();
-    initAssets();
-    applyFrameAspect();
-    render();
-    initCameraAndAR();
-
-    const modal = document.getElementById('modal');
-    const polaroidSheet = document.getElementById('polaroidSheet');
-    const resultImg = document.getElementById('resultImg');
-
-    function resetSpinState() {
-      isSpinningForSave = false;
-      saveBtn.disabled = false;
-      saveBtn.textContent = I18N[currentLang].save;
-      polaroidSheet.classList.remove('card-spin-out');
-      if (spinSaveTimer) {
-        clearTimeout(spinSaveTimer);
-        spinSaveTimer = null;
-      }
-    }
-
-    snapBtn.addEventListener('click', () => {
-      const t = I18N[currentLang];
-      resetSpinState();
-      playShutterAndEjectSound();
-      if (navigator.vibrate) {
-        try { navigator.vibrate(25); } catch (_) {}
-      }
-
-      flashLayer.classList.add('active');
-      requestAnimationFrame(() => {
-        setTimeout(() => flashLayer.classList.remove('active'), 60);
-      });
-
-      const snapCanvas = document.createElement('canvas');
-      snapCanvas.width = canvas.width;
-      snapCanvas.height = canvas.height;
-      const sCtx = snapCanvas.getContext('2d');
-
-      sCtx.filter = 'contrast(1.04) saturate(0.92) sepia(0.12)';
-      sCtx.drawImage(canvas, 0, 0);
-      sCtx.filter = 'none';
-
-      const vignette = sCtx.createRadialGradient(
-        snapCanvas.width / 2, snapCanvas.height / 2, snapCanvas.width * 0.35,
-        snapCanvas.width / 2, snapCanvas.height / 2, Math.max(snapCanvas.width, snapCanvas.height) * 0.72
-      );
-      vignette.addColorStop(0, 'rgba(0,0,0,0)');
-      vignette.addColorStop(1, 'rgba(30, 22, 14, 0.22)');
-      sCtx.fillStyle = vignette;
-      sCtx.fillRect(0, 0, snapCanvas.width, snapCanvas.height);
-
-      drawDateStampOnSnapshot(sCtx, snapCanvas.width, snapCanvas.height);
-
-      pickRandomBackDefaults();
-      frontDataUrl = snapCanvas.toDataURL('image/png');
-      showingBackSide = false;
-      backNoteBox.classList.remove('visible');
-      flipSideBtn.textContent = t.flipToBack;
-      developStatus.textContent = t.developing;
-
-      polaroidSheet.classList.remove('ejected');
-      resultImg.src = frontDataUrl;
-      modal.classList.add('open');
-
-      if (developTimer) clearTimeout(developTimer);
-      developTimer = setTimeout(() => {
-        developStatus.textContent = I18N[currentLang].developed;
-      }, 2500);
-
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          polaroidSheet.classList.add('ejected');
-        });
-      });
-    });
-
-    flipSideBtn.addEventListener('click', () => {
-      if (isSpinningForSave) return;
-      const t = I18N[currentLang];
-      showingBackSide = !showingBackSide;
-      if (showingBackSide) {
-        backNoteBox.classList.add('visible');
-        flipSideBtn.textContent = t.flipToFront;
-        resultImg.src = generatePostcardBackDataUrl();
-      } else {
-        backNoteBox.classList.remove('visible');
-        flipSideBtn.textContent = t.flipToBack;
-        resultImg.src = frontDataUrl;
-      }
-    });
-
-    postcardNoteInput.addEventListener('input', () => {
-      userEditedNote = true;
-      if (showingBackSide) {
-        resultImg.src = generatePostcardBackDataUrl();
-      }
-    });
-
-    closeBtn.addEventListener('click', () => {
-      if (developTimer) clearTimeout(developTimer);
-      resetSpinState();
-      modal.classList.remove('open');
-      polaroidSheet.classList.remove('ejected');
-    });
-
-    saveBtn.addEventListener('click', () => {
-      if (isSpinningForSave) return;
-      const t = I18N[currentLang];
-      isSpinningForSave = true;
-      saveBtn.disabled = true;
-      saveBtn.textContent = t.savingSpin;
-
-      if (showingBackSide) {
-        resultImg.src = generatePostcardBackDataUrl();
-      }
-
-      polaroidSheet.classList.remove('card-spin-out');
-      void polaroidSheet.offsetWidth;
-      polaroidSheet.classList.add('card-spin-out');
-
-      spinSaveTimer = setTimeout(() => {
-        const a = document.createElement('a');
-        const orientText = isPortrait ? t.portrait : t.landscape;
-        const styleText = frameStyleIdx === 1 ? 'Cupid' : 'Basic';
-        const sideText = showingBackSide ? 'Back' : 'Front';
-        a.download = `${t.filePrefix}_${orientText}_${styleText}_${sideText}_${getTodayDate().replace(/\//g, '-')}.png`;
-        a.href = resultImg.src;
-        a.click();
-        resetSpinState();
-      }, 1050);
-    });
-  </script>
-</body>
-</html>
+    const XIANG_AR_CANDIDATES = ['xiang
