@@ -277,8 +277,9 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 10px;
       z-index: 50;
+      overflow-y: auto;
     }
     .modal.open { display: flex; }
     .printer-slot {
@@ -287,10 +288,11 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      margin: auto;
     }
     .slot-lip {
       width: 92%;
-      height: 15px;
+      height: 14px;
       background: linear-gradient(180deg, #121914 0%, #4A3525 50%, #111713 100%);
       border: 1.5px solid #7C5B42;
       border-radius: 999px;
@@ -300,7 +302,7 @@
     .photo-eject-clip {
       width: 100%;
       overflow: hidden;
-      padding: 0 10px 14px;
+      padding: 0 8px 10px;
       margin-top: -6px;
       display: flex;
       justify-content: center;
@@ -313,14 +315,15 @@
         linear-gradient(180deg, #F8F3EA 0%, #EDE4D3 100%);
       background-size: 14px 14px, 100% 100%;
       border: 1px solid #D8CBB6;
-      padding: 12px 12px 14px;
+      padding: 10px 10px 12px;
       border-radius: 8px;
       box-shadow:
         0 20px 44px rgba(0, 0, 0, 0.68),
         inset 0 0 0 1px rgba(255, 255, 255, 0.7);
       transform: translateY(-105%);
       transition: transform 1.25s cubic-bezier(0.22, 0.85, 0.36, 1);
-      max-width: 100%;
+      width: 100%;
+      max-width: 520px;
     }
     .modal.open .polaroid-sheet.ejected {
       transform: translateY(0);
@@ -328,7 +331,7 @@
 
     .polaroid-sheet img {
       max-width: 100%;
-      max-height: 55dvh;
+      max-height: 44dvh;
       width: auto;
       height: auto;
       border-radius: 4px;
@@ -347,10 +350,10 @@
     }
 
     .develop-bar-wrap {
-      margin-top: 10px;
+      margin-top: 8px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
     .develop-track {
       width: 100%;
@@ -381,20 +384,64 @@
       margin-top: 8px;
       display: none;
       flex-direction: column;
-      gap: 5px;
+      gap: 7px;
       padding: 8px 10px;
       background: rgba(139, 94, 60, 0.08);
-      border: 1px dashed rgba(139, 94, 60, 0.42);
+      border: 1px dashed rgba(139, 94, 60, 0.45);
       border-radius: 8px;
     }
     .back-note-box.visible {
       display: flex;
     }
+
+    .meta-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .meta-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #4D3928;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .chip-group {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+    }
+    .chip-group::-webkit-scrollbar { display: none; }
+    .chip-btn {
+      background: #FAF5EC;
+      color: #4B3828;
+      border: 1px solid #C8B69B;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+    .chip-btn:hover {
+      background: #EFE4D2;
+    }
+    .chip-btn.active {
+      background: #35543E;
+      color: #FFFDF8;
+      border-color: #35543E;
+    }
+
     .back-note-hint {
       font-size: 11px;
       font-weight: 600;
       color: #5D432E;
-      line-height: 1.35;
+      line-height: 1.3;
     }
     .note-input {
       width: 100%;
@@ -412,7 +459,7 @@
     }
 
     .modal-actions {
-      margin-top: 12px;
+      margin-top: 10px;
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
@@ -424,12 +471,12 @@
       color: #F4EFE6;
       border: 1px solid #566E5D;
       border-radius: 999px;
-      padding: 9px 14px;
+      padding: 8px 14px;
       font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
-      min-height: 38px;
+      min-height: 36px;
       transition: background 0.18s ease, border-color 0.18s ease;
     }
     .btn-sub:hover { background: #2E4436; }
@@ -443,12 +490,12 @@
       color: #fff;
       border: 1px solid #C69872;
       border-radius: 999px;
-      padding: 9px 20px;
+      padding: 8px 20px;
       font-size: 13px;
       font-weight: bold;
       white-space: nowrap;
       cursor: pointer;
-      min-height: 38px;
+      min-height: 36px;
     }
     .btn:hover { background: #A67B5B; }
   </style>
@@ -511,7 +558,23 @@
             <div class="develop-track"><div class="develop-fill"></div></div>
             <div class="develop-status" id="developStatus">顯影中...</div>
           </div>
+
           <div class="back-note-box" id="backNoteBox">
+            <div class="meta-row">
+              <div class="meta-label" id="spotSectionLabel">📍 象山點位／海拔／101 方位</div>
+              <div class="chip-group" id="spotChipGroup"></div>
+            </div>
+
+            <div class="meta-row">
+              <div class="meta-label" id="weatherSectionLabel">🌤️ 天氣／時段氛圍印章</div>
+              <div class="chip-group" id="weatherChipGroup"></div>
+            </div>
+
+            <div class="meta-row">
+              <div class="meta-label" id="badgeSectionLabel">🏔️ 象山小徽章（xiang_2.png 自動變色）</div>
+              <div class="chip-group" id="badgeChipGroup"></div>
+            </div>
+
             <div class="back-note-hint" id="backNoteHint"></div>
             <input type="text" id="postcardNoteInput" class="note-input" maxlength="40" />
           </div>
@@ -551,10 +614,31 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '顯影中...',
         developed: '顯影完成',
+        spotLabel: '📍 象山點位／海拔／101 方位',
+        weatherLabel: '🌤️ 天氣／時段氛圍印章',
+        badgeLabel: '🏔️ 小徽章（xiang_2.png 自動隨氛圍／款式變色）',
         backHint: '✏️ 您可以自行輸入想寫的文字（留空則顯示隨機象山歷史短語）',
         notePlaceholder: '輸入自訂文字或使用象山歷史短語...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山明信片',
+        spots: [
+          { chip: '象山峰頂', stamp: '📍 象山峰頂  ELEV. 183m  ‧  101 西北向 315°' },
+          { chip: '求婚平台', stamp: '📍 求婚平台  ELEV. 175m  ‧  101 正西向 285°' },
+          { chip: '一線天／巨石區', stamp: '📍 一線天巨石  ELEV. 150m  ‧  山稜岩壁古道' },
+          { chip: '煙火觀景台', stamp: '📍 煙火觀景台  ELEV. 145m  ‧  101 全景視野' }
+        ],
+        weathers: [
+          { chip: '🌫️ 晨霧山林', stamp: '晨霧山林 MISTY DAWN' },
+          { chip: '☀️ 午後暖陽', stamp: '午後暖陽 WARM SUN' },
+          { chip: '🌇 夕陽餘暉', stamp: '夕陽餘暉 GOLDEN DUSK' },
+          { chip: '🌃 夜景燈火', stamp: '夜景燈火 CITY LIGHTS' }
+        ],
+        badgeModes: [
+          { chip: '✨ 自動變色', mode: 'auto' },
+          { chip: '🌲 森林墨綠', mode: 'forest' },
+          { chip: '🤎 復古暖棕', mode: 'umber' },
+          { chip: '🌸 粉紅限定', mode: 'rose' }
+        ],
         historyQuotes: [
           '四獸山之一象山，因山勢狀似伏象而得名，見證台北盆地山林變遷。',
           '清代與日治時期山徑曾是林木採集與山村往來要道，如今成為眺望台北的經典山稜。',
@@ -585,10 +669,31 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: 'Developing...',
         developed: 'Ready',
+        spotLabel: '📍 Spot / Elevation / Taipei 101 Bearing',
+        weatherLabel: '🌤️ Weather & Time Atmosphere Stamp',
+        badgeLabel: '🏔️ Badge (xiang_2.png Auto Tint)',
         backHint: '✏️ Type your own message below (or keep the random Xiangshan history quote)',
         notePlaceholder: 'Write your custom message...',
         stampTitle: 'TAIPEI ‧ XIANGSHAN',
         filePrefix: 'Xiangshan_Postcard',
+        spots: [
+          { chip: 'Xiangshan Peak', stamp: '📍 XIANGSHAN PEAK  183m  ‧  101 NW 315°' },
+          { chip: 'Proposal Platform', stamp: '📍 PROPOSAL DECK  175m  ‧  101 WEST 285°' },
+          { chip: 'Yixiantian Boulders', stamp: '📍 YIXIANTIAN ROCKS  150m  ‧  RIDGE TRAIL' },
+          { chip: 'Fireworks Deck', stamp: '📍 FIREWORKS DECK  145m  ‧  101 PANORAMA' }
+        ],
+        weathers: [
+          { chip: '🌫️ Misty Dawn', stamp: 'MISTY DAWN ‧ FOREST' },
+          { chip: '☀️ Warm Sun', stamp: 'WARM AFTERNOON SUN' },
+          { chip: '🌇 Golden Dusk', stamp: 'GOLDEN DUSK GLOW' },
+          { chip: '🌃 City Lights', stamp: 'NIGHT CITY LIGHTS' }
+        ],
+        badgeModes: [
+          { chip: '✨ Auto Tint', mode: 'auto' },
+          { chip: '🌲 Forest Green', mode: 'forest' },
+          { chip: '🤎 Warm Umber', mode: 'umber' },
+          { chip: '🌸 Rose Tint', mode: 'rose' }
+        ],
         historyQuotes: [
           'Named for its elephant-like silhouette among the Four Beasts hills overlooking Taipei.',
           'Once a quiet forest path and mountain trail, now a timeless ridge above the city.',
@@ -619,10 +724,31 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '現像中...',
         developed: '現像完了',
+        spotLabel: '📍 象山スポット／標高／台北101方位',
+        weatherLabel: '🌤️ 天気・時間帯スタンプ',
+        badgeLabel: '🏔️ 小バッジ（xiang_2.png 自動変色）',
         backHint: '✏️ 好きなメッセージを入力できます（空欄なら象山の歴史フレーズを表示）',
         notePlaceholder: '自由なメッセージを入力...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山ポストカード',
+        spots: [
+          { chip: '象山山頂', stamp: '📍 象山山頂  標高 183m  ‧  101 北西 315°' },
+          { chip: 'プロポーズ展望台', stamp: '📍 求婚平台  標高 175m  ‧  101 西向き 285°' },
+          { chip: '一線天・巨石群', stamp: '📍 一線天巨石  標高 150m  ‧  稜線岩壁古道' },
+          { chip: '花火展望台', stamp: '📍 煙火観景台  標高 145m  ‧  101 パノラマ' }
+        ],
+        weathers: [
+          { chip: '🌫️ 朝霧の森', stamp: '朝霧の森 MISTY DAWN' },
+          { chip: '☀️ 午後の陽だまり', stamp: '午後の陽だまり WARM SUN' },
+          { chip: '🌇 夕暮れの残照', stamp: '夕暮れの残照 DUSK' },
+          { chip: '🌃 夜景の灯り', stamp: '夜景の灯り NIGHT VIEW' }
+        ],
+        badgeModes: [
+          { chip: '✨ 自動変色', mode: 'auto' },
+          { chip: '🌲 深緑', mode: 'forest' },
+          { chip: '🤎 暖ブラウン', mode: 'umber' },
+          { chip: '🌸 ローズ', mode: 'rose' }
+        ],
         historyQuotes: [
           '四獣山の一つ象山は、伏せた象に似た山容から名付けられた台北の歴史ある丘陵。',
           'かつての山道や森の面影を残しつつ、今も街と自然をつなぐ展望の稜線として親しまれます。',
@@ -653,10 +779,31 @@
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '인화 중...',
         developed: '인화 완료',
+        spotLabel: '📍 샹산 포인트 / 해발 / 101 방위',
+        weatherLabel: '🌤️ 날씨 · 시간대 분위기 스탬프',
+        badgeLabel: '🏔️ 배지 (xiang_2.png 자동 색상 변환)',
         backHint: '✏️ 원하는 문구를 직접 입력할 수 있습니다 (비워두면 샹산 역사 문구 표시)',
         notePlaceholder: '직접 입력할 문구...',
         stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
         filePrefix: '샹산엽서',
+        spots: [
+          { chip: '샹산 정상', stamp: '📍 샹산 정상  해발 183m  ‧  101 북서 315°' },
+          { chip: '프러포즈 전망대', stamp: '📍 구혼평대  해발 175m  ‧  101 정서 285°' },
+          { chip: '일선천 거석구간', stamp: '📍 일선천 거석  해발 150m  ‧  능선 암벽 옛길' },
+          { chip: '불꽃 전망대', stamp: '📍 불꽃 전망대  해발 145m  ‧  101 파노라마' }
+        ],
+        weathers: [
+          { chip: '🌫️ 아침 안개 숲', stamp: '아침 안개 MISTY DAWN' },
+          { chip: '☀️ 오후의 햇살', stamp: '오후 햇살 WARM SUN' },
+          { chip: '🌇 노을빛 여운', stamp: '노을빛 여운 DUSK' },
+          { chip: '🌃 야경 불빛', stamp: '야경 불빛 CITY LIGHTS' }
+        ],
+        badgeModes: [
+          { chip: '✨ 자동 색상', mode: 'auto' },
+          { chip: '🌲 숲속 녹색', mode: 'forest' },
+          { chip: '🤎 따뜻한 갈색', mode: 'umber' },
+          { chip: '🌸 로즈 핑크', mode: 'rose' }
+        ],
         historyQuotes: [
           '사수산 중 하나인 샹산은 코끼리를 닮은 산세에서 유래한 타이베이의 대표 산책로입니다.',
           '오랜 산길과 울창한 숲길은 도시와 자연이 공존해 온 시간을 품고 있습니다.',
@@ -694,6 +841,12 @@
     const backNoteBox = document.getElementById('backNoteBox');
     const backNoteHint = document.getElementById('backNoteHint');
     const postcardNoteInput = document.getElementById('postcardNoteInput');
+    const spotSectionLabel = document.getElementById('spotSectionLabel');
+    const weatherSectionLabel = document.getElementById('weatherSectionLabel');
+    const badgeSectionLabel = document.getElementById('badgeSectionLabel');
+    const spotChipGroup = document.getElementById('spotChipGroup');
+    const weatherChipGroup = document.getElementById('weatherChipGroup');
+    const badgeChipGroup = document.getElementById('badgeChipGroup');
     const langBtns = Array.from(document.querySelectorAll('.lang-btn'));
     const modal = document.getElementById('modal');
     const polaroidSheet = document.getElementById('polaroidSheet');
@@ -705,6 +858,7 @@
     };
     const XIANG_AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
     const CUPID_AR_FILE = 'cupid.png';
+    const BADGE_FILE = 'xiang_2.png';
 
     let isPortrait = true;
     let frameStyleIdx = 0;
@@ -723,6 +877,8 @@
 
     let xiangArSource = null;
     let cupidArSource = null;
+    let badgeRawImg = null;
+    let badgeAlphaSource = null;
     let faceLandmarks = null;
 
     let frontCanvasSnapshot = null;
@@ -734,11 +890,97 @@
     let randomQuoteIdx = 0;
     let userEditedNote = false;
 
+    let selectedSpotIdx = 0;
+    let selectedWeatherIdx = 1;
+    let selectedBadgeModeIdx = 0;
+
+    function detectTimeWeatherIdx() {
+      const hour = new Date().getHours();
+      if (hour >= 5 && hour < 10) return 0;
+      if (hour >= 10 && hour < 16) return 1;
+      if (hour >= 16 && hour < 19) return 2;
+      return 3;
+    }
+
+    function resolveBadgeColor() {
+      const t = I18N[currentLang];
+      const modeObj = t.badgeModes[selectedBadgeModeIdx % t.badgeModes.length];
+      const mode = modeObj ? modeObj.mode : 'auto';
+
+      if (mode === 'forest') return '#2F523A';
+      if (mode === 'umber') return '#875734';
+      if (mode === 'rose') return '#C85A7C';
+
+      // 'auto'：依明信片款式與天氣時段自動變色
+      if (frameStyleIdx === 1) {
+        return '#C85A7C';
+      }
+      const autoWeatherColors = [
+        '#3E6663', // 晨霧山林：青綠
+        '#8A5A36', // 午後暖陽：暖棕
+        '#A85242', // 夕陽餘暉：磚紅
+        '#36456B'  // 夜景燈火：靛藍
+      ];
+      return autoWeatherColors[selectedWeatherIdx % autoWeatherColors.length];
+    }
+
+    function renderMetaChips() {
+      const t = I18N[currentLang];
+      spotSectionLabel.textContent = t.spotLabel;
+      weatherSectionLabel.textContent = t.weatherLabel;
+      badgeSectionLabel.textContent = t.badgeLabel;
+
+      spotChipGroup.innerHTML = '';
+      t.spots.forEach((item, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip-btn' + (idx === selectedSpotIdx ? ' active' : '');
+        b.textContent = item.chip;
+        b.addEventListener('click', () => {
+          selectedSpotIdx = idx;
+          renderMetaChips();
+          if (previewMode === 'back' || previewMode === 'combo') updatePreviewModeUI();
+        });
+        spotChipGroup.appendChild(b);
+      });
+
+      weatherChipGroup.innerHTML = '';
+      t.weathers.forEach((item, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip-btn' + (idx === selectedWeatherIdx ? ' active' : '');
+        b.textContent = item.chip;
+        b.addEventListener('click', () => {
+          selectedWeatherIdx = idx;
+          renderMetaChips();
+          if (previewMode === 'back' || previewMode === 'combo') updatePreviewModeUI();
+        });
+        weatherChipGroup.appendChild(b);
+      });
+
+      badgeChipGroup.innerHTML = '';
+      t.badgeModes.forEach((item, idx) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip-btn' + (idx === selectedBadgeModeIdx ? ' active' : '');
+        b.textContent = item.chip;
+        b.addEventListener('click', () => {
+          selectedBadgeModeIdx = idx;
+          renderMetaChips();
+          if (previewMode === 'back' || previewMode === 'combo') updatePreviewModeUI();
+        });
+        badgeChipGroup.appendChild(b);
+      });
+    }
+
     function pickRandomBackDefaults() {
       const quotes = I18N[currentLang].historyQuotes;
       randomQuoteIdx = Math.floor(Math.random() * quotes.length);
+      selectedWeatherIdx = detectTimeWeatherIdx();
+      selectedBadgeModeIdx = 0;
       userEditedNote = false;
       postcardNoteInput.value = quotes[randomQuoteIdx];
+      renderMetaChips();
     }
 
     function playShutterAndEjectSound() {
@@ -841,6 +1083,7 @@
         btn.classList.toggle('active', code === targetLang);
       }
 
+      renderMetaChips();
       updatePreviewModeUI();
     }
 
@@ -928,6 +1171,18 @@
             if (avg < 55) {
               data[i + 3] = 0;
             }
+          } else if (mode === 'whiteBadge') {
+            // 針對預設白色徽章：若為黑底則去背，並將白色圖案轉為純白 Alpha 遮罩方便著色
+            const lum = (r + g + b) / 3;
+            if (lum < 35) {
+              data[i + 3] = 0;
+            } else {
+              const strength = Math.min(255, Math.round((lum / 255) * (data[i + 3] / 255) * 255));
+              data[i] = 255;
+              data[i + 1] = 255;
+              data[i + 2] = 255;
+              data[i + 3] = strength;
+            }
           }
         }
 
@@ -980,6 +1235,14 @@
 
       loadSingleImage(CUPID_AR_FILE, (img) => {
         cupidArSource = makeTransparent(img, 'ar');
+      });
+
+      loadSingleImage(BADGE_FILE, (img) => {
+        badgeRawImg = img;
+        badgeAlphaSource = makeTransparent(img, 'whiteBadge');
+        if (previewMode === 'back' || previewMode === 'combo') {
+          updatePreviewModeUI();
+        }
       });
     }
 
@@ -1077,11 +1340,84 @@
       pCtx.strokeRect(x + 2, y + 2, pw - 4, ph - 4);
     }
 
+    function drawWeatherAtmosphereStamp(bctx, x, y, weatherIdx) {
+      const t = I18N[currentLang];
+      const weatherObj = t.weathers[weatherIdx % t.weathers.length];
+      const palette = [
+        { stroke: '#3E6663', fill: 'rgba(62, 102, 99, 0.09)' },
+        { stroke: '#8A5A36', fill: 'rgba(138, 90, 54, 0.09)' },
+        { stroke: '#A85242', fill: 'rgba(168, 82, 66, 0.09)' },
+        { stroke: '#36456B', fill: 'rgba(54, 69, 107, 0.09)' }
+      ][weatherIdx % 4];
+
+      bctx.save();
+      bctx.translate(x, y);
+      bctx.rotate(-0.04);
+
+      bctx.font = 'bold 12px "Courier New", sans-serif';
+      const textWidth = bctx.measureText(weatherObj.stamp).width;
+      const boxW = Math.max(152, textWidth + 32);
+      const boxH = 34;
+
+      bctx.fillStyle = palette.fill;
+      bctx.fillRect(0, 0, boxW, boxH);
+
+      bctx.strokeStyle = palette.stroke;
+      bctx.lineWidth = 2;
+      bctx.strokeRect(0, 0, boxW, boxH);
+
+      bctx.lineWidth = 0.8;
+      bctx.strokeRect(3, 3, boxW - 6, boxH - 6);
+
+      bctx.fillStyle = palette.stroke;
+      bctx.textAlign = 'center';
+      bctx.textBaseline = 'middle';
+      bctx.fillText(weatherObj.stamp, boxW / 2, boxH / 2 + 1);
+
+      bctx.restore();
+    }
+
+    function drawColoredXiangBadge(bctx, cx, cy, maxSize, tintColor) {
+      const src = badgeAlphaSource || badgeRawImg;
+      if (!src) return;
+
+      const sw = src.naturalWidth || src.width || 128;
+      const sh = src.naturalHeight || src.height || 128;
+      const ratio = sw / sh;
+
+      let drawW, drawH;
+      if (ratio >= 1) {
+        drawW = maxSize;
+        drawH = maxSize / ratio;
+      } else {
+        drawH = maxSize;
+        drawW = maxSize * ratio;
+      }
+
+      const tintCanvas = document.createElement('canvas');
+      tintCanvas.width = Math.max(1, Math.round(drawW));
+      tintCanvas.height = Math.max(1, Math.round(drawH));
+      const tctx = tintCanvas.getContext('2d');
+
+      tctx.drawImage(src, 0, 0, tintCanvas.width, tintCanvas.height);
+      tctx.globalCompositeOperation = 'source-in';
+      tctx.fillStyle = tintColor;
+      tctx.fillRect(0, 0, tintCanvas.width, tintCanvas.height);
+      tctx.globalCompositeOperation = 'source-over';
+
+      bctx.save();
+      bctx.translate(cx, cy);
+      bctx.rotate(0.05);
+      bctx.drawImage(tintCanvas, -tintCanvas.width / 2, -tintCanvas.height / 2);
+      bctx.restore();
+    }
+
     function generatePostcardBackCanvas() {
       const t = I18N[currentLang];
       const isCupid = frameStyleIdx === 1;
       const accent = isCupid ? '#C85A7C' : '#35543E';
       const secondary = isCupid ? '#E69BB2' : '#8B5E3C';
+      const badgeTint = resolveBadgeColor();
 
       const bc = document.createElement('canvas');
       bc.width = canvas.width;
@@ -1141,20 +1477,25 @@
       bctx.fillText(getTodayDate(), 0, postR * 0.24);
       bctx.restore();
 
+      const leftX = pad + 26;
       bctx.fillStyle = accent;
       bctx.font = `bold ${Math.max(16, Math.round(w * 0.028))}px sans-serif`;
       bctx.textAlign = 'left';
-      bctx.fillText(t.stampTitle, pad + 26, pad + 52);
+      bctx.fillText(t.stampTitle, leftX, pad + 48);
+
+      const spotObj = t.spots[selectedSpotIdx % t.spots.length];
+      bctx.fillStyle = '#6E4C32';
+      bctx.font = `bold ${Math.max(12, Math.round(w * 0.017))}px "Courier New", sans-serif`;
+      bctx.fillText(spotObj.stamp, leftX, pad + 78, photoX - leftX - 18);
 
       const fallbackQuote = t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
       const noteText = (postcardNoteInput.value || '').trim() || fallbackQuote;
-      const textStartY = isPortrait ? Math.round(h * 0.42) : Math.round(h * 0.46);
-      const lineGap = Math.max(40, Math.round(h * 0.068));
-      const leftX = pad + 28;
-      const contentW = w - leftX * 2;
+      const textStartY = isPortrait ? Math.round(h * 0.40) : Math.round(h * 0.44);
+      const lineGap = Math.max(38, Math.round(h * 0.065));
+      const contentW = w - (pad + 28) * 2;
 
       bctx.fillStyle = '#2B241D';
-      bctx.font = `${Math.max(15, Math.round(w * 0.024))}px sans-serif`;
+      bctx.font = `${Math.max(15, Math.round(w * 0.023))}px sans-serif`;
 
       const lines = [];
       let currentLine = '';
@@ -1170,7 +1511,7 @@
       if (currentLine) lines.push(currentLine);
 
       lines.slice(0, 3).forEach((line, idx) => {
-        bctx.fillText(line, leftX, textStartY + idx * lineGap - 10, contentW);
+        bctx.fillText(line, pad + 28, textStartY + idx * lineGap - 10, contentW);
       });
 
       bctx.strokeStyle = 'rgba(139, 94, 60, 0.35)';
@@ -1178,15 +1519,21 @@
       for (let i = 0; i < 4; i++) {
         const ly = textStartY + i * lineGap;
         bctx.beginPath();
-        bctx.moveTo(leftX, ly);
+        bctx.moveTo(pad + 28, ly);
         bctx.lineTo(w - pad - 28, ly);
         bctx.stroke();
       }
 
-      bctx.fillStyle = secondary;
-      bctx.font = `bold ${Math.max(12, Math.round(w * 0.018))}px "Courier New", monospace`;
-      bctx.textAlign = 'right';
-      bctx.fillText('POSTCARD ‧ TAIPEI', w - pad - 24, h - pad - 22);
+      drawWeatherAtmosphereStamp(bctx, pad + 28, h - pad - 62, selectedWeatherIdx);
+
+      const badgeSize = Math.max(64, Math.round(Math.min(w, h) * 0.11));
+      drawColoredXiangBadge(
+        bctx,
+        w - pad - badgeSize * 0.55 - 20,
+        h - pad - badgeSize * 0.52 - 18,
+        badgeSize,
+        badgeTint
+      );
 
       return bc;
     }
@@ -1215,14 +1562,12 @@
       const cw = comboCanvas.width;
       const ch = comboCanvas.height;
 
-      // 森林綠 × 暖棕收藏卡底紙
       const bgGrad = cctx.createLinearGradient(0, 0, cw, ch);
       bgGrad.addColorStop(0, '#25362B');
       bgGrad.addColorStop(1, '#1A261E');
       cctx.fillStyle = bgGrad;
       cctx.fillRect(0, 0, cw, ch);
 
-      // 細緻外框線
       const outerInset = Math.max(10, Math.round(margin * 0.35));
       cctx.strokeStyle = 'rgba(216, 187, 152, 0.45)';
       cctx.lineWidth = 2;
@@ -1233,7 +1578,6 @@
       const backX = isPortrait ? (margin + cardW + gap) : margin;
       const backY = isPortrait ? margin : (margin + cardH + gap);
 
-      // 繪製正面與背面卡片陰影
       cctx.save();
       cctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
       cctx.shadowBlur = 18;
@@ -1242,13 +1586,11 @@
       cctx.drawImage(backSrc, backX, backY, cardW, cardH);
       cctx.restore();
 
-      // 卡片白邊框線
       cctx.strokeStyle = 'rgba(245, 239, 227, 0.72)';
       cctx.lineWidth = 2;
       cctx.strokeRect(frontX, frontY, cardW, cardH);
       cctx.strokeRect(backX, backY, cardW, cardH);
 
-      // 底部紀念戳章字樣
       cctx.fillStyle = '#E5D3B8';
       cctx.font = `bold ${Math.max(13, Math.round(footerH * 0.34))}px "Courier New", monospace`;
       cctx.textAlign = 'center';
