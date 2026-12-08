@@ -183,13 +183,17 @@
       align-items: center;
       gap: 5px;
       pointer-events: auto;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    .overlay-group::-webkit-scrollbar { display: none; }
+
     .hud-btn, .hud-toggle {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
-      font-size: clamp(11px, 2.6vw, 12px);
+      gap: 4px;
+      font-size: clamp(11px, 2.5vw, 12px);
       font-weight: 600;
       letter-spacing: 0.2px;
       white-space: nowrap;
@@ -197,7 +201,7 @@
       background: rgba(20, 30, 23, 0.68);
       color: #F4EFE6;
       border: 1px solid rgba(244, 239, 230, 0.28);
-      padding: 5px 10px;
+      padding: 5px 9px;
       border-radius: 999px;
       min-height: 31px;
       backdrop-filter: blur(8px);
@@ -216,6 +220,10 @@
     .hud-btn.active-cupid {
       background: rgba(108, 49, 68, 0.86);
       border-color: #F2A2B6;
+    }
+    .hud-btn.active-bubble {
+      background: rgba(43, 86, 102, 0.88);
+      border-color: #9AD9EA;
     }
     .hud-toggle input {
       width: 14px;
@@ -379,6 +387,11 @@
       border-color: rgba(200, 90, 124, 0.94);
       background: radial-gradient(circle, rgba(200, 90, 124, 0.24) 0%, rgba(200, 90, 124, 0.04) 72%, transparent 100%);
       box-shadow: 0 0 0 2px rgba(255, 245, 248, 0.75), inset 0 0 10px rgba(200, 90, 124, 0.25);
+    }
+    .retro-stamp-fx.bubble {
+      border-color: rgba(74, 123, 136, 0.94);
+      background: radial-gradient(circle, rgba(114, 176, 192, 0.28) 0%, rgba(114, 176, 192, 0.05) 72%, transparent 100%);
+      box-shadow: 0 0 0 2px rgba(240, 250, 252, 0.8), inset 0 0 10px rgba(74, 123, 136, 0.25);
     }
     .retro-stamp-fx.active {
       animation: retroInkSlam 0.56s cubic-bezier(0.14, 0.92, 0.24, 1) forwards;
@@ -562,6 +575,7 @@
           <div class="overlay-group">
             <button type="button" class="hud-btn active-basic" id="basicFrameBtn">🟢 基本款</button>
             <button type="button" class="hud-btn" id="cupidFrameBtn">🩷 Cupid</button>
+            <button type="button" class="hud-btn" id="bubbleFrameBtn">🫧 泡泡框</button>
           </div>
           <div class="overlay-group">
             <label class="hud-toggle">
@@ -632,6 +646,7 @@
         backToCam: '切回相機',
         basicFrame: '🟢 基本款',
         cupidFrame: '🩷 Cupid',
+        bubbleFrame: '🫧 泡泡框',
         headpiece: 'AR 頭框',
         snap: '拍照',
         retake: '重拍',
@@ -667,6 +682,7 @@
         backToCam: 'Camera',
         basicFrame: '🟢 Basic',
         cupidFrame: '🩷 Cupid',
+        bubbleFrame: '🫧 Bubble',
         headpiece: 'AR Headpiece',
         snap: 'Snap',
         retake: 'Retake',
@@ -702,6 +718,7 @@
         backToCam: 'カメラへ',
         basicFrame: '🟢 ベーシック',
         cupidFrame: '🩷 キューピッド',
+        bubbleFrame: '🫧 バブル',
         headpiece: 'AR 頭飾り',
         snap: '撮影',
         retake: '撮り直す',
@@ -737,6 +754,7 @@
         backToCam: '카메라',
         basicFrame: '🟢 기본',
         cupidFrame: '🩷 큐피드',
+        bubbleFrame: '🫧 버블',
         headpiece: 'AR 머리장식',
         snap: '촬영',
         retake: '재촬영',
@@ -773,6 +791,7 @@
     const headpieceText = document.getElementById('headpieceText');
     const basicFrameBtn = document.getElementById('basicFrameBtn');
     const cupidFrameBtn = document.getElementById('cupidFrameBtn');
+    const bubbleFrameBtn = document.getElementById('bubbleFrameBtn');
     const orientBtn = document.getElementById('orientBtn');
     const flipCamBtn = document.getElementById('flipCamBtn');
     const uploadLabel = document.getElementById('uploadLabel');
@@ -796,12 +815,16 @@
     const polaroidSheet = document.getElementById('polaroidSheet');
     const resultImg = document.getElementById('resultImg');
 
+    // 0: 基本款 (frame_2 / frame_3)
+    // 1: Cupid (frame_2_1 / frame_3_1)
+    // 2: 透明泡泡框 (frame_4 / frame_4_1)
     const FRAMES = {
-      landscape: ['frame_2.png', 'frame_2_1.png'],
-      portrait: ['frame_3.png', 'frame_3_1.png']
+      landscape: ['frame_2.png', 'frame_2_1.png', 'frame_4.png'],
+      portrait: ['frame_3.png', 'frame_3_1.png', 'frame_4_1.png']
     };
     const XIANG_AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
     const CUPID_AR_FILE = 'cupid.png';
+    const BUBBLE_AR_CANDIDATES = ['xiang2.png', 'xiang2.jpg'];
     const BADGE_FILE = 'xiang_2.png';
 
     let isPortrait = true;
@@ -811,16 +834,17 @@
     let uploadedPhoto = null;
 
     const loadedFrames = {
-      landscape: [null, null],
-      portrait: [null, null]
+      landscape: [null, null, null],
+      portrait: [null, null, null]
     };
     const frameRatios = {
-      landscape: [1024 / 724, 1024 / 724],
-      portrait: [724 / 1024, 724 / 1024]
+      landscape: [1024 / 724, 1024 / 724, 1024 / 724],
+      portrait: [724 / 1024, 724 / 1024, 724 / 1024]
     };
 
     let xiangArSource = null;
     let cupidArSource = null;
+    let bubbleArSource = null;
     let badgeRawImg = null;
     let badgeAlphaSource = null;
     let faceLandmarks = null;
@@ -841,7 +865,9 @@
     let stampInkOpacity = 0.92;
 
     function resolveStampInkColor() {
-      return frameStyleIdx === 1 ? '#C85A7C' : '#2F523A';
+      if (frameStyleIdx === 1) return '#C85A7C';
+      if (frameStyleIdx === 2) return '#4A7B88';
+      return '#2F523A';
     }
 
     function randomizeStampTransform() {
@@ -904,6 +930,7 @@
       polaroidSheet.classList.add('retro-stamp-strike');
 
       retroStampFx.classList.toggle('cupid', frameStyleIdx === 1);
+      retroStampFx.classList.toggle('bubble', frameStyleIdx === 2);
       retroStampFx.classList.remove('active');
       void retroStampFx.offsetWidth;
       retroStampFx.classList.add('active');
@@ -993,6 +1020,7 @@
       backToCamBtn.textContent = t.backToCam;
       basicFrameBtn.textContent = t.basicFrame;
       cupidFrameBtn.textContent = t.cupidFrame;
+      bubbleFrameBtn.textContent = t.bubbleFrame;
       headpieceText.textContent = t.headpiece;
       snapBtn.textContent = t.snap;
       closeBtn.textContent = t.retake;
@@ -1026,9 +1054,9 @@
     }
 
     function syncFrameUI() {
-      const isCupid = frameStyleIdx === 1;
-      basicFrameBtn.classList.toggle('active-basic', !isCupid);
-      cupidFrameBtn.classList.toggle('active-cupid', isCupid);
+      basicFrameBtn.classList.toggle('active-basic', frameStyleIdx === 0);
+      cupidFrameBtn.classList.toggle('active-cupid', frameStyleIdx === 1);
+      bubbleFrameBtn.classList.toggle('active-bubble', frameStyleIdx === 2);
     }
 
     function getActiveFrameImg() {
@@ -1042,7 +1070,9 @@
     }
 
     function getActiveArSource() {
-      return frameStyleIdx === 1 ? cupidArSource : xiangArSource;
+      if (frameStyleIdx === 1) return cupidArSource;
+      if (frameStyleIdx === 2) return bubbleArSource || xiangArSource;
+      return xiangArSource;
     }
 
     function applyFrameAspect() {
@@ -1104,6 +1134,23 @@
             if (!inStampArea && r < 24 && g < 24 && b < 24) {
               data[i + 3] = 0;
             }
+          } else if (mode === 'bubbleFrame') {
+            const maxCh = Math.max(r, g, b);
+            if (maxCh < 22) {
+              data[i + 3] = 0;
+            } else {
+              // 保留水光與白色外框，同時讓半透明泡泡區域能透出背景
+              const alphaBoost = Math.min(255, Math.round(Math.pow(maxCh / 255, 0.72) * 235));
+              data[i + 3] = Math.min(data[i + 3], alphaBoost);
+            }
+          } else if (mode === 'bubbleAr') {
+            const maxCh = Math.max(r, g, b);
+            if (maxCh < 22) {
+              data[i + 3] = 0;
+            } else {
+              const alphaBoost = Math.min(255, Math.round(Math.pow(maxCh / 255, 0.72) * 240));
+              data[i + 3] = Math.min(data[i + 3], alphaBoost);
+            }
           } else if (mode === 'ar') {
             const avg = (r + g + b) / 3;
             if (avg < 55) {
@@ -1151,7 +1198,7 @@
           const nw = img.naturalWidth || img.width;
           const nh = img.naturalHeight || img.height;
           if (nw && nh) frameRatios.landscape[idx] = nw / nh;
-          loadedFrames.landscape[idx] = makeTransparent(img, 'frame');
+          loadedFrames.landscape[idx] = makeTransparent(img, idx === 2 ? 'bubbleFrame' : 'frame');
           if (!isPortrait && frameStyleIdx === idx) applyFrameAspect();
         });
       });
@@ -1161,7 +1208,7 @@
           const nw = img.naturalWidth || img.width;
           const nh = img.naturalHeight || img.height;
           if (nw && nh) frameRatios.portrait[idx] = nw / nh;
-          loadedFrames.portrait[idx] = makeTransparent(img, 'frame');
+          loadedFrames.portrait[idx] = makeTransparent(img, idx === 2 ? 'bubbleFrame' : 'frame');
           if (isPortrait && frameStyleIdx === idx) applyFrameAspect();
         });
       });
@@ -1172,6 +1219,10 @@
 
       loadSingleImage(CUPID_AR_FILE, (img) => {
         cupidArSource = makeTransparent(img, 'ar');
+      });
+
+      loadFirstAvailable(BUBBLE_AR_CANDIDATES, 0, (img) => {
+        bubbleArSource = makeTransparent(img, 'bubbleAr');
       });
 
       loadSingleImage(BADGE_FILE, (img) => {
@@ -1186,6 +1237,7 @@
     function drawDateStampOnSnapshot(targetCtx, w, h) {
       const dateStr = getTodayDate();
       const isCupid = frameStyleIdx === 1;
+      const isBubble = frameStyleIdx === 2;
       const cmX = isPortrait ? 1.85 : (2.57 + 0.4);
       const cmY = isPortrait ? 36.78 : 25.59;
 
@@ -1214,6 +1266,12 @@
         targetCtx.lineWidth = isPortrait ? 2.8 : 3.4;
         targetCtx.strokeText(dateStr, 0, 0);
         targetCtx.fillStyle = '#D95B82';
+        targetCtx.fillText(dateStr, 0, 0);
+      } else if (isBubble) {
+        targetCtx.strokeStyle = 'rgba(24, 46, 54, 0.88)';
+        targetCtx.lineWidth = isPortrait ? 2.8 : 3.4;
+        targetCtx.strokeText(dateStr, 0, 0);
+        targetCtx.fillStyle = '#EBF9FC';
         targetCtx.fillText(dateStr, 0, 0);
       } else {
         targetCtx.strokeStyle = 'rgba(244, 239, 230, 0.75)';
@@ -1317,9 +1375,10 @@
     function generatePostcardBackCanvas() {
       const t = I18N[currentLang];
       const isCupid = frameStyleIdx === 1;
+      const isBubble = frameStyleIdx === 2;
       const stampColor = resolveStampInkColor();
       const accent = stampColor;
-      const secondary = isCupid ? '#E69BB2' : '#8B5E3C';
+      const secondary = isCupid ? '#E69BB2' : isBubble ? '#86B7C4' : '#8B5E3C';
 
       const bc = document.createElement('canvas');
       bc.width = canvas.width;
@@ -1328,7 +1387,7 @@
       const w = bc.width;
       const h = bc.height;
 
-      bctx.fillStyle = '#F5EFE3';
+      bctx.fillStyle = isBubble ? '#F2F7F8' : '#F5EFE3';
       bctx.fillRect(0, 0, w, h);
 
       bctx.fillStyle = 'rgba(120, 96, 72, 0.05)';
@@ -1361,7 +1420,7 @@
       bctx.globalAlpha = stampInkOpacity;
       bctx.translate(postX, postY);
       bctx.rotate(postmarkRandomAngle);
-      bctx.fillStyle = 'rgba(245, 239, 227, 0.88)';
+      bctx.fillStyle = isBubble ? 'rgba(242, 247, 248, 0.9)' : 'rgba(245, 239, 227, 0.88)';
       bctx.beginPath();
       bctx.arc(0, 0, postR, 0, Math.PI * 2);
       bctx.fill();
@@ -1420,7 +1479,7 @@
         bctx.fillText(line, pad + 28, textStartY + idx * lineGap - 10, contentW);
       });
 
-      bctx.strokeStyle = 'rgba(139, 94, 60, 0.35)';
+      bctx.strokeStyle = isBubble ? 'rgba(74, 123, 136, 0.35)' : 'rgba(139, 94, 60, 0.35)';
       bctx.lineWidth = 1.5;
       for (let i = 0; i < 4; i++) {
         const ly = textStartY + i * lineGap;
@@ -1459,6 +1518,32 @@
       hctx.restore();
     }
 
+    function drawMiniBubble(bctx, cx, cy, radius) {
+      bctx.save();
+      const grad = bctx.createRadialGradient(
+        cx - radius * 0.32, cy - radius * 0.32, radius * 0.1,
+        cx, cy, radius
+      );
+      grad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+      grad.addColorStop(0.55, 'rgba(154, 217, 234, 0.32)');
+      grad.addColorStop(1, 'rgba(110, 175, 195, 0.65)');
+
+      bctx.fillStyle = grad;
+      bctx.beginPath();
+      bctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      bctx.fill();
+
+      bctx.strokeStyle = 'rgba(235, 250, 255, 0.85)';
+      bctx.lineWidth = 1.4;
+      bctx.stroke();
+
+      bctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      bctx.beginPath();
+      bctx.arc(cx - radius * 0.34, cy - radius * 0.34, radius * 0.22, 0, Math.PI * 2);
+      bctx.fill();
+      bctx.restore();
+    }
+
     function drawCupidHeartsBorder(cctx, cw, ch, outerInset) {
       const deepPink = '#B83B67';
       const softRose = '#E87A9E';
@@ -1489,9 +1574,29 @@
       drawMiniHeart(cctx, cw - cornerOffset, ch - cornerOffset, bigHeart, deepPink, -0.2);
     }
 
+    function drawBubbleBorder(cctx, cw, ch, outerInset) {
+      const baseR = Math.max(7, Math.round(Math.min(cw, ch) * 0.012));
+      const step = Math.max(38, Math.round(baseR * 4.5));
+
+      for (let x = outerInset + step * 0.6; x <= cw - outerInset - step * 0.6; x += step) {
+        const idx = Math.round(x / step);
+        const r = idx % 2 === 0 ? baseR * 1.15 : baseR * 0.85;
+        drawMiniBubble(cctx, x, outerInset + baseR * 0.4, r);
+        drawMiniBubble(cctx, x, ch - outerInset - baseR * 0.4, r);
+      }
+
+      for (let y = outerInset + step * 0.8; y <= ch - outerInset - step * 0.8; y += step) {
+        const idx = Math.round(y / step);
+        const r = idx % 2 === 0 ? baseR * 0.85 : baseR * 1.15;
+        drawMiniBubble(cctx, outerInset + baseR * 0.4, y, r);
+        drawMiniBubble(cctx, cw - outerInset - baseR * 0.4, y, r);
+      }
+    }
+
     function generateComboPostcardDataUrl() {
       const t = I18N[currentLang];
       const isCupid = frameStyleIdx === 1;
+      const isBubble = frameStyleIdx === 2;
       const frontSrc = frontCanvasSnapshot || canvas;
       const backSrc = generatePostcardBackCanvas();
       const cardW = frontSrc.width;
@@ -1519,6 +1624,10 @@
         bgGrad.addColorStop(0, '#4A192D');
         bgGrad.addColorStop(0.5, '#361120');
         bgGrad.addColorStop(1, '#260B16');
+      } else if (isBubble) {
+        bgGrad.addColorStop(0, '#274752');
+        bgGrad.addColorStop(0.5, '#1D3740');
+        bgGrad.addColorStop(1, '#14272E');
       } else {
         bgGrad.addColorStop(0, '#25362B');
         bgGrad.addColorStop(1, '#1A261E');
@@ -1538,6 +1647,17 @@
         cctx.strokeRect(innerInset, innerInset, cw - innerInset * 2, ch - innerInset * 2);
 
         drawCupidHeartsBorder(cctx, cw, ch, outerInset);
+      } else if (isBubble) {
+        cctx.strokeStyle = '#6FAAC0';
+        cctx.lineWidth = 3.5;
+        cctx.strokeRect(outerInset, outerInset, cw - outerInset * 2, ch - outerInset * 2);
+
+        const innerInset = outerInset + Math.max(14, Math.round(margin * 0.32));
+        cctx.strokeStyle = 'rgba(210, 242, 250, 0.72)';
+        cctx.lineWidth = 1.6;
+        cctx.strokeRect(innerInset, innerInset, cw - innerInset * 2, ch - innerInset * 2);
+
+        drawBubbleBorder(cctx, cw, ch, outerInset);
       } else {
         cctx.strokeStyle = 'rgba(216, 187, 152, 0.45)';
         cctx.lineWidth = 2;
@@ -1550,15 +1670,23 @@
       const backY = isPortrait ? margin : (margin + cardH + gap);
 
       cctx.save();
-      cctx.shadowColor = isCupid ? 'rgba(92, 16, 44, 0.55)' : 'rgba(0, 0, 0, 0.48)';
+      cctx.shadowColor = isCupid
+        ? 'rgba(92, 16, 44, 0.55)'
+        : isBubble
+          ? 'rgba(14, 38, 46, 0.58)'
+          : 'rgba(0, 0, 0, 0.48)';
       cctx.shadowBlur = 18;
       cctx.shadowOffsetY = 8;
       cctx.drawImage(frontSrc, frontX, frontY, cardW, cardH);
       cctx.drawImage(backSrc, backX, backY, cardW, cardH);
       cctx.restore();
 
-      cctx.strokeStyle = isCupid ? '#D95B82' : 'rgba(245, 239, 227, 0.72)';
-      cctx.lineWidth = isCupid ? 3 : 2;
+      cctx.strokeStyle = isCupid
+        ? '#D95B82'
+        : isBubble
+          ? '#9AD9EA'
+          : 'rgba(245, 239, 227, 0.72)';
+      cctx.lineWidth = isCupid || isBubble ? 3 : 2;
       cctx.strokeRect(frontX, frontY, cardW, cardH);
       cctx.strokeRect(backX, backY, cardW, cardH);
 
@@ -1569,13 +1697,22 @@
         } else {
           drawMiniHeart(cctx, frontX + cardW / 2, frontY + cardH + gap / 2, midHeartSize * 1.25, '#E86B94', 0);
         }
+      } else if (isBubble) {
+        const midR = Math.max(9, Math.round(Math.min(cardW, cardH) * 0.015));
+        if (isPortrait) {
+          drawMiniBubble(cctx, frontX + cardW + gap / 2, frontY + cardH / 2, midR);
+        } else {
+          drawMiniBubble(cctx, frontX + cardW / 2, frontY + cardH + gap / 2, midR);
+        }
       }
 
-      cctx.fillStyle = isCupid ? '#FFC2D6' : '#E5D3B8';
+      cctx.fillStyle = isCupid ? '#FFC2D6' : isBubble ? '#CBEFF8' : '#E5D3B8';
       cctx.font = `bold ${Math.max(13, Math.round(footerH * 0.34))}px "Courier New", monospace`;
       cctx.textAlign = 'center';
       cctx.textBaseline = 'middle';
-      const footerLabel = isCupid ? `♥ ${t.comboFooter}  |  ${getTodayDate()} ♥` : `${t.comboFooter}  |  ${getTodayDate()}`;
+      const footerLabel = isCupid
+        ? `♥ ${t.comboFooter}  |  ${getTodayDate()} ♥`
+        : `${t.comboFooter}  |  ${getTodayDate()}`;
       cctx.fillText(
         footerLabel,
         cw / 2,
@@ -1822,6 +1959,15 @@
       }
     });
 
+    bubbleFrameBtn.addEventListener('click', () => {
+      frameStyleIdx = 2;
+      syncFrameUI();
+      applyFrameAspect();
+      if (previewMode === 'back' || previewMode === 'combo') {
+        triggerRetroStampAnimation(false);
+      }
+    });
+
     orientBtn.addEventListener('click', () => {
       isPortrait = !isPortrait;
       applyLanguage(currentLang);
@@ -1959,7 +2105,7 @@
       updatePreviewModeUI();
       const a = document.createElement('a');
       const orientText = isPortrait ? t.portrait : t.landscape;
-      const styleText = frameStyleIdx === 1 ? 'Cupid' : 'Basic';
+      const styleText = frameStyleIdx === 1 ? 'Cupid' : frameStyleIdx === 2 ? 'Bubble' : 'Basic';
       const sideText =
         previewMode === 'combo'
           ? 'FrontBack'
