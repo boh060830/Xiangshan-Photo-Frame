@@ -1971,15 +1971,16 @@
         targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
         targetCtx.restore();
       } else if (frameStyleIdx === 3) {
-        const drawW = faceW * 1.18;
+        // WHERE'S WALLY 小帽子：放大並更貼合戴在頭頂
+        const drawW = faceW * 1.42;
         const drawH = drawW * (arH / arW);
         const cx = (screenLeft.x + screenRight.x) / 2;
-        const hatAnchorY = ptF.y - faceW * 0.06;
+        const hatAnchorY = ptF.y - faceW * 0.02;
 
         targetCtx.save();
         targetCtx.translate(cx, hatAnchorY);
         targetCtx.rotate(angle);
-        targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.78, drawW, drawH);
+        targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.84, drawW, drawH);
         targetCtx.restore();
       } else {
         const cx = (screenLeft.x + screenRight.x) / 2;
