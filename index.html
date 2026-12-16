@@ -1037,6 +1037,8 @@
     let facingMode = 'user';
     let currentStream = null;
     let uploadedPhoto = null;
+    let assetsInitialized = false;
+    let renderRafId = null;
 
     const loadedFrames = {
       landscape: [null, null, null, null],
@@ -1309,14 +1311,14 @@
         stage.classList.add('portrait');
         const h = 1024;
         const w = Math.max(1, Math.round(h * ratio));
-        canvas.width = w;
-        canvas.height = h;
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
       } else {
         stage.classList.remove('portrait');
         const w = 1024;
         const h = Math.max(1, Math.round(w / ratio));
-        canvas.width = w;
-        canvas.height = h;
+        if (canvas.width !== w) canvas.width = w;
+        if (canvas.height !== h) canvas.height = h;
       }
     }
 
@@ -1406,6 +1408,7 @@
     function loadSingleImage(fileName, onLoaded) {
       const img = new Image();
       img.onload = () => onLoaded(img);
+      img.onerror = () => {};
       img.src = encodeURI(fileName);
     }
 
@@ -1419,6 +1422,9 @@
     }
 
     function initAssets() {
+      if (assetsInitialized) return;
+      assetsInitialized = true;
+
       FRAMES.landscape.forEach((fileName, idx) => {
         loadSingleImage(fileName, (img) => {
           const nw = img.naturalWidth || img.width;
@@ -2128,10 +2134,10 @@
         targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
         targetCtx.restore();
       } else if (frameStyleIdx === 2) {
-        // 泡泡 AR 頭框：再放大、往左移一點並對準臉部中心
+        // 泡泡框：放大並偏置到臉部外側/下方，讓臉在中間清楚不被擋住
         const cx = (screenLeft.x + screenRight.x) / 2;
         const faceMidY = (ptF.y + ptC.y) / 2;
-        const drawW = faceW * 2.15;
+        const drawW = faceW * 2.45;
         const drawH = drawW * (arH / arW);
 
         targetCtx.save();
@@ -2139,23 +2145,23 @@
         targetCtx.rotate(angle);
         targetCtx.drawImage(
           activeAr,
-          -drawW / 2 - drawW * 0.06,
-          -drawH / 2,
+          -drawW / 2 - drawW * 0.24,
+          -drawH / 2 + drawH * 0.14,
           drawW,
           drawH
         );
         targetCtx.restore();
       } else if (frameStyleIdx === 3) {
-        // WHERE'S WALLY 小帽子：放大並往下扣貼在頭頂，避免浮空
-        const drawW = faceW * 1.62;
+        // WHERE'S WALLY 帽子：更靠近額頭貼合
+        const drawW = faceW * 1.56;
         const drawH = drawW * (arH / arW);
         const cx = (screenLeft.x + screenRight.x) / 2;
-        const hatAnchorY = ptF.y + faceW * 0.06;
+        const hatAnchorY = ptF.y + faceW * 0.14;
 
         targetCtx.save();
         targetCtx.translate(cx, hatAnchorY);
         targetCtx.rotate(angle);
-        targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.76, drawW, drawH);
+        targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.72, drawW, drawH);
         targetCtx.restore();
       } else {
         const cx = (screenLeft.x + screenRight.x) / 2;
@@ -2177,9 +2183,13 @@
       }
     }
 
-    function render() {
-      renderSceneToContext(ctx, canvas.width, canvas.height, null);
-      requestAnimationFrame(render);
+    function startRenderLoop() {
+      if (renderRafId !== null) return;
+      function step() {
+        renderSceneToContext(ctx, canvas.width, canvas.height, null);
+        renderRafId = requestAnimationFrame(step);
+      }
+      renderRafId = requestAnimationFrame(step);
     }
 
     function loadScript(src) {
@@ -2198,6 +2208,7 @@
 
     let faceMeshStarted = false;
     let faceMeshInstance = null;
+    let isSendingFaceFrame = false;
 
     async function openCameraStream() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
@@ -2242,8 +2253,12 @@
           });
 
           async function track() {
-            if (!uploadedPhoto && video.readyState >= 2 && faceMeshInstance) {
-              try { await faceMeshInstance.send({ image: video }); } catch (_) {}
+            if (!uploadedPhoto && arEnabled && video.readyState >= 2 && faceMeshInstance && !isSendingFaceFrame) {
+              isSendingFaceFrame = true;
+              try {
+                await faceMeshInstance.send({ image: video });
+              } catch (_) {}
+              isSendingFaceFrame = false;
             }
             requestAnimationFrame(track);
           }
@@ -2283,6 +2298,7 @@
     arToggleBtn.addEventListener('click', () => {
       arEnabled = !arEnabled;
       arToggleBtn.classList.toggle('ar-active', arEnabled);
+      if (!arEnabled) faceLandmarks = null;
     });
 
     basicFrameBtn.addEventListener('click', () => {
@@ -2390,7 +2406,7 @@
     syncFrameUI();
     initAssets();
     applyFrameAspect();
-    render();
+    startRenderLoop();
     initCameraAndAR();
 
     snapBtn.addEventListener('click', () => {
