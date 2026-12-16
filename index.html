@@ -181,14 +181,66 @@
     .overlay-group {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 6px;
       pointer-events: auto;
       overflow-x: auto;
       scrollbar-width: none;
     }
     .overlay-group::-webkit-scrollbar { display: none; }
 
-    .hud-btn, .hud-toggle {
+    .logo-frame-btn {
+      width: 36px;
+      height: 36px;
+      padding: 4px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: rgba(20, 30, 23, 0.72);
+      border: 1.5px solid rgba(244, 239, 230, 0.25);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      user-select: none;
+      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .logo-frame-btn:hover {
+      transform: translateY(-1px);
+      background: rgba(36, 54, 42, 0.88);
+    }
+    .logo-frame-btn:active {
+      transform: scale(0.94);
+    }
+    .logo-frame-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      pointer-events: none;
+    }
+    .logo-frame-btn.active-basic {
+      background: rgba(52, 118, 66, 0.9);
+      border-color: #9EE09A;
+      box-shadow: 0 0 12px rgba(126, 214, 124, 0.55);
+    }
+    .logo-frame-btn.active-cupid {
+      background: rgba(176, 66, 108, 0.9);
+      border-color: #FFB8D0;
+      box-shadow: 0 0 12px rgba(245, 130, 170, 0.6);
+    }
+    .logo-frame-btn.active-bubble {
+      background: rgba(46, 118, 146, 0.92);
+      border-color: #B4ECFA;
+      box-shadow: 0 0 12px rgba(132, 214, 238, 0.6);
+    }
+    .logo-frame-btn.active-wally {
+      background: rgba(196, 36, 36, 0.92);
+      border-color: #FFE2E2;
+      box-shadow: 0 0 12px rgba(235, 68, 68, 0.65);
+    }
+
+    .hud-toggle {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -201,34 +253,17 @@
       background: rgba(20, 30, 23, 0.68);
       color: #F4EFE6;
       border: 1px solid rgba(244, 239, 230, 0.28);
-      padding: 5px 9px;
+      padding: 5px 10px;
       border-radius: 999px;
-      min-height: 31px;
+      min-height: 32px;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
       user-select: none;
       transition: background 0.18s ease, border-color 0.18s ease;
     }
-    .hud-btn:hover, .hud-toggle:hover {
+    .hud-toggle:hover {
       background: rgba(36, 54, 42, 0.85);
-    }
-    .hud-btn.active-basic {
-      background: rgba(45, 76, 50, 0.86);
-      border-color: #96C47E;
-    }
-    .hud-btn.active-cupid {
-      background: rgba(108, 49, 68, 0.86);
-      border-color: #F2A2B6;
-    }
-    .hud-btn.active-bubble {
-      background: rgba(43, 86, 102, 0.88);
-      border-color: #9AD9EA;
-    }
-    .hud-btn.active-wally {
-      background: rgba(168, 32, 32, 0.9);
-      border-color: #FFD6D6;
-      color: #FFFFFF;
     }
     .hud-toggle input {
       width: 14px;
@@ -583,10 +618,18 @@
       <div id="stage" class="stage portrait">
         <div class="overlay-top">
           <div class="overlay-group">
-            <button type="button" class="hud-btn active-basic" id="basicFrameBtn">🟢 基本款</button>
-            <button type="button" class="hud-btn" id="cupidFrameBtn">🩷 Cupid</button>
-            <button type="button" class="hud-btn" id="bubbleFrameBtn">🫧 泡泡框</button>
-            <button type="button" class="hud-btn" id="wallyFrameBtn">🔴 WHERE'S WALLY</button>
+            <button type="button" class="logo-frame-btn active-basic" id="basicFrameBtn" aria-label="基本款" title="基本款">
+              <img src="xiang%20logo_2.png" alt="基本款" />
+            </button>
+            <button type="button" class="logo-frame-btn" id="cupidFrameBtn" aria-label="邱比特款" title="邱比特款">
+              <img src="xiang%20logo_3.png" alt="邱比特款" />
+            </button>
+            <button type="button" class="logo-frame-btn" id="bubbleFrameBtn" aria-label="泡泡框" title="泡泡框">
+              <img src="xiang%20logo_4.png" alt="泡泡框" />
+            </button>
+            <button type="button" class="logo-frame-btn" id="wallyFrameBtn" aria-label="WHERE'S WALLY" title="WHERE'S WALLY">
+              <img src="xiang%20logo_5.png" alt="WHERE'S WALLY" />
+            </button>
           </div>
           <div class="overlay-group">
             <label class="hud-toggle">
@@ -655,10 +698,10 @@
         landscape: '橫式',
         upload: '上傳照片',
         backToCam: '切回相機',
-        basicFrame: '🟢 基本款',
-        cupidFrame: '🩷 Cupid',
-        bubbleFrame: '🫧 泡泡框',
-        wallyFrame: "🔴 WHERE'S WALLY",
+        basicFrameTitle: '基本款',
+        cupidFrameTitle: '邱比特款',
+        bubbleFrameTitle: '泡泡框',
+        wallyFrameTitle: "WHERE'S WALLY",
         headpiece: 'AR 頭框',
         snap: '拍照',
         retake: '重拍',
@@ -692,10 +735,10 @@
         landscape: 'Landscape',
         upload: 'Upload',
         backToCam: 'Camera',
-        basicFrame: '🟢 Basic',
-        cupidFrame: '🩷 Cupid',
-        bubbleFrame: '🫧 Bubble',
-        wallyFrame: "🔴 WHERE'S WALLY",
+        basicFrameTitle: 'Basic',
+        cupidFrameTitle: 'Cupid',
+        bubbleFrameTitle: 'Bubble',
+        wallyFrameTitle: "WHERE'S WALLY",
         headpiece: 'AR Headpiece',
         snap: 'Snap',
         retake: 'Retake',
@@ -729,10 +772,10 @@
         landscape: '横向き',
         upload: '写真選択',
         backToCam: 'カメラへ',
-        basicFrame: '🟢 ベーシック',
-        cupidFrame: '🩷 キューピッド',
-        bubbleFrame: '🫧 バブル',
-        wallyFrame: "🔴 WHERE'S WALLY",
+        basicFrameTitle: 'ベーシック',
+        cupidFrameTitle: 'キューピッド',
+        bubbleFrameTitle: 'バブル',
+        wallyFrameTitle: "WHERE'S WALLY",
         headpiece: 'AR 頭飾り',
         snap: '撮影',
         retake: '撮り直す',
@@ -766,10 +809,10 @@
         landscape: '가로',
         upload: '사진 업로드',
         backToCam: '카메라',
-        basicFrame: '🟢 기본',
-        cupidFrame: '🩷 큐피드',
-        bubbleFrame: '🫧 버블',
-        wallyFrame: "🔴 WHERE'S WALLY",
+        basicFrameTitle: '기본',
+        cupidFrameTitle: '큐피드',
+        bubbleFrameTitle: '버블',
+        wallyFrameTitle: "WHERE'S WALLY",
         headpiece: 'AR 머리장식',
         snap: '촬영',
         retake: '재촬영',
@@ -831,15 +874,18 @@
     const polaroidSheet = document.getElementById('polaroidSheet');
     const resultImg = document.getElementById('resultImg');
 
-    // 0: 基本款 (frame_2 / frame_3)
-    // 1: Cupid (frame_2_1 / frame_3_1)
-    // 2: 透明泡泡框 (frame_4 / frame_4_1)
-    // 3: WHERE'S WALLY (拍攝前 frame5-0.png / 拍攝後 frame5.png)
+    // 0: 基本款 (frame_2 / frame_3) -> xiang logo_2.png
+    // 1: 邱比特款 (frame_2_1 / frame_3_1) -> xiang logo_3.png
+    // 2: 泡泡框 (frame_4 / frame_4_1) -> xiang logo_4.png
+    // 3: WHERE'S WALLY 拍攝前 (橫式: frame5-0.png / 直式: frame5_1-0.png) -> xiang logo_5.png
     const FRAMES = {
       landscape: ['frame_2.png', 'frame_2_1.png', 'frame_4.png', 'frame5-0.png'],
-      portrait: ['frame_3.png', 'frame_3_1.png', 'frame_4_1.png', 'frame5-0.png']
+      portrait: ['frame_3.png', 'frame_3_1.png', 'frame_4_1.png', 'frame5_1-0.png']
     };
-    const WALLY_POST_SHOT_FILE = 'frame5.png';
+    const WALLY_POST_SHOT_FILES = {
+      landscape: 'frame5.png',
+      portrait: 'frame5_1.png'
+    };
     const XIANG_AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
     const CUPID_AR_FILE = 'cupid.png';
     const BUBBLE_AR_CANDIDATES = ['xiang2.png', 'xiang2.jpg'];
@@ -861,7 +907,10 @@
       portrait: [724 / 1024, 724 / 1024, 724 / 1024, 724 / 1024]
     };
 
-    let wallyPostFrameImg = null;
+    const wallyPostFrameImgs = {
+      landscape: null,
+      portrait: null
+    };
     let xiangArSource = null;
     let cupidArSource = null;
     let bubbleArSource = null;
@@ -1041,10 +1090,14 @@
       orientBtn.textContent = isPortrait ? t.portrait : t.landscape;
       uploadLabel.textContent = t.upload;
       backToCamBtn.textContent = t.backToCam;
-      basicFrameBtn.textContent = t.basicFrame;
-      cupidFrameBtn.textContent = t.cupidFrame;
-      bubbleFrameBtn.textContent = t.bubbleFrame;
-      wallyFrameBtn.textContent = t.wallyFrame;
+      basicFrameBtn.title = t.basicFrameTitle;
+      basicFrameBtn.setAttribute('aria-label', t.basicFrameTitle);
+      cupidFrameBtn.title = t.cupidFrameTitle;
+      cupidFrameBtn.setAttribute('aria-label', t.cupidFrameTitle);
+      bubbleFrameBtn.title = t.bubbleFrameTitle;
+      bubbleFrameBtn.setAttribute('aria-label', t.bubbleFrameTitle);
+      wallyFrameBtn.title = t.wallyFrameTitle;
+      wallyFrameBtn.setAttribute('aria-label', t.wallyFrameTitle);
       headpieceText.textContent = t.headpiece;
       snapBtn.textContent = t.snap;
       closeBtn.textContent = t.retake;
@@ -1222,7 +1275,7 @@
         loadSingleImage(fileName, (img) => {
           const nw = img.naturalWidth || img.width;
           const nh = img.naturalHeight || img.height;
-          if (nw && nh && idx !== 3) frameRatios.landscape[idx] = nw / nh;
+          if (nw && nh) frameRatios.landscape[idx] = nw / nh;
           loadedFrames.landscape[idx] = makeTransparent(img, idx === 2 ? 'bubbleFrame' : 'frame');
           if (!isPortrait && frameStyleIdx === idx) applyFrameAspect();
         });
@@ -1232,15 +1285,17 @@
         loadSingleImage(fileName, (img) => {
           const nw = img.naturalWidth || img.width;
           const nh = img.naturalHeight || img.height;
-          if (nw && nh && idx !== 3) frameRatios.portrait[idx] = nw / nh;
+          if (nw && nh) frameRatios.portrait[idx] = nw / nh;
           loadedFrames.portrait[idx] = makeTransparent(img, idx === 2 ? 'bubbleFrame' : 'frame');
           if (isPortrait && frameStyleIdx === idx) applyFrameAspect();
         });
       });
 
-      // 拍攝後套用的 WHERE'S WALLY 邊框 (frame5.png)
-      loadSingleImage(WALLY_POST_SHOT_FILE, (img) => {
-        wallyPostFrameImg = makeTransparent(img, 'frame');
+      loadSingleImage(WALLY_POST_SHOT_FILES.landscape, (img) => {
+        wallyPostFrameImgs.landscape = makeTransparent(img, 'frame');
+      });
+      loadSingleImage(WALLY_POST_SHOT_FILES.portrait, (img) => {
+        wallyPostFrameImgs.portrait = makeTransparent(img, 'frame');
       });
 
       loadFirstAvailable(XIANG_AR_CANDIDATES, 0, (img) => {
@@ -1255,7 +1310,6 @@
         bubbleArSource = makeTransparent(img, 'bubbleAr');
       });
 
-      // WHERE'S WALLY AR 小帽子 (wally.png)
       loadSingleImage(WALLY_AR_FILE, (img) => {
         wallyArSource = makeTransparent(img, 'ar');
       });
@@ -1805,32 +1859,6 @@
       return comboCanvas.toDataURL('image/png');
     }
 
-    function drawCoverMedia(source, srcW, srcH, targetW, targetH, mirror) {
-      const srcRatio = srcW / srcH;
-      const targetRatio = targetW / targetH;
-      let drawW, drawH, offsetX, offsetY;
-
-      if (srcRatio > targetRatio) {
-        drawH = targetH;
-        drawW = targetH * srcRatio;
-        offsetX = (targetW - drawW) / 2;
-        offsetY = 0;
-      } else {
-        drawW = targetW;
-        drawH = targetW / srcRatio;
-        offsetX = 0;
-        offsetY = (targetH - drawH) / 2;
-      }
-
-      ctx.save();
-      if (mirror) {
-        ctx.translate(targetW, 0);
-        ctx.scale(-1, 1);
-      }
-      ctx.drawImage(source, offsetX, offsetY, drawW, drawH);
-      ctx.restore();
-    }
-
     function mapLandmarkToCover(nx, ny, srcW, srcH, targetW, targetH, mirror) {
       const srcRatio = srcW / srcH;
       const targetRatio = targetW / targetH;
@@ -1852,79 +1880,6 @@
       const x = mirror ? (targetW - rawX) : rawX;
       const y = offsetY + ny * drawH;
       return { x, y };
-    }
-
-    function drawHeadpiece(srcW, srcH) {
-      const activeAr = getActiveArSource();
-      if (uploadedPhoto || !useHeadpieceEl.checked || !activeAr || !faceLandmarks) return;
-
-      const forehead = faceLandmarks[10];
-      const chin = faceLandmarks[152];
-      const leftCheek = faceLandmarks[234];
-      const rightCheek = faceLandmarks[454];
-      if (!forehead || !chin || !leftCheek || !rightCheek) return;
-
-      const w = canvas.width;
-      const h = canvas.height;
-      const mirrored = isMirrored();
-
-      const ptA = mapLandmarkToCover(leftCheek.x, leftCheek.y, srcW, srcH, w, h, mirrored);
-      const ptB = mapLandmarkToCover(rightCheek.x, rightCheek.y, srcW, srcH, w, h, mirrored);
-      const ptF = mapLandmarkToCover(forehead.x, forehead.y, srcW, srcH, w, h, mirrored);
-      const ptC = mapLandmarkToCover(chin.x, chin.y, srcW, srcH, w, h, mirrored);
-
-      const screenLeft = ptA.x <= ptB.x ? ptA : ptB;
-      const screenRight = ptA.x <= ptB.x ? ptB : ptA;
-
-      const dx = screenRight.x - screenLeft.x;
-      const dy = screenRight.y - screenLeft.y;
-      const faceW = Math.hypot(dx, dy);
-      const angle = Math.atan2(dy, dx);
-
-      const arW = activeAr.naturalWidth || activeAr.width || 512;
-      const arH = activeAr.naturalHeight || activeAr.height || 512;
-
-      if (frameStyleIdx === 1) {
-        const drawW = faceW * 1.9;
-        const drawH = drawW * (arH / arW);
-        const cx = (screenLeft.x + screenRight.x) / 2;
-        const topY = ptF.y - faceW * 0.22;
-
-        ctx.save();
-        ctx.translate(cx, topY);
-        ctx.rotate(angle);
-        ctx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
-        ctx.restore();
-      } else if (frameStyleIdx === 3) {
-        // WHERE'S WALLY 小帽子戴在頭頂
-        const drawW = faceW * 1.18;
-        const drawH = drawW * (arH / arW);
-        const cx = (screenLeft.x + screenRight.x) / 2;
-        const hatAnchorY = ptF.y - faceW * 0.06;
-
-        ctx.save();
-        ctx.translate(cx, hatAnchorY);
-        ctx.rotate(angle);
-        ctx.drawImage(activeAr, -drawW / 2, -drawH * 0.78, drawW, drawH);
-        ctx.restore();
-      } else {
-        const cx = (screenLeft.x + screenRight.x) / 2;
-        const faceMidY = (ptF.y + ptC.y) / 2;
-        const drawW = faceW * 1.85;
-        const drawH = drawW * (arH / arW);
-
-        ctx.save();
-        ctx.translate(cx, faceMidY);
-        ctx.rotate(angle);
-        ctx.drawImage(
-          activeAr,
-          -drawW / 2 + drawW * 0.16,
-          -drawH / 2 - drawH * 0.05,
-          drawW,
-          drawH
-        );
-        ctx.restore();
-      }
     }
 
     function renderSceneToContext(targetCtx, w, h, frameOverride = null) {
@@ -2228,8 +2183,11 @@
         setTimeout(() => flashLayer.classList.remove('active'), 60);
       });
 
-      // 拍攝後若為 WHERE'S WALLY，將框替換為拍攝後專屬框 frame5.png
-      const postShotFrame = (frameStyleIdx === 3 && wallyPostFrameImg) ? wallyPostFrameImg : null;
+      const orientKey = isPortrait ? 'portrait' : 'landscape';
+      const postShotFrame = (frameStyleIdx === 3 && wallyPostFrameImgs[orientKey])
+        ? wallyPostFrameImgs[orientKey]
+        : null;
+
       const capturedBaseCanvas = document.createElement('canvas');
       capturedBaseCanvas.width = canvas.width;
       capturedBaseCanvas.height = canvas.height;
