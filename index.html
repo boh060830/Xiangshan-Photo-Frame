@@ -612,7 +612,7 @@
       letter-spacing: 0.4px;
     }
 
-    /* 背面精簡輸入列（無冗長提示語） */
+    /* 背面精簡輸入列 */
     .back-editor-bar {
       margin-top: 0;
       max-height: 0;
@@ -1069,7 +1069,6 @@
     let randomQuoteIdx = 0;
     let userEditedNote = false;
 
-    // 紀念章座標（正規化 0~1，預設右下角，也可點擊背面隨處蓋章）
     let badgeNormX = null;
     let badgeNormY = null;
     let badgeRandomScale = 1.05;
@@ -2128,16 +2127,35 @@
         targetCtx.rotate(angle);
         targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
         targetCtx.restore();
+      } else if (frameStyleIdx === 2) {
+        // 泡泡 AR 頭框：再放大、往左移一點並對準臉部中心
+        const cx = (screenLeft.x + screenRight.x) / 2;
+        const faceMidY = (ptF.y + ptC.y) / 2;
+        const drawW = faceW * 2.15;
+        const drawH = drawW * (arH / arW);
+
+        targetCtx.save();
+        targetCtx.translate(cx, faceMidY);
+        targetCtx.rotate(angle);
+        targetCtx.drawImage(
+          activeAr,
+          -drawW / 2 - drawW * 0.06,
+          -drawH / 2,
+          drawW,
+          drawH
+        );
+        targetCtx.restore();
       } else if (frameStyleIdx === 3) {
-        const drawW = faceW * 1.42;
+        // WHERE'S WALLY 小帽子：放大並往下扣貼在頭頂，避免浮空
+        const drawW = faceW * 1.62;
         const drawH = drawW * (arH / arW);
         const cx = (screenLeft.x + screenRight.x) / 2;
-        const hatAnchorY = ptF.y - faceW * 0.02;
+        const hatAnchorY = ptF.y + faceW * 0.06;
 
         targetCtx.save();
         targetCtx.translate(cx, hatAnchorY);
         targetCtx.rotate(angle);
-        targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.84, drawW, drawH);
+        targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.76, drawW, drawH);
         targetCtx.restore();
       } else {
         const cx = (screenLeft.x + screenRight.x) / 2;
@@ -2234,7 +2252,6 @@
       } catch (_) {}
     }
 
-    // 語言彈出選單交互
     langTriggerBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const isOpen = langMenu.classList.toggle('open');
@@ -2331,7 +2348,6 @@
       backToCamBtn.classList.remove('visible');
     });
 
-    // 拍立得右上角小翻轉鈕
     cornerFlipBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!isDevelopedReady) return;
@@ -2342,7 +2358,6 @@
       }
     });
 
-    // 點擊明信片本體：正面點一下翻到背面；背面點空白處直接隨處蓋章！
     cardStage.addEventListener('click', (e) => {
       if (!isDevelopedReady) return;
       if (e.target === cornerFlipBtn) return;
@@ -2423,7 +2438,6 @@
 
       frontThumbElement = capturedBaseCanvas;
 
-      // 第一步：重置分步狀態，先讓使用者專注看滑出與顯影過程
       isDevelopedReady = false;
       polaroidSheet.classList.remove('ejected', 'developed-ready');
       backEditorBar.classList.remove('visible');
@@ -2439,7 +2453,6 @@
       modal.classList.add('open');
 
       if (developTimer) clearTimeout(developTimer);
-      // 第二步：顯影完成後平滑展開操作列與右上角翻轉鈕
       developTimer = setTimeout(() => {
         isDevelopedReady = true;
         polaroidSheet.classList.add('developed-ready');
