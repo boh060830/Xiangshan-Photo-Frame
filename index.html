@@ -193,7 +193,7 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      font-size: clamp(11px, 2.5vw, 12px);
+      font-size: clamp(11px, 2.4vw, 12px);
       font-weight: 600;
       letter-spacing: 0.2px;
       white-space: nowrap;
@@ -224,6 +224,11 @@
     .hud-btn.active-bubble {
       background: rgba(43, 86, 102, 0.88);
       border-color: #9AD9EA;
+    }
+    .hud-btn.active-wally {
+      background: rgba(168, 32, 32, 0.9);
+      border-color: #FFD6D6;
+      color: #FFFFFF;
     }
     .hud-toggle input {
       width: 14px;
@@ -392,6 +397,11 @@
       border-color: rgba(74, 123, 136, 0.94);
       background: radial-gradient(circle, rgba(114, 176, 192, 0.28) 0%, rgba(114, 176, 192, 0.05) 72%, transparent 100%);
       box-shadow: 0 0 0 2px rgba(240, 250, 252, 0.8), inset 0 0 10px rgba(74, 123, 136, 0.25);
+    }
+    .retro-stamp-fx.wally {
+      border-color: rgba(214, 40, 40, 0.94);
+      background: radial-gradient(circle, rgba(214, 40, 40, 0.24) 0%, rgba(214, 40, 40, 0.04) 72%, transparent 100%);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), inset 0 0 10px rgba(214, 40, 40, 0.25);
     }
     .retro-stamp-fx.active {
       animation: retroInkSlam 0.56s cubic-bezier(0.14, 0.92, 0.24, 1) forwards;
@@ -576,6 +586,7 @@
             <button type="button" class="hud-btn active-basic" id="basicFrameBtn">🟢 基本款</button>
             <button type="button" class="hud-btn" id="cupidFrameBtn">🩷 Cupid</button>
             <button type="button" class="hud-btn" id="bubbleFrameBtn">🫧 泡泡框</button>
+            <button type="button" class="hud-btn" id="wallyFrameBtn">🔴 WHERE'S WALLY</button>
           </div>
           <div class="overlay-group">
             <label class="hud-toggle">
@@ -647,6 +658,7 @@
         basicFrame: '🟢 基本款',
         cupidFrame: '🩷 Cupid',
         bubbleFrame: '🫧 泡泡框',
+        wallyFrame: "🔴 WHERE'S WALLY",
         headpiece: 'AR 頭框',
         snap: '拍照',
         retake: '重拍',
@@ -683,6 +695,7 @@
         basicFrame: '🟢 Basic',
         cupidFrame: '🩷 Cupid',
         bubbleFrame: '🫧 Bubble',
+        wallyFrame: "🔴 WHERE'S WALLY",
         headpiece: 'AR Headpiece',
         snap: 'Snap',
         retake: 'Retake',
@@ -719,6 +732,7 @@
         basicFrame: '🟢 ベーシック',
         cupidFrame: '🩷 キューピッド',
         bubbleFrame: '🫧 バブル',
+        wallyFrame: "🔴 WHERE'S WALLY",
         headpiece: 'AR 頭飾り',
         snap: '撮影',
         retake: '撮り直す',
@@ -755,6 +769,7 @@
         basicFrame: '🟢 기본',
         cupidFrame: '🩷 큐피드',
         bubbleFrame: '🫧 버블',
+        wallyFrame: "🔴 WHERE'S WALLY",
         headpiece: 'AR 머리장식',
         snap: '촬영',
         retake: '재촬영',
@@ -792,6 +807,7 @@
     const basicFrameBtn = document.getElementById('basicFrameBtn');
     const cupidFrameBtn = document.getElementById('cupidFrameBtn');
     const bubbleFrameBtn = document.getElementById('bubbleFrameBtn');
+    const wallyFrameBtn = document.getElementById('wallyFrameBtn');
     const orientBtn = document.getElementById('orientBtn');
     const flipCamBtn = document.getElementById('flipCamBtn');
     const uploadLabel = document.getElementById('uploadLabel');
@@ -818,13 +834,16 @@
     // 0: 基本款 (frame_2 / frame_3)
     // 1: Cupid (frame_2_1 / frame_3_1)
     // 2: 透明泡泡框 (frame_4 / frame_4_1)
+    // 3: WHERE'S WALLY (拍攝前 frame5-0.png / 拍攝後 frame5.png)
     const FRAMES = {
-      landscape: ['frame_2.png', 'frame_2_1.png', 'frame_4.png'],
-      portrait: ['frame_3.png', 'frame_3_1.png', 'frame_4_1.png']
+      landscape: ['frame_2.png', 'frame_2_1.png', 'frame_4.png', 'frame5-0.png'],
+      portrait: ['frame_3.png', 'frame_3_1.png', 'frame_4_1.png', 'frame5-0.png']
     };
+    const WALLY_POST_SHOT_FILE = 'frame5.png';
     const XIANG_AR_CANDIDATES = ['xiang 拷貝_2.png', 'xiang 拷貝.png', 'xiang.png', 'head.png'];
     const CUPID_AR_FILE = 'cupid.png';
     const BUBBLE_AR_CANDIDATES = ['xiang2.png', 'xiang2.jpg'];
+    const WALLY_AR_FILE = 'wally.png';
     const BADGE_FILE = 'xiang_2.png';
 
     let isPortrait = true;
@@ -834,17 +853,19 @@
     let uploadedPhoto = null;
 
     const loadedFrames = {
-      landscape: [null, null, null],
-      portrait: [null, null, null]
+      landscape: [null, null, null, null],
+      portrait: [null, null, null, null]
     };
     const frameRatios = {
-      landscape: [1024 / 724, 1024 / 724, 1024 / 724],
-      portrait: [724 / 1024, 724 / 1024, 724 / 1024]
+      landscape: [1024 / 724, 1024 / 724, 1024 / 724, 1024 / 724],
+      portrait: [724 / 1024, 724 / 1024, 724 / 1024, 724 / 1024]
     };
 
+    let wallyPostFrameImg = null;
     let xiangArSource = null;
     let cupidArSource = null;
     let bubbleArSource = null;
+    let wallyArSource = null;
     let badgeRawImg = null;
     let badgeAlphaSource = null;
     let faceLandmarks = null;
@@ -867,6 +888,7 @@
     function resolveStampInkColor() {
       if (frameStyleIdx === 1) return '#C85A7C';
       if (frameStyleIdx === 2) return '#4A7B88';
+      if (frameStyleIdx === 3) return '#D62828';
       return '#2F523A';
     }
 
@@ -931,6 +953,7 @@
 
       retroStampFx.classList.toggle('cupid', frameStyleIdx === 1);
       retroStampFx.classList.toggle('bubble', frameStyleIdx === 2);
+      retroStampFx.classList.toggle('wally', frameStyleIdx === 3);
       retroStampFx.classList.remove('active');
       void retroStampFx.offsetWidth;
       retroStampFx.classList.add('active');
@@ -1021,6 +1044,7 @@
       basicFrameBtn.textContent = t.basicFrame;
       cupidFrameBtn.textContent = t.cupidFrame;
       bubbleFrameBtn.textContent = t.bubbleFrame;
+      wallyFrameBtn.textContent = t.wallyFrame;
       headpieceText.textContent = t.headpiece;
       snapBtn.textContent = t.snap;
       closeBtn.textContent = t.retake;
@@ -1057,6 +1081,7 @@
       basicFrameBtn.classList.toggle('active-basic', frameStyleIdx === 0);
       cupidFrameBtn.classList.toggle('active-cupid', frameStyleIdx === 1);
       bubbleFrameBtn.classList.toggle('active-bubble', frameStyleIdx === 2);
+      wallyFrameBtn.classList.toggle('active-wally', frameStyleIdx === 3);
     }
 
     function getActiveFrameImg() {
@@ -1072,6 +1097,7 @@
     function getActiveArSource() {
       if (frameStyleIdx === 1) return cupidArSource;
       if (frameStyleIdx === 2) return bubbleArSource || xiangArSource;
+      if (frameStyleIdx === 3) return wallyArSource;
       return xiangArSource;
     }
 
@@ -1139,7 +1165,6 @@
             if (maxCh < 22) {
               data[i + 3] = 0;
             } else {
-              // 保留水光與白色外框，同時讓半透明泡泡區域能透出背景
               const alphaBoost = Math.min(255, Math.round(Math.pow(maxCh / 255, 0.72) * 235));
               data[i + 3] = Math.min(data[i + 3], alphaBoost);
             }
@@ -1197,7 +1222,7 @@
         loadSingleImage(fileName, (img) => {
           const nw = img.naturalWidth || img.width;
           const nh = img.naturalHeight || img.height;
-          if (nw && nh) frameRatios.landscape[idx] = nw / nh;
+          if (nw && nh && idx !== 3) frameRatios.landscape[idx] = nw / nh;
           loadedFrames.landscape[idx] = makeTransparent(img, idx === 2 ? 'bubbleFrame' : 'frame');
           if (!isPortrait && frameStyleIdx === idx) applyFrameAspect();
         });
@@ -1207,10 +1232,15 @@
         loadSingleImage(fileName, (img) => {
           const nw = img.naturalWidth || img.width;
           const nh = img.naturalHeight || img.height;
-          if (nw && nh) frameRatios.portrait[idx] = nw / nh;
+          if (nw && nh && idx !== 3) frameRatios.portrait[idx] = nw / nh;
           loadedFrames.portrait[idx] = makeTransparent(img, idx === 2 ? 'bubbleFrame' : 'frame');
           if (isPortrait && frameStyleIdx === idx) applyFrameAspect();
         });
+      });
+
+      // 拍攝後套用的 WHERE'S WALLY 邊框 (frame5.png)
+      loadSingleImage(WALLY_POST_SHOT_FILE, (img) => {
+        wallyPostFrameImg = makeTransparent(img, 'frame');
       });
 
       loadFirstAvailable(XIANG_AR_CANDIDATES, 0, (img) => {
@@ -1223,6 +1253,11 @@
 
       loadFirstAvailable(BUBBLE_AR_CANDIDATES, 0, (img) => {
         bubbleArSource = makeTransparent(img, 'bubbleAr');
+      });
+
+      // WHERE'S WALLY AR 小帽子 (wally.png)
+      loadSingleImage(WALLY_AR_FILE, (img) => {
+        wallyArSource = makeTransparent(img, 'ar');
       });
 
       loadSingleImage(BADGE_FILE, (img) => {
@@ -1238,6 +1273,7 @@
       const dateStr = getTodayDate();
       const isCupid = frameStyleIdx === 1;
       const isBubble = frameStyleIdx === 2;
+      const isWally = frameStyleIdx === 3;
       const cmX = isPortrait ? 1.85 : (2.57 + 0.4);
       const cmY = isPortrait ? 36.78 : 25.59;
 
@@ -1272,6 +1308,12 @@
         targetCtx.lineWidth = isPortrait ? 2.8 : 3.4;
         targetCtx.strokeText(dateStr, 0, 0);
         targetCtx.fillStyle = '#EBF9FC';
+        targetCtx.fillText(dateStr, 0, 0);
+      } else if (isWally) {
+        targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
+        targetCtx.lineWidth = isPortrait ? 3.0 : 3.6;
+        targetCtx.strokeText(dateStr, 0, 0);
+        targetCtx.fillStyle = '#D62828';
         targetCtx.fillText(dateStr, 0, 0);
       } else {
         targetCtx.strokeStyle = 'rgba(244, 239, 230, 0.75)';
@@ -1376,9 +1418,10 @@
       const t = I18N[currentLang];
       const isCupid = frameStyleIdx === 1;
       const isBubble = frameStyleIdx === 2;
+      const isWally = frameStyleIdx === 3;
       const stampColor = resolveStampInkColor();
       const accent = stampColor;
-      const secondary = isCupid ? '#E69BB2' : isBubble ? '#86B7C4' : '#8B5E3C';
+      const secondary = isCupid ? '#E69BB2' : isBubble ? '#86B7C4' : isWally ? '#2B59C3' : '#8B5E3C';
 
       const bc = document.createElement('canvas');
       bc.width = canvas.width;
@@ -1387,7 +1430,7 @@
       const w = bc.width;
       const h = bc.height;
 
-      bctx.fillStyle = isBubble ? '#F2F7F8' : '#F5EFE3';
+      bctx.fillStyle = isBubble ? '#F2F7F8' : isWally ? '#FFFDF9' : '#F5EFE3';
       bctx.fillRect(0, 0, w, h);
 
       bctx.fillStyle = 'rgba(120, 96, 72, 0.05)';
@@ -1479,7 +1522,11 @@
         bctx.fillText(line, pad + 28, textStartY + idx * lineGap - 10, contentW);
       });
 
-      bctx.strokeStyle = isBubble ? 'rgba(74, 123, 136, 0.35)' : 'rgba(139, 94, 60, 0.35)';
+      bctx.strokeStyle = isBubble
+        ? 'rgba(74, 123, 136, 0.35)'
+        : isWally
+          ? 'rgba(214, 40, 40, 0.28)'
+          : 'rgba(139, 94, 60, 0.35)';
       bctx.lineWidth = 1.5;
       for (let i = 0; i < 4; i++) {
         const ly = textStartY + i * lineGap;
@@ -1593,10 +1640,36 @@
       }
     }
 
+    function drawWallyStripeBorder(cctx, cw, ch, outerInset) {
+      const stripeW = Math.max(12, Math.round(Math.min(cw, ch) * 0.018));
+      cctx.save();
+      cctx.beginPath();
+      cctx.rect(outerInset, outerInset, cw - outerInset * 2, ch - outerInset * 2);
+      cctx.rect(outerInset + stripeW, outerInset + stripeW, cw - (outerInset + stripeW) * 2, ch - (outerInset + stripeW) * 2);
+      cctx.clip('evenodd');
+
+      cctx.fillStyle = '#FFFFFF';
+      cctx.fillRect(outerInset, outerInset, cw - outerInset * 2, ch - outerInset * 2);
+
+      cctx.fillStyle = '#D62828';
+      const step = stripeW * 2.2;
+      for (let d = -ch; d < cw + ch; d += step) {
+        cctx.beginPath();
+        cctx.moveTo(d, 0);
+        cctx.lineTo(d + stripeW, 0);
+        cctx.lineTo(d + stripeW - ch, ch);
+        cctx.lineTo(d - ch, ch);
+        cctx.closePath();
+        cctx.fill();
+      }
+      cctx.restore();
+    }
+
     function generateComboPostcardDataUrl() {
       const t = I18N[currentLang];
       const isCupid = frameStyleIdx === 1;
       const isBubble = frameStyleIdx === 2;
+      const isWally = frameStyleIdx === 3;
       const frontSrc = frontCanvasSnapshot || canvas;
       const backSrc = generatePostcardBackCanvas();
       const cardW = frontSrc.width;
@@ -1628,6 +1701,10 @@
         bgGrad.addColorStop(0, '#274752');
         bgGrad.addColorStop(0.5, '#1D3740');
         bgGrad.addColorStop(1, '#14272E');
+      } else if (isWally) {
+        bgGrad.addColorStop(0, '#223A5E');
+        bgGrad.addColorStop(0.5, '#1B2E4B');
+        bgGrad.addColorStop(1, '#132036');
       } else {
         bgGrad.addColorStop(0, '#25362B');
         bgGrad.addColorStop(1, '#1A261E');
@@ -1658,6 +1735,8 @@
         cctx.strokeRect(innerInset, innerInset, cw - innerInset * 2, ch - innerInset * 2);
 
         drawBubbleBorder(cctx, cw, ch, outerInset);
+      } else if (isWally) {
+        drawWallyStripeBorder(cctx, cw, ch, outerInset);
       } else {
         cctx.strokeStyle = 'rgba(216, 187, 152, 0.45)';
         cctx.lineWidth = 2;
@@ -1685,8 +1764,10 @@
         ? '#D95B82'
         : isBubble
           ? '#9AD9EA'
-          : 'rgba(245, 239, 227, 0.72)';
-      cctx.lineWidth = isCupid || isBubble ? 3 : 2;
+          : isWally
+            ? '#FFFFFF'
+            : 'rgba(245, 239, 227, 0.72)';
+      cctx.lineWidth = isCupid || isBubble || isWally ? 3 : 2;
       cctx.strokeRect(frontX, frontY, cardW, cardH);
       cctx.strokeRect(backX, backY, cardW, cardH);
 
@@ -1706,13 +1787,15 @@
         }
       }
 
-      cctx.fillStyle = isCupid ? '#FFC2D6' : isBubble ? '#CBEFF8' : '#E5D3B8';
+      cctx.fillStyle = isCupid ? '#FFC2D6' : isBubble ? '#CBEFF8' : isWally ? '#FFFFFF' : '#E5D3B8';
       cctx.font = `bold ${Math.max(13, Math.round(footerH * 0.34))}px "Courier New", monospace`;
       cctx.textAlign = 'center';
       cctx.textBaseline = 'middle';
       const footerLabel = isCupid
         ? `♥ ${t.comboFooter}  |  ${getTodayDate()} ♥`
-        : `${t.comboFooter}  |  ${getTodayDate()}`;
+        : isWally
+          ? `WHERE'S WALLY ‧ ${t.comboFooter}  |  ${getTodayDate()}`
+          : `${t.comboFooter}  |  ${getTodayDate()}`;
       cctx.fillText(
         footerLabel,
         cw / 2,
@@ -1812,6 +1895,18 @@
         ctx.rotate(angle);
         ctx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
         ctx.restore();
+      } else if (frameStyleIdx === 3) {
+        // WHERE'S WALLY 小帽子戴在頭頂
+        const drawW = faceW * 1.18;
+        const drawH = drawW * (arH / arW);
+        const cx = (screenLeft.x + screenRight.x) / 2;
+        const hatAnchorY = ptF.y - faceW * 0.06;
+
+        ctx.save();
+        ctx.translate(cx, hatAnchorY);
+        ctx.rotate(angle);
+        ctx.drawImage(activeAr, -drawW / 2, -drawH * 0.78, drawW, drawH);
+        ctx.restore();
       } else {
         const cx = (screenLeft.x + screenRight.x) / 2;
         const faceMidY = (ptF.y + ptC.y) / 2;
@@ -1832,30 +1927,127 @@
       }
     }
 
-    function render() {
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+    function renderSceneToContext(targetCtx, w, h, frameOverride = null) {
+      targetCtx.clearRect(0, 0, w, h);
 
       if (uploadedPhoto) {
         const pw = uploadedPhoto.naturalWidth || uploadedPhoto.width;
         const ph = uploadedPhoto.naturalHeight || uploadedPhoto.height;
-        drawCoverMedia(uploadedPhoto, pw, ph, w, h, false);
+        drawCoverMediaTo(targetCtx, uploadedPhoto, pw, ph, w, h, false);
       } else if (video.readyState >= 2 && video.videoWidth > 0) {
         const vw = video.videoWidth;
         const vh = video.videoHeight;
-        drawCoverMedia(video, vw, vh, w, h, isMirrored());
-        drawHeadpiece(vw, vh);
+        drawCoverMediaTo(targetCtx, video, vw, vh, w, h, isMirrored());
+        drawHeadpieceTo(targetCtx, vw, vh, w, h);
       } else {
-        ctx.fillStyle = '#141D17';
-        ctx.fillRect(0, 0, w, h);
+        targetCtx.fillStyle = '#141D17';
+        targetCtx.fillRect(0, 0, w, h);
       }
 
-      const activeFrameImg = getActiveFrameImg();
+      const activeFrameImg = frameOverride || getActiveFrameImg();
       if (activeFrameImg) {
-        ctx.drawImage(activeFrameImg, 0, 0, w, h);
+        targetCtx.drawImage(activeFrameImg, 0, 0, w, h);
+      }
+    }
+
+    function drawCoverMediaTo(targetCtx, source, srcW, srcH, targetW, targetH, mirror) {
+      const srcRatio = srcW / srcH;
+      const targetRatio = targetW / targetH;
+      let drawW, drawH, offsetX, offsetY;
+
+      if (srcRatio > targetRatio) {
+        drawH = targetH;
+        drawW = targetH * srcRatio;
+        offsetX = (targetW - drawW) / 2;
+        offsetY = 0;
+      } else {
+        drawW = targetW;
+        drawH = targetW / srcRatio;
+        offsetX = 0;
+        offsetY = (targetH - drawH) / 2;
       }
 
+      targetCtx.save();
+      if (mirror) {
+        targetCtx.translate(targetW, 0);
+        targetCtx.scale(-1, 1);
+      }
+      targetCtx.drawImage(source, offsetX, offsetY, drawW, drawH);
+      targetCtx.restore();
+    }
+
+    function drawHeadpieceTo(targetCtx, srcW, srcH, w, h) {
+      const activeAr = getActiveArSource();
+      if (uploadedPhoto || !useHeadpieceEl.checked || !activeAr || !faceLandmarks) return;
+
+      const forehead = faceLandmarks[10];
+      const chin = faceLandmarks[152];
+      const leftCheek = faceLandmarks[234];
+      const rightCheek = faceLandmarks[454];
+      if (!forehead || !chin || !leftCheek || !rightCheek) return;
+
+      const mirrored = isMirrored();
+
+      const ptA = mapLandmarkToCover(leftCheek.x, leftCheek.y, srcW, srcH, w, h, mirrored);
+      const ptB = mapLandmarkToCover(rightCheek.x, rightCheek.y, srcW, srcH, w, h, mirrored);
+      const ptF = mapLandmarkToCover(forehead.x, forehead.y, srcW, srcH, w, h, mirrored);
+      const ptC = mapLandmarkToCover(chin.x, chin.y, srcW, srcH, w, h, mirrored);
+
+      const screenLeft = ptA.x <= ptB.x ? ptA : ptB;
+      const screenRight = ptA.x <= ptB.x ? ptB : ptA;
+
+      const dx = screenRight.x - screenLeft.x;
+      const dy = screenRight.y - screenLeft.y;
+      const faceW = Math.hypot(dx, dy);
+      const angle = Math.atan2(dy, dx);
+
+      const arW = activeAr.naturalWidth || activeAr.width || 512;
+      const arH = activeAr.naturalHeight || activeAr.height || 512;
+
+      if (frameStyleIdx === 1) {
+        const drawW = faceW * 1.9;
+        const drawH = drawW * (arH / arW);
+        const cx = (screenLeft.x + screenRight.x) / 2;
+        const topY = ptF.y - faceW * 0.22;
+
+        targetCtx.save();
+        targetCtx.translate(cx, topY);
+        targetCtx.rotate(angle);
+        targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
+        targetCtx.restore();
+      } else if (frameStyleIdx === 3) {
+        const drawW = faceW * 1.18;
+        const drawH = drawW * (arH / arW);
+        const cx = (screenLeft.x + screenRight.x) / 2;
+        const hatAnchorY = ptF.y - faceW * 0.06;
+
+        targetCtx.save();
+        targetCtx.translate(cx, hatAnchorY);
+        targetCtx.rotate(angle);
+        targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.78, drawW, drawH);
+        targetCtx.restore();
+      } else {
+        const cx = (screenLeft.x + screenRight.x) / 2;
+        const faceMidY = (ptF.y + ptC.y) / 2;
+        const drawW = faceW * 1.85;
+        const drawH = drawW * (arH / arW);
+
+        targetCtx.save();
+        targetCtx.translate(cx, faceMidY);
+        targetCtx.rotate(angle);
+        targetCtx.drawImage(
+          activeAr,
+          -drawW / 2 + drawW * 0.16,
+          -drawH / 2 - drawH * 0.05,
+          drawW,
+          drawH
+        );
+        targetCtx.restore();
+      }
+    }
+
+    function render() {
+      renderSceneToContext(ctx, canvas.width, canvas.height, null);
       requestAnimationFrame(render);
     }
 
@@ -1968,6 +2160,15 @@
       }
     });
 
+    wallyFrameBtn.addEventListener('click', () => {
+      frameStyleIdx = 3;
+      syncFrameUI();
+      applyFrameAspect();
+      if (previewMode === 'back' || previewMode === 'combo') {
+        triggerRetroStampAnimation(false);
+      }
+    });
+
     orientBtn.addEventListener('click', () => {
       isPortrait = !isPortrait;
       applyLanguage(currentLang);
@@ -2027,13 +2228,21 @@
         setTimeout(() => flashLayer.classList.remove('active'), 60);
       });
 
+      // 拍攝後若為 WHERE'S WALLY，將框替換為拍攝後專屬框 frame5.png
+      const postShotFrame = (frameStyleIdx === 3 && wallyPostFrameImg) ? wallyPostFrameImg : null;
+      const capturedBaseCanvas = document.createElement('canvas');
+      capturedBaseCanvas.width = canvas.width;
+      capturedBaseCanvas.height = canvas.height;
+      const baseCtx = capturedBaseCanvas.getContext('2d');
+      renderSceneToContext(baseCtx, capturedBaseCanvas.width, capturedBaseCanvas.height, postShotFrame);
+
       const snapCanvas = document.createElement('canvas');
       snapCanvas.width = canvas.width;
       snapCanvas.height = canvas.height;
       const sCtx = snapCanvas.getContext('2d');
 
       sCtx.filter = 'contrast(1.04) saturate(0.92) sepia(0.12)';
-      sCtx.drawImage(canvas, 0, 0);
+      sCtx.drawImage(capturedBaseCanvas, 0, 0);
       sCtx.filter = 'none';
 
       const vignette = sCtx.createRadialGradient(
@@ -2047,11 +2256,7 @@
 
       drawDateStampOnSnapshot(sCtx, snapCanvas.width, snapCanvas.height);
 
-      const thumbCanvas = document.createElement('canvas');
-      thumbCanvas.width = canvas.width;
-      thumbCanvas.height = canvas.height;
-      thumbCanvas.getContext('2d').drawImage(canvas, 0, 0);
-      frontThumbElement = thumbCanvas;
+      frontThumbElement = capturedBaseCanvas;
 
       pickRandomBackDefaults();
       frontCanvasSnapshot = snapCanvas;
@@ -2105,7 +2310,14 @@
       updatePreviewModeUI();
       const a = document.createElement('a');
       const orientText = isPortrait ? t.portrait : t.landscape;
-      const styleText = frameStyleIdx === 1 ? 'Cupid' : frameStyleIdx === 2 ? 'Bubble' : 'Basic';
+      const styleText =
+        frameStyleIdx === 1
+          ? 'Cupid'
+          : frameStyleIdx === 2
+            ? 'Bubble'
+            : frameStyleIdx === 3
+              ? 'Wally'
+              : 'Basic';
       const sideText =
         previewMode === 'combo'
           ? 'FrontBack'
