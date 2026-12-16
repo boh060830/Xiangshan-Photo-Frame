@@ -2134,7 +2134,7 @@
         targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
         targetCtx.restore();
       } else if (frameStyleIdx === 2) {
-        // 泡泡框：放大並偏置到臉部外側/下方，讓臉在中間清楚不被擋住
+        // 泡泡框：往右約 5 公分、往上約 3 公分對準臉周，保留臉部中央清晰不被遮擋
         const cx = (screenLeft.x + screenRight.x) / 2;
         const faceMidY = (ptF.y + ptC.y) / 2;
         const drawW = faceW * 2.45;
@@ -2145,8 +2145,8 @@
         targetCtx.rotate(angle);
         targetCtx.drawImage(
           activeAr,
-          -drawW / 2 - drawW * 0.24,
-          -drawH / 2 + drawH * 0.14,
+          -drawW / 2 + drawW * 0.08,
+          -drawH / 2 - drawH * 0.06,
           drawW,
           drawH
         );
