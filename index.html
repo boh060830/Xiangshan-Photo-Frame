@@ -2,155 +2,136 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>象山 AR 明信片</title>
   <style>
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      padding: 10px;
-      background-color: #1A261E;
+      padding: 0;
+      background-color: #151F19;
       background-image:
-        radial-gradient(circle at 20% 15%, rgba(62, 92, 72, 0.28), transparent 55%),
-        radial-gradient(circle at 80% 85%, rgba(139, 94, 60, 0.2), transparent 55%),
-        repeating-linear-gradient(45deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 2px, transparent 2px, transparent 6px);
+        radial-gradient(circle at 20% 12%, rgba(56, 86, 66, 0.32), transparent 52%),
+        radial-gradient(circle at 82% 88%, rgba(139, 94, 60, 0.22), transparent 52%);
       color: #F4EFE6;
       font-family: "Microsoft JhengHei", "Noto Sans TC", "Hiragino Sans", "Meiryo", "Malgun Gothic", sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      min-height: 100dvh;
+      justify-content: space-between;
+      height: 100dvh;
+      overflow: hidden;
     }
 
-    .wrap {
+    /* 1. 極簡頂部列（直接懸浮在深色背景上） */
+    .top-hud {
       width: 100%;
-      max-width: 1120px;
-      background: linear-gradient(165deg, #283B2E 0%, #1E2D23 100%);
-      border: 1.5px solid #5D4735;
-      box-shadow:
-        0 20px 50px rgba(0, 0, 0, 0.55),
-        inset 0 1px 0 rgba(244, 239, 230, 0.12),
-        inset 0 0 0 4px rgba(139, 94, 60, 0.16);
-      border-radius: 20px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .top-bar {
+      max-width: 960px;
+      padding: max(10px, env(safe-area-inset-top)) 14px 4px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-    .controls {
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: center;
-      gap: 6px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .controls::-webkit-scrollbar { display: none; }
-
-    .right-tools {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      margin-left: auto;
+      z-index: 25;
+      flex-shrink: 0;
     }
 
-    .tool-btn {
+    .lang-dropdown {
+      position: relative;
+    }
+    .hud-pill-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 5px;
-      font-size: clamp(12px, 2.8vw, 13px);
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-      background: linear-gradient(180deg, #24362A 0%, #1B281F 100%);
+      background: rgba(24, 35, 28, 0.72);
       color: #F4EFE6;
-      border: 1px solid #566E5D;
-      padding: 7px 11px;
-      border-radius: 10px;
-      min-height: 36px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255,255,255,0.08);
-      user-select: none;
-      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
-    }
-    .tool-btn:hover {
-      background: #2E4436;
-      border-color: #8B5E3C;
-    }
-    .tool-btn:active { transform: scale(0.96); }
-
-    .icon-btn {
-      font-size: 15px;
-      padding: 6px 10px;
-      line-height: 1;
-    }
-    .icon-btn.sound-on {
-      border-color: #C4936B;
-      background: #3A2E23;
-    }
-
-    .lang-group {
-      display: inline-flex;
-      align-items: center;
-      background: #16211A;
-      border: 1px solid #4E6354;
-      border-radius: 10px;
-      padding: 2px;
-      gap: 2px;
-    }
-    .lang-btn {
-      background: transparent;
-      color: #C9D8CD;
-      border: none;
-      border-radius: 8px;
-      padding: 5px 9px;
+      border: 1px solid rgba(244, 239, 230, 0.18);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 999px;
+      padding: 6px 12px;
       font-size: 12px;
-      font-weight: bold;
-      white-space: nowrap;
+      font-weight: 600;
       cursor: pointer;
-      min-height: 30px;
-      transition: background 0.18s ease, color 0.18s ease;
+      min-height: 34px;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
     }
-    .lang-btn.active {
+    .hud-pill-btn:hover { background: rgba(38, 55, 44, 0.88); }
+    .hud-pill-btn:active { transform: scale(0.95); }
+    .hud-pill-btn.icon-only {
+      width: 34px;
+      padding: 0;
+      font-size: 15px;
+    }
+    .hud-pill-btn.sound-on {
+      border-color: #C9966E;
+      background: rgba(68, 49, 34, 0.85);
+    }
+
+    .lang-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 112px;
+      background: rgba(22, 33, 26, 0.96);
+      border: 1px solid rgba(244, 239, 230, 0.22);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 4px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      z-index: 40;
+    }
+    .lang-menu.open { display: flex; }
+    .lang-option {
+      background: transparent;
+      color: #D6E2D9;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.15s ease;
+    }
+    .lang-option:hover { background: rgba(255, 255, 255, 0.08); }
+    .lang-option.active {
       background: linear-gradient(180deg, #9B6B46 0%, #7D5232 100%);
       color: #FFFFFF;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
     }
 
-    .stage-outer {
+    /* 2. 全幅取景框為中心 */
+    .viewfinder-area {
+      flex: 1;
       width: 100%;
-      height: calc(100dvh - 116px);
-      min-height: 360px;
+      max-width: 960px;
+      min-height: 0;
+      padding: 4px 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #111914;
-      border: 1px solid #35473B;
-      border-radius: 14px;
-      padding: 6px;
-      overflow: hidden;
       position: relative;
-      box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.65);
     }
+
     .stage {
       position: relative;
       width: 100%;
       height: auto;
       max-height: 100%;
       aspect-ratio: 1024 / 724;
-      background: #141D17;
-      border-radius: 10px;
+      background: #0F1612;
+      border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      box-shadow:
+        0 16px 42px rgba(0, 0, 0, 0.65),
+        0 0 0 1px rgba(244, 239, 230, 0.14);
     }
     .stage.portrait {
       width: auto;
@@ -164,143 +145,230 @@
       display: block;
     }
 
-    .overlay-top {
-      position: absolute;
-      top: 0;
-      left: 0;
-      right: 0;
-      padding: 10px 10px 18px;
-      background: linear-gradient(180deg, rgba(14, 21, 16, 0.58) 0%, rgba(14, 21, 16, 0) 100%);
-      z-index: 15;
+    /* 3. 底部操作區（浮動濾鏡膠囊列 + 拍立得快門 Dock） */
+    .bottom-camera-deck {
+      width: 100%;
+      max-width: 560px;
+      padding: 4px 14px max(12px, env(safe-area-inset-bottom));
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      pointer-events: none;
+      gap: 10px;
+      z-index: 25;
+      flex-shrink: 0;
     }
-    .overlay-group {
-      display: flex;
+
+    /* 浮動濾鏡膠囊列（快門正上方） */
+    .filter-capsule {
+      display: inline-flex;
       align-items: center;
       gap: 6px;
-      pointer-events: auto;
+      padding: 5px 8px;
+      background: rgba(22, 33, 26, 0.78);
+      border: 1px solid rgba(244, 239, 230, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      max-width: 100%;
       overflow-x: auto;
       scrollbar-width: none;
     }
-    .overlay-group::-webkit-scrollbar { display: none; }
+    .filter-capsule::-webkit-scrollbar { display: none; }
 
-    .logo-frame-btn {
-      width: 36px;
+    .logo-chip {
       height: 36px;
+      min-width: 36px;
       padding: 4px;
-      border-radius: 11px;
+      border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 0;
       cursor: pointer;
-      background: rgba(20, 30, 23, 0.72);
-      border: 1.5px solid rgba(244, 239, 230, 0.25);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid transparent;
+      color: #FFFDF9;
       user-select: none;
-      transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      transition: all 0.22s cubic-bezier(0.22, 0.85, 0.36, 1);
+      flex-shrink: 0;
     }
-    .logo-frame-btn:hover {
-      transform: translateY(-1px);
-      background: rgba(36, 54, 42, 0.88);
-    }
-    .logo-frame-btn:active {
-      transform: scale(0.94);
-    }
-    .logo-frame-btn img {
-      width: 100%;
-      height: 100%;
+    .logo-chip:active { transform: scale(0.94); }
+    .logo-chip img {
+      width: 26px;
+      height: 26px;
       object-fit: contain;
       display: block;
-      pointer-events: none;
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
     }
-    .logo-frame-btn.active-basic {
-      background: rgba(52, 118, 66, 0.9);
-      border-color: #9EE09A;
-      box-shadow: 0 0 12px rgba(126, 214, 124, 0.55);
-    }
-    .logo-frame-btn.active-cupid {
-      background: rgba(176, 66, 108, 0.9);
-      border-color: #FFB8D0;
-      box-shadow: 0 0 12px rgba(245, 130, 170, 0.6);
-    }
-    .logo-frame-btn.active-bubble {
-      background: rgba(46, 118, 146, 0.92);
-      border-color: #B4ECFA;
-      box-shadow: 0 0 12px rgba(132, 214, 238, 0.6);
-    }
-    .logo-frame-btn.active-wally {
-      background: rgba(196, 36, 36, 0.92);
-      border-color: #FFE2E2;
-      box-shadow: 0 0 12px rgba(235, 68, 68, 0.65);
+    .logo-chip .chip-label {
+      max-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      transition: max-width 0.24s ease, opacity 0.18s ease, margin-left 0.2s ease;
     }
 
-    .hud-toggle {
+    .logo-chip.active {
+      padding: 4px 12px 4px 6px;
+      transform: scale(1.04);
+    }
+    .logo-chip.active img {
+      transform: scale(1.08);
+    }
+    .logo-chip.active .chip-label {
+      max-width: 110px;
+      opacity: 1;
+      margin-left: 6px;
+    }
+    .logo-chip.active-basic {
+      background: rgba(52, 118, 66, 0.92);
+      border-color: #9EE09A;
+      box-shadow: 0 0 14px rgba(126, 214, 124, 0.45);
+    }
+    .logo-chip.active-cupid {
+      background: rgba(176, 66, 108, 0.92);
+      border-color: #FFB8D0;
+      box-shadow: 0 0 14px rgba(245, 130, 170, 0.5);
+    }
+    .logo-chip.active-bubble {
+      background: rgba(46, 118, 146, 0.92);
+      border-color: #B4ECFA;
+      box-shadow: 0 0 14px rgba(132, 214, 238, 0.5);
+    }
+    .logo-chip.active-wally {
+      background: rgba(196, 36, 36, 0.92);
+      border-color: #FFE2E2;
+      box-shadow: 0 0 14px rgba(235, 68, 68, 0.55);
+    }
+
+    /* 底部快門 Dock */
+    .shutter-dock {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 10px;
+    }
+    .dock-side {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .dock-side.left { justify-content: flex-start; }
+    .dock-side.right { justify-content: flex-end; }
+
+    /* 左側：相簿縮圖預覽框 */
+    .album-thumb-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(28, 41, 33, 0.9);
+      border: 1.5px solid rgba(244, 239, 230, 0.32);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      font-size: clamp(11px, 2.4vw, 12px);
-      font-weight: 600;
-      letter-spacing: 0.2px;
-      white-space: nowrap;
+      overflow: hidden;
       cursor: pointer;
-      background: rgba(20, 30, 23, 0.68);
-      color: #F4EFE6;
-      border: 1px solid rgba(244, 239, 230, 0.28);
-      padding: 5px 10px;
-      border-radius: 999px;
-      min-height: 32px;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
-      user-select: none;
-      transition: background 0.18s ease, border-color 0.18s ease;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease, border-color 0.18s ease;
     }
-    .hud-toggle:hover {
-      background: rgba(36, 54, 42, 0.85);
+    .album-thumb-btn:active { transform: scale(0.93); }
+    .album-thumb-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
     }
-    .hud-toggle input {
-      width: 14px;
-      height: 14px;
-      margin: 0;
-      accent-color: #A67B5B;
-      cursor: pointer;
+    .album-thumb-btn.has-photo img { display: block; }
+    .album-thumb-btn.has-photo .album-placeholder { display: none; }
+    .album-placeholder {
+      font-size: 18px;
+      line-height: 1;
     }
 
-    .snap-floating-btn {
-      position: absolute;
-      left: 50%;
-      bottom: 16px;
-      transform: translateX(-50%);
-      z-index: 15;
-      background: linear-gradient(180deg, #9C6B45 0%, #7C5130 100%);
-      color: #FFFDF9;
-      border: 2px solid #F4EFE6;
+    .cam-return-chip {
+      height: 36px;
+      padding: 0 10px;
       border-radius: 999px;
-      padding: 10px 24px;
-      font-size: 14px;
-      font-weight: bold;
-      letter-spacing: 0.5px;
-      white-space: nowrap;
+      background: rgba(156, 107, 69, 0.9);
+      border: 1px solid #F4EFE6;
+      color: #FFFDF9;
+      font-size: 11px;
+      font-weight: 700;
+      display: none;
+      align-items: center;
+      gap: 4px;
       cursor: pointer;
+      white-space: nowrap;
+    }
+    .cam-return-chip.visible { display: inline-flex; }
+
+    .dock-icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      background: rgba(26, 38, 30, 0.82);
+      border: 1px solid rgba(244, 239, 230, 0.22);
+      color: #F4EFE6;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+    .dock-icon-btn:hover { background: rgba(38, 56, 44, 0.95); }
+    .dock-icon-btn:active { transform: scale(0.92); }
+    .dock-icon-btn .mini-tag {
+      font-size: 9px;
+      font-weight: 700;
+      margin-top: 2px;
+      letter-spacing: 0.2px;
+      opacity: 0.9;
+    }
+    .dock-icon-btn.ar-active {
+      background: rgba(54, 92, 66, 0.9);
+      border-color: #9EE09A;
+      color: #FFFFFF;
+      box-shadow: 0 0 12px rgba(126, 214, 124, 0.35);
+    }
+
+    /* 中央：實體感拍立得快門鍵（白環＋咖啡金圓心） */
+    .polaroid-shutter-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 999px;
+      padding: 4px;
+      background: transparent;
+      border: 3.5px solid #F6F1E7;
       box-shadow:
-        0 8px 22px rgba(0, 0, 0, 0.55),
-        0 0 0 3px rgba(139, 94, 60, 0.45),
-        inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      transition: transform 0.12s ease, background 0.18s ease;
+        0 8px 24px rgba(0, 0, 0, 0.55),
+        inset 0 0 0 2px rgba(21, 31, 25, 0.45);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease;
     }
-    .snap-floating-btn:hover {
-      background: linear-gradient(180deg, #AD7A52 0%, #8B5E3C 100%);
-      transform: translateX(-50%) scale(1.02);
+    .polaroid-shutter-btn:active { transform: scale(0.91); }
+    .shutter-core {
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 30%, #C48E62 0%, #986741 65%, #754C2D 100%);
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35);
+      transition: background 0.18s ease;
     }
-    .snap-floating-btn:active {
-      transform: translateX(-50%) scale(0.96);
+    .polaroid-shutter-btn:hover .shutter-core {
+      background: radial-gradient(circle at 35% 30%, #D19B6E 0%, #A6724A 65%, #825534 100%);
     }
 
     .flash-layer {
@@ -317,30 +385,33 @@
       transition: none;
     }
 
+    /* 拍完照後的分步沖洗彈窗 */
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(11, 17, 13, 0.88);
-      backdrop-filter: blur(4px);
+      background: rgba(11, 17, 13, 0.9);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 10px;
+      padding: 12px;
       z-index: 50;
       overflow-y: auto;
     }
     .modal.open { display: flex; }
+
     .printer-slot {
       width: 100%;
-      max-width: 560px;
+      max-width: 520px;
       display: flex;
       flex-direction: column;
       align-items: center;
       margin: auto;
     }
     .slot-lip {
-      width: 92%;
-      height: 14px;
+      width: 90%;
+      height: 12px;
       background: linear-gradient(180deg, #121914 0%, #4A3525 50%, #111713 100%);
       border: 1.5px solid #7C5B42;
       border-radius: 999px;
@@ -351,7 +422,7 @@
       width: 100%;
       overflow: hidden;
       padding: 0 8px 10px;
-      margin-top: -6px;
+      margin-top: -5px;
       display: flex;
       justify-content: center;
     }
@@ -365,34 +436,71 @@
       background-size: 14px 14px, 100% 100%;
       border: 1px solid #D8CBB6;
       padding: 10px 10px 12px;
-      border-radius: 8px;
+      border-radius: 10px;
       box-shadow:
         0 20px 44px rgba(0, 0, 0, 0.68),
         inset 0 0 0 1px rgba(255, 255, 255, 0.7);
       transform: translateY(-105%);
-      transition: transform 1.25s cubic-bezier(0.22, 0.85, 0.36, 1);
+      transition: transform 1.2s cubic-bezier(0.22, 0.85, 0.36, 1);
       width: 100%;
-      max-width: 520px;
+      max-width: 480px;
     }
     .modal.open .polaroid-sheet.ejected {
       transform: translateY(0);
     }
 
+    .card-stage {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    /* 右上角小翻轉鈕 (↻) */
+    .card-flip-corner-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: rgba(22, 33, 26, 0.78);
+      color: #FFFDF9;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      font-size: 17px;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 16;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.15s ease, background 0.18s ease;
+    }
+    .polaroid-sheet.developed-ready .card-flip-corner-btn {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .card-flip-corner-btn:hover { background: rgba(42, 62, 49, 0.94); }
+    .card-flip-corner-btn:active { transform: scale(0.9) rotate(45deg); }
+
     .polaroid-sheet img {
       max-width: 100%;
-      max-height: 46dvh;
+      max-height: 48dvh;
       width: auto;
       height: auto;
-      border-radius: 4px;
+      border-radius: 5px;
       display: block;
       margin: 0 auto;
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
       -webkit-touch-callout: default;
-      user-select: auto;
-      -webkit-user-select: auto;
-      pointer-events: auto;
+      user-select: none;
+      -webkit-user-select: none;
       filter: brightness(0.2) contrast(0.58) sepia(0.88) blur(6px);
-      transition: filter 2.4s ease-out 0.45s;
+      transition: filter 2.2s ease-out 0.35s;
     }
     .modal.open .polaroid-sheet.ejected img {
       filter: brightness(1) contrast(1.03) sepia(0.06) blur(0px);
@@ -409,19 +517,22 @@
       100% { transform: translateY(0) scale(1) rotate(0deg); }
     }
 
+    /* 隨處蓋章視覺波紋 */
     .retro-stamp-fx {
       position: absolute;
-      right: 30px;
-      bottom: 54px;
-      width: 82px;
-      height: 82px;
+      left: 50%;
+      top: 50%;
+      width: 76px;
+      height: 76px;
+      margin-left: -38px;
+      margin-top: -38px;
       border-radius: 999px;
       border: 3px double rgba(47, 82, 58, 0.92);
       background: radial-gradient(circle, rgba(47, 82, 58, 0.24) 0%, rgba(47, 82, 58, 0.04) 72%, transparent 100%);
       box-shadow: 0 0 0 2px rgba(245, 239, 227, 0.7), inset 0 0 10px rgba(47, 82, 58, 0.25);
       pointer-events: none;
       opacity: 0;
-      z-index: 14;
+      z-index: 15;
     }
     .retro-stamp-fx.cupid {
       border-color: rgba(200, 90, 124, 0.94);
@@ -439,12 +550,12 @@
       box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), inset 0 0 10px rgba(214, 40, 40, 0.25);
     }
     .retro-stamp-fx.active {
-      animation: retroInkSlam 0.56s cubic-bezier(0.14, 0.92, 0.24, 1) forwards;
+      animation: retroInkSlam 0.52s cubic-bezier(0.14, 0.92, 0.24, 1) forwards;
     }
     @keyframes retroInkSlam {
       0% {
         opacity: 0;
-        transform: translate(12px, -24px) scale(2.35) rotate(-18deg);
+        transform: translate(8px, -18px) scale(2.2) rotate(-16deg);
       }
       45% {
         opacity: 1;
@@ -452,19 +563,29 @@
       }
       72% {
         opacity: 0.85;
-        transform: translate(0px, 0px) scale(1.14) rotate(0deg);
+        transform: translate(0px, 0px) scale(1.12) rotate(0deg);
       }
       100% {
         opacity: 0;
-        transform: translate(0px, 0px) scale(1.38) rotate(0deg);
+        transform: translate(0px, 0px) scale(1.34) rotate(0deg);
       }
     }
 
+    /* 顯影進度條（顯影完成後平滑收合） */
     .develop-bar-wrap {
       margin-top: 8px;
       display: flex;
       flex-direction: column;
       gap: 3px;
+      max-height: 40px;
+      opacity: 1;
+      overflow: hidden;
+      transition: max-height 0.4s ease, opacity 0.35s ease, margin-top 0.4s ease;
+    }
+    .polaroid-sheet.developed-ready .develop-bar-wrap {
+      max-height: 0;
+      opacity: 0;
+      margin-top: 0;
     }
     .develop-track {
       width: 100%;
@@ -478,7 +599,7 @@
       height: 100%;
       background: linear-gradient(90deg, #3A5A43, #8B5E3C);
       border-radius: 999px;
-      transition: width 2.6s ease-out 0.2s;
+      transition: width 2.3s ease-out 0.15s;
     }
     .modal.open .polaroid-sheet.ejected .develop-fill {
       width: 100%;
@@ -491,198 +612,235 @@
       letter-spacing: 0.4px;
     }
 
-    .back-note-box {
-      margin-top: 8px;
-      display: none;
-      flex-direction: column;
-      gap: 7px;
-      padding: 8px 10px;
-      background: rgba(139, 94, 60, 0.08);
-      border: 1px dashed rgba(139, 94, 60, 0.45);
-      border-radius: 8px;
-    }
-    .back-note-box.visible {
-      display: flex;
-    }
-
-    .stamp-toolbar {
+    /* 背面精簡輸入列（無冗長提示語） */
+    .back-editor-bar {
+      margin-top: 0;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
       display: flex;
       align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
+      gap: 6px;
+      transition: max-height 0.38s ease, opacity 0.32s ease, margin-top 0.38s ease;
     }
+    .back-editor-bar.visible {
+      margin-top: 8px;
+      max-height: 52px;
+      opacity: 1;
+    }
+    .note-input {
+      flex: 1;
+      min-width: 0;
+      background: #FCF9F2;
+      color: #362C22;
+      border: 1px solid #C6B69E;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+    }
+    .note-input:focus { border-color: #8B5E3C; }
+
     .stamp-action-btn {
       background: #FAF5EC;
       color: #3E2F22;
       border: 1px solid #B9A385;
       border-radius: 999px;
-      padding: 4px 12px;
+      padding: 7px 12px;
       font-size: 11px;
       font-weight: 700;
+      white-space: nowrap;
       cursor: pointer;
+      flex-shrink: 0;
       transition: background 0.16s ease, transform 0.1s ease;
     }
     .stamp-action-btn:hover { background: #EFE4D2; }
     .stamp-action-btn:active { transform: scale(0.95); }
 
-    .back-note-hint {
-      font-size: 11px;
-      font-weight: 600;
-      color: #5D432E;
-      line-height: 1.3;
-    }
-    .note-input {
-      width: 100%;
-      background: #FCF9F2;
-      color: #362C22;
-      border: 1px solid #C6B69E;
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-family: inherit;
-      outline: none;
-    }
-    .note-input:focus {
-      border-color: #8B5E3C;
-    }
-
+    /* 底部操作列：分步平滑展開，精簡為「兩主一輔」 */
     .modal-actions {
       margin-top: 10px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 7px;
       width: 100%;
+      max-width: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.42s ease, transform 0.42s ease;
     }
+    .modal-actions.revealed {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
     .btn-sub {
-      background: #24362A;
+      background: rgba(32, 48, 37, 0.92);
       color: #F4EFE6;
       border: 1px solid #566E5D;
       border-radius: 999px;
-      padding: 8px 14px;
-      font-size: 13px;
+      padding: 9px 14px;
+      font-size: 12px;
       font-weight: 600;
       white-space: nowrap;
       cursor: pointer;
-      min-height: 36px;
-      transition: background 0.18s ease, border-color 0.18s ease;
+      min-height: 38px;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
     }
     .btn-sub:hover { background: #2E4436; }
+    .btn-sub:active { transform: scale(0.96); }
     .btn-sub.active-mode {
       background: #35523E;
       border-color: #A7D192;
       color: #FFFFFF;
     }
-    .btn {
+
+    .btn-primary {
       background: linear-gradient(180deg, #9C6B45 0%, #7C5130 100%);
       color: #fff;
       border: 1px solid #C69872;
       border-radius: 999px;
-      padding: 8px 20px;
+      padding: 9px 20px;
       font-size: 13px;
       font-weight: bold;
       white-space: nowrap;
       cursor: pointer;
-      min-height: 36px;
+      min-height: 38px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: background 0.18s ease, transform 0.1s ease;
     }
-    .btn:hover { background: #A67B5B; }
+    .btn-primary:hover { background: #A67B5B; }
+    .btn-primary:active { transform: scale(0.96); }
   </style>
 </head>
 <body>
   <div id="flashLayer" class="flash-layer"></div>
 
-  <div class="wrap">
-    <div class="top-bar">
-      <div class="controls">
-        <button type="button" class="tool-btn" id="orientBtn">直式</button>
-        <button type="button" class="tool-btn icon-btn" id="flipCamBtn" aria-label="翻轉鏡頭">🔄</button>
-        <label class="tool-btn">
-          <span id="uploadLabel">上傳照片</span>
+  <!-- 1. 極簡頂部列：僅保留語言彈出選單與音效開關 -->
+  <header class="top-hud">
+    <div class="lang-dropdown" id="langDropdown">
+      <button type="button" class="hud-pill-btn" id="langTriggerBtn" aria-haspopup="listbox" aria-expanded="false">
+        <span>🌐</span>
+        <span id="currentLangLabel">中文</span>
+        <span>▾</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="listbox">
+        <button type="button" class="lang-option active" data-lang="zh">中文</button>
+        <button type="button" class="lang-option" data-lang="en">English</button>
+        <button type="button" class="lang-option" data-lang="ja">日本語</button>
+        <button type="button" class="lang-option" data-lang="ko">한국어</button>
+      </div>
+    </div>
+
+    <button type="button" class="hud-pill-btn icon-only" id="soundToggleBtn" aria-label="音效開關">🔇</button>
+  </header>
+
+  <!-- 2. 全幅取景框為中心 -->
+  <main class="viewfinder-area">
+    <div id="stage" class="stage portrait">
+      <video id="video" playsinline autoplay muted style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;"></video>
+      <canvas id="canvas" width="724" height="1024"></canvas>
+    </div>
+  </main>
+
+  <!-- 3. 底部拍立得操作區 -->
+  <footer class="bottom-camera-deck">
+    <!-- 浮動濾鏡膠囊列（快門正上方） -->
+    <div class="filter-capsule" role="tablist" aria-label="明信片款式">
+      <button type="button" class="logo-chip active active-basic" id="basicFrameBtn" aria-label="基本款">
+        <img src="xiang%20logo_2.png" alt="基本款" />
+        <span class="chip-label" id="basicChipLabel">基本款</span>
+      </button>
+      <button type="button" class="logo-chip" id="cupidFrameBtn" aria-label="邱比特款">
+        <img src="xiang%20logo_3.png" alt="邱比特款" />
+        <span class="chip-label" id="cupidChipLabel">邱比特款</span>
+      </button>
+      <button type="button" class="logo-chip" id="bubbleFrameBtn" aria-label="泡泡框">
+        <img src="xiang%20logo_4.png" alt="泡泡框" />
+        <span class="chip-label" id="bubbleChipLabel">泡泡框</span>
+      </button>
+      <button type="button" class="logo-chip" id="wallyFrameBtn" aria-label="WHERE'S WALLY">
+        <img src="xiang%20logo_5.png" alt="WHERE'S WALLY" />
+        <span class="chip-label" id="wallyChipLabel">WHERE'S WALLY</span>
+      </button>
+    </div>
+
+    <!-- 底部快門 Dock -->
+    <div class="shutter-dock">
+      <div class="dock-side left">
+        <label class="album-thumb-btn" id="albumThumbBtn" title="上傳相簿照片">
+          <span class="album-placeholder">🖼️</span>
+          <img id="albumThumbPreview" alt="" />
           <input type="file" id="uploadPhotoInput" accept="image/*" hidden />
         </label>
-        <button type="button" class="tool-btn" id="backToCamBtn" style="display:none;">切回相機</button>
+
+        <button type="button" class="cam-return-chip" id="backToCamBtn">📷 <span id="backToCamText">相機</span></button>
+
+        <button type="button" class="dock-icon-btn" id="orientBtn" aria-label="切換直橫式">
+          <span id="orientIcon">▯</span>
+          <span class="mini-tag" id="orientText">直式</span>
+        </button>
       </div>
 
-      <div class="right-tools">
-        <button type="button" class="tool-btn icon-btn" id="soundToggleBtn" aria-label="音效開關">🔇</button>
-        <div class="lang-group" role="group" aria-label="Language">
-          <button type="button" class="lang-btn active" data-lang="zh">中文</button>
-          <button type="button" class="lang-btn" data-lang="en">EN</button>
-          <button type="button" class="lang-btn" data-lang="ja">JP</button>
-          <button type="button" class="lang-btn" data-lang="ko">KR</button>
-        </div>
-      </div>
-    </div>
+      <button type="button" class="polaroid-shutter-btn" id="snapBtn" aria-label="拍照">
+        <span class="shutter-core"></span>
+      </button>
 
-    <div class="stage-outer">
-      <div id="stage" class="stage portrait">
-        <div class="overlay-top">
-          <div class="overlay-group">
-            <button type="button" class="logo-frame-btn active-basic" id="basicFrameBtn" aria-label="基本款" title="基本款">
-              <img src="xiang%20logo_2.png" alt="基本款" />
-            </button>
-            <button type="button" class="logo-frame-btn" id="cupidFrameBtn" aria-label="邱比特款" title="邱比特款">
-              <img src="xiang%20logo_3.png" alt="邱比特款" />
-            </button>
-            <button type="button" class="logo-frame-btn" id="bubbleFrameBtn" aria-label="泡泡框" title="泡泡框">
-              <img src="xiang%20logo_4.png" alt="泡泡框" />
-            </button>
-            <button type="button" class="logo-frame-btn" id="wallyFrameBtn" aria-label="WHERE'S WALLY" title="WHERE'S WALLY">
-              <img src="xiang%20logo_5.png" alt="WHERE'S WALLY" />
-            </button>
-          </div>
-          <div class="overlay-group">
-            <label class="hud-toggle">
-              <input type="checkbox" id="useHeadpiece" checked />
-              <span id="headpieceText">AR 頭框</span>
-            </label>
-          </div>
-        </div>
+      <div class="dock-side right">
+        <button type="button" class="dock-icon-btn ar-active" id="arToggleBtn" aria-label="AR 頭框開關">
+          <span>✨</span>
+          <span class="mini-tag" id="headpieceText">AR</span>
+        </button>
 
-        <video id="video" playsinline autoplay muted style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;"></video>
-        <canvas id="canvas" width="724" height="1024"></canvas>
-        <button type="button" class="snap-floating-btn" id="snapBtn">拍照</button>
+        <button type="button" class="dock-icon-btn" id="flipCamBtn" aria-label="翻轉鏡頭">
+          <span>🔄</span>
+        </button>
       </div>
     </div>
-  </div>
+  </footer>
 
+  <!-- 拍完照後的沖洗與編輯彈窗 -->
   <div id="modal" class="modal">
     <div class="printer-slot">
       <div class="slot-lip"></div>
       <div class="photo-eject-clip">
         <div id="polaroidSheet" class="polaroid-sheet">
-          <div id="retroStampFx" class="retro-stamp-fx"></div>
-          <img id="resultImg" alt="Postcard" />
+          <div class="card-stage" id="cardStage">
+            <button type="button" class="card-flip-corner-btn" id="cornerFlipBtn" aria-label="翻轉明信片">↻</button>
+            <div id="retroStampFx" class="retro-stamp-fx"></div>
+            <img id="resultImg" alt="Postcard" />
+          </div>
+
           <div class="develop-bar-wrap">
             <div class="develop-track"><div class="develop-fill"></div></div>
             <div class="develop-status" id="developStatus">顯影中...</div>
           </div>
 
-          <div class="back-note-box" id="backNoteBox">
-            <div class="stamp-toolbar">
-              <button type="button" class="stamp-action-btn" id="restampBtn">🔏 重新蓋章</button>
-            </div>
-
-            <div class="back-note-hint" id="backNoteHint"></div>
+          <div class="back-editor-bar" id="backEditorBar">
             <input type="text" id="postcardNoteInput" class="note-input" maxlength="40" />
+            <button type="button" class="stamp-action-btn" id="restampBtn">🔏 重新蓋章</button>
           </div>
         </div>
       </div>
-      <div class="modal-actions">
+
+      <div class="modal-actions" id="modalActions">
         <button type="button" class="btn-sub" id="closeBtn">重拍</button>
-        <button type="button" class="btn-sub" id="flipSideBtn">明信片背面</button>
-        <button type="button" class="btn-sub" id="comboSideBtn">正反雙面合成圖</button>
-        <button type="button" class="btn" id="saveBtn">儲存</button>
+        <button type="button" class="btn-sub" id="comboSideBtn">雙面合成預覽</button>
+        <button type="button" class="btn-primary" id="saveBtn">儲存</button>
       </div>
     </div>
   </div>
 
   <script>
     const STAMP_RANDOM_CONFIG = {
-      minScale: 0.82,
-      maxScale: 1.48,
+      minScale: 0.85,
+      maxScale: 1.42,
       maxAngleDeg: 26,
-      minOpacity: 0.82,
+      minOpacity: 0.84,
       maxOpacity: 0.98
     };
 
@@ -690,31 +848,23 @@
       zh: {
         htmlLang: 'zh-TW',
         title: '象山 AR 明信片',
-        zhBtn: '中文',
-        enBtn: 'EN',
-        jaBtn: 'JP',
-        koBtn: 'KR',
+        langName: '中文',
         portrait: '直式',
         landscape: '橫式',
-        upload: '上傳照片',
-        backToCam: '切回相機',
+        backToCam: '相機',
         basicFrameTitle: '基本款',
         cupidFrameTitle: '邱比特款',
         bubbleFrameTitle: '泡泡框',
         wallyFrameTitle: "WHERE'S WALLY",
-        headpiece: 'AR 頭框',
+        headpiece: 'AR',
         snap: '拍照',
         retake: '重拍',
         save: '儲存',
-        flipToBack: '明信片背面',
-        flipToFront: '明信片正面',
-        comboCard: '正反雙面合成圖',
+        comboCard: '雙面合成預覽',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '顯影中...',
-        developed: '顯影完成',
         restampBtn: '🔏 重新蓋章',
-        backHint: '✏️ 您可以自行輸入想寫的文字（留空則顯示隨機象山歷史短語）',
-        notePlaceholder: '輸入自訂文字或使用象山歷史短語...',
+        notePlaceholder: '寫下明信片短語（點卡片可隨處蓋章）...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山明信片',
         historyQuotes: [
@@ -727,31 +877,23 @@
       en: {
         htmlLang: 'en',
         title: 'Xiangshan AR Postcard',
-        zhBtn: '中文',
-        enBtn: 'EN',
-        jaBtn: 'JP',
-        koBtn: 'KR',
-        portrait: 'Portrait',
-        landscape: 'Landscape',
-        upload: 'Upload',
-        backToCam: 'Camera',
+        langName: 'EN',
+        portrait: '9:16',
+        landscape: '16:9',
+        backToCam: 'Cam',
         basicFrameTitle: 'Basic',
         cupidFrameTitle: 'Cupid',
         bubbleFrameTitle: 'Bubble',
         wallyFrameTitle: "WHERE'S WALLY",
-        headpiece: 'AR Headpiece',
+        headpiece: 'AR',
         snap: 'Snap',
         retake: 'Retake',
         save: 'Save',
-        flipToBack: 'Back Side',
-        flipToFront: 'Front Side',
-        comboCard: 'Front + Back Card',
+        comboCard: 'Front + Back',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: 'Developing...',
-        developed: 'Ready',
         restampBtn: '🔏 Re-stamp',
-        backHint: '✏️ Type your own message below (or keep the random Xiangshan history quote)',
-        notePlaceholder: 'Write your custom message...',
+        notePlaceholder: 'Write a note (tap card to stamp)...',
         stampTitle: 'TAIPEI ‧ XIANGSHAN',
         filePrefix: 'Xiangshan_Postcard',
         historyQuotes: [
@@ -764,31 +906,23 @@
       ja: {
         htmlLang: 'ja',
         title: '象山 AR ポストカード',
-        zhBtn: '中文',
-        enBtn: 'EN',
-        jaBtn: 'JP',
-        koBtn: 'KR',
-        portrait: '縦向き',
-        landscape: '横向き',
-        upload: '写真選択',
-        backToCam: 'カメラへ',
+        langName: 'JP',
+        portrait: '縦',
+        landscape: '横',
+        backToCam: 'カメラ',
         basicFrameTitle: 'ベーシック',
         cupidFrameTitle: 'キューピッド',
         bubbleFrameTitle: 'バブル',
         wallyFrameTitle: "WHERE'S WALLY",
-        headpiece: 'AR 頭飾り',
+        headpiece: 'AR',
         snap: '撮影',
         retake: '撮り直す',
         save: '保存',
-        flipToBack: '裏面を見る',
-        flipToFront: '表面を見る',
-        comboCard: '表裏2面合成カード',
+        comboCard: '表裏2面合成',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '現像中...',
-        developed: '現像完了',
         restampBtn: '🔏 押し直す',
-        backHint: '✏️ 好きなメッセージを入力できます（空欄なら象山の歴史フレーズを表示）',
-        notePlaceholder: '自由なメッセージを入力...',
+        notePlaceholder: 'メッセージを入力（タップで押印）...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山ポストカード',
         historyQuotes: [
@@ -801,31 +935,23 @@
       ko: {
         htmlLang: 'ko',
         title: '샹산 AR 엽서',
-        zhBtn: '中文',
-        enBtn: 'EN',
-        jaBtn: 'JP',
-        koBtn: 'KR',
+        langName: 'KR',
         portrait: '세로',
         landscape: '가로',
-        upload: '사진 업로드',
         backToCam: '카메라',
         basicFrameTitle: '기본',
         cupidFrameTitle: '큐피드',
         bubbleFrameTitle: '버블',
         wallyFrameTitle: "WHERE'S WALLY",
-        headpiece: 'AR 머리장식',
+        headpiece: 'AR',
         snap: '촬영',
         retake: '재촬영',
         save: '저장',
-        flipToBack: '엽서 뒷면',
-        flipToFront: '엽서 앞면',
-        comboCard: '앞·뒷면 합성 카드',
+        comboCard: '앞·뒷면 합성',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
         developing: '인화 중...',
-        developed: '인화 완료',
         restampBtn: '🔏 다시 찍기',
-        backHint: '✏️ 원하는 문구를 직접 입력할 수 있습니다 (비워두면 샹산 역사 문구 표시)',
-        notePlaceholder: '직접 입력할 문구...',
+        notePlaceholder: '문구 입력 (카드 터치로 스탬프)...',
         stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
         filePrefix: '샹산엽서',
         historyQuotes: [
@@ -840,44 +966,58 @@
     let currentLang = 'zh';
     let soundEnabled = false;
     let audioCtx = null;
+    let arEnabled = true;
 
     const stage = document.getElementById('stage');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const video = document.getElementById('video');
-    const useHeadpieceEl = document.getElementById('useHeadpiece');
+    const arToggleBtn = document.getElementById('arToggleBtn');
     const headpieceText = document.getElementById('headpieceText');
+
     const basicFrameBtn = document.getElementById('basicFrameBtn');
     const cupidFrameBtn = document.getElementById('cupidFrameBtn');
     const bubbleFrameBtn = document.getElementById('bubbleFrameBtn');
     const wallyFrameBtn = document.getElementById('wallyFrameBtn');
+    const basicChipLabel = document.getElementById('basicChipLabel');
+    const cupidChipLabel = document.getElementById('cupidChipLabel');
+    const bubbleChipLabel = document.getElementById('bubbleChipLabel');
+    const wallyChipLabel = document.getElementById('wallyChipLabel');
+
     const orientBtn = document.getElementById('orientBtn');
+    const orientIcon = document.getElementById('orientIcon');
+    const orientText = document.getElementById('orientText');
     const flipCamBtn = document.getElementById('flipCamBtn');
-    const uploadLabel = document.getElementById('uploadLabel');
+    const albumThumbBtn = document.getElementById('albumThumbBtn');
+    const albumThumbPreview = document.getElementById('albumThumbPreview');
     const uploadPhotoInput = document.getElementById('uploadPhotoInput');
     const backToCamBtn = document.getElementById('backToCamBtn');
+    const backToCamText = document.getElementById('backToCamText');
     const soundToggleBtn = document.getElementById('soundToggleBtn');
     const snapBtn = document.getElementById('snapBtn');
+
+    const langDropdown = document.getElementById('langDropdown');
+    const langTriggerBtn = document.getElementById('langTriggerBtn');
+    const currentLangLabel = document.getElementById('currentLangLabel');
+    const langMenu = document.getElementById('langMenu');
+    const langOptions = Array.from(document.querySelectorAll('.lang-option'));
+
+    const modal = document.getElementById('modal');
+    const polaroidSheet = document.getElementById('polaroidSheet');
+    const cardStage = document.getElementById('cardStage');
+    const cornerFlipBtn = document.getElementById('cornerFlipBtn');
+    const resultImg = document.getElementById('resultImg');
+    const retroStampFx = document.getElementById('retroStampFx');
+    const developStatus = document.getElementById('developStatus');
+    const backEditorBar = document.getElementById('backEditorBar');
+    const postcardNoteInput = document.getElementById('postcardNoteInput');
+    const restampBtn = document.getElementById('restampBtn');
+    const modalActions = document.getElementById('modalActions');
     const closeBtn = document.getElementById('closeBtn');
-    const flipSideBtn = document.getElementById('flipSideBtn');
     const comboSideBtn = document.getElementById('comboSideBtn');
     const saveBtn = document.getElementById('saveBtn');
     const flashLayer = document.getElementById('flashLayer');
-    const developStatus = document.getElementById('developStatus');
-    const backNoteBox = document.getElementById('backNoteBox');
-    const backNoteHint = document.getElementById('backNoteHint');
-    const postcardNoteInput = document.getElementById('postcardNoteInput');
-    const restampBtn = document.getElementById('restampBtn');
-    const retroStampFx = document.getElementById('retroStampFx');
-    const langBtns = Array.from(document.querySelectorAll('.lang-btn'));
-    const modal = document.getElementById('modal');
-    const polaroidSheet = document.getElementById('polaroidSheet');
-    const resultImg = document.getElementById('resultImg');
 
-    // 0: 基本款 (frame_2 / frame_3) -> xiang logo_2.png
-    // 1: 邱比特款 (frame_2_1 / frame_3_1) -> xiang logo_3.png
-    // 2: 泡泡框 (frame_4 / frame_4_1) -> xiang logo_4.png
-    // 3: WHERE'S WALLY 拍攝前 (橫式: frame5-0.png / 直式: frame5_1-0.png) -> xiang logo_5.png
     const FRAMES = {
       landscape: ['frame_2.png', 'frame_2_1.png', 'frame_4.png', 'frame5-0.png'],
       portrait: ['frame_3.png', 'frame_3_1.png', 'frame_4_1.png', 'frame5_1-0.png']
@@ -925,9 +1065,13 @@
     // 'front' | 'back' | 'combo'
     let previewMode = 'front';
     let developTimer = null;
+    let isDevelopedReady = false;
     let randomQuoteIdx = 0;
     let userEditedNote = false;
 
+    // 紀念章座標（正規化 0~1，預設右下角，也可點擊背面隨處蓋章）
+    let badgeNormX = null;
+    let badgeNormY = null;
     let badgeRandomScale = 1.05;
     let badgeRandomAngle = -0.14;
     let postmarkRandomScale = 1.0;
@@ -941,11 +1085,15 @@
       return '#2F523A';
     }
 
-    function randomizeStampTransform() {
+    function randomizeStampTransform(resetPosition = true) {
       const { minScale, maxScale, maxAngleDeg, minOpacity, maxOpacity } = STAMP_RANDOM_CONFIG;
       const randRange = (a, b) => a + Math.random() * (b - a);
       const maxRad = (maxAngleDeg * Math.PI) / 180;
 
+      if (resetPosition) {
+        badgeNormX = null;
+        badgeNormY = null;
+      }
       badgeRandomScale = randRange(minScale, maxScale);
       badgeRandomAngle = randRange(-maxRad, maxRad);
       postmarkRandomScale = randRange(minScale * 0.9, maxScale * 1.15);
@@ -988,8 +1136,8 @@
       } catch (_) {}
     }
 
-    function triggerRetroStampAnimation(withSound = true) {
-      randomizeStampTransform();
+    function triggerRetroStampAnimation(withSound = true, fxClientX = null, fxClientY = null, resetPosition = true) {
+      randomizeStampTransform(resetPosition);
       if (withSound) playRetroTaiwanStampSound();
 
       if (navigator.vibrate) {
@@ -999,6 +1147,15 @@
       polaroidSheet.classList.remove('retro-stamp-strike');
       void polaroidSheet.offsetWidth;
       polaroidSheet.classList.add('retro-stamp-strike');
+
+      if (fxClientX !== null && fxClientY !== null) {
+        const stageRect = cardStage.getBoundingClientRect();
+        retroStampFx.style.left = `${fxClientX - stageRect.left}px`;
+        retroStampFx.style.top = `${fxClientY - stageRect.top}px`;
+      } else {
+        retroStampFx.style.left = '78%';
+        retroStampFx.style.top = '78%';
+      }
 
       retroStampFx.classList.toggle('cupid', frameStyleIdx === 1);
       retroStampFx.classList.toggle('bubble', frameStyleIdx === 2);
@@ -1015,7 +1172,7 @@
     function pickRandomBackDefaults() {
       const quotes = I18N[currentLang].historyQuotes;
       randomQuoteIdx = Math.floor(Math.random() * quotes.length);
-      randomizeStampTransform();
+      randomizeStampTransform(true);
       userEditedNote = false;
       postcardNoteInput.value = quotes[randomQuoteIdx];
     }
@@ -1058,16 +1215,13 @@
 
     function updatePreviewModeUI() {
       const t = I18N[currentLang];
-      flipSideBtn.textContent = previewMode === 'back' ? t.flipToFront : t.flipToBack;
       comboSideBtn.textContent = t.comboCard;
-
-      flipSideBtn.classList.toggle('active-mode', previewMode === 'back');
       comboSideBtn.classList.toggle('active-mode', previewMode === 'combo');
 
-      if (previewMode === 'back' || previewMode === 'combo') {
-        backNoteBox.classList.add('visible');
+      if (isDevelopedReady && (previewMode === 'back' || previewMode === 'combo')) {
+        backEditorBar.classList.add('visible');
       } else {
-        backNoteBox.classList.remove('visible');
+        backEditorBar.classList.remove('visible');
       }
 
       if (!frontDataUrl) return;
@@ -1087,54 +1241,49 @@
 
       document.documentElement.lang = t.htmlLang;
       document.title = t.title;
-      orientBtn.textContent = isPortrait ? t.portrait : t.landscape;
-      uploadLabel.textContent = t.upload;
-      backToCamBtn.textContent = t.backToCam;
-      basicFrameBtn.title = t.basicFrameTitle;
-      basicFrameBtn.setAttribute('aria-label', t.basicFrameTitle);
-      cupidFrameBtn.title = t.cupidFrameTitle;
-      cupidFrameBtn.setAttribute('aria-label', t.cupidFrameTitle);
-      bubbleFrameBtn.title = t.bubbleFrameTitle;
-      bubbleFrameBtn.setAttribute('aria-label', t.bubbleFrameTitle);
-      wallyFrameBtn.title = t.wallyFrameTitle;
-      wallyFrameBtn.setAttribute('aria-label', t.wallyFrameTitle);
+      currentLangLabel.textContent = t.langName;
+
+      orientIcon.textContent = isPortrait ? '▯' : '▭';
+      orientText.textContent = isPortrait ? t.portrait : t.landscape;
+      backToCamText.textContent = t.backToCam;
+
+      basicChipLabel.textContent = t.basicFrameTitle;
+      cupidChipLabel.textContent = t.cupidFrameTitle;
+      bubbleChipLabel.textContent = t.bubbleFrameTitle;
+      wallyChipLabel.textContent = t.wallyFrameTitle;
+
       headpieceText.textContent = t.headpiece;
-      snapBtn.textContent = t.snap;
+      snapBtn.setAttribute('aria-label', t.snap);
       closeBtn.textContent = t.retake;
       saveBtn.textContent = t.save;
       restampBtn.textContent = t.restampBtn;
-      backNoteHint.textContent = t.backHint;
       postcardNoteInput.placeholder = t.notePlaceholder;
-      developStatus.textContent = polaroidSheet.classList.contains('ejected') ? t.developed : t.developing;
+      developStatus.textContent = t.developing;
 
       if (!userEditedNote) {
         const safeIdx = randomQuoteIdx % t.historyQuotes.length;
         postcardNoteInput.value = t.historyQuotes[safeIdx];
       }
 
-      const btnLabelMap = {
-        zh: t.zhBtn,
-        en: t.enBtn,
-        ja: t.jaBtn,
-        ko: t.koBtn
-      };
-
-      for (const btn of langBtns) {
-        const code = btn.dataset.lang;
-        if (btnLabelMap[code]) {
-          btn.textContent = btnLabelMap[code];
-        }
-        btn.classList.toggle('active', code === targetLang);
+      for (const opt of langOptions) {
+        opt.classList.toggle('active', opt.dataset.lang === targetLang);
       }
 
       updatePreviewModeUI();
     }
 
     function syncFrameUI() {
-      basicFrameBtn.classList.toggle('active-basic', frameStyleIdx === 0);
-      cupidFrameBtn.classList.toggle('active-cupid', frameStyleIdx === 1);
-      bubbleFrameBtn.classList.toggle('active-bubble', frameStyleIdx === 2);
-      wallyFrameBtn.classList.toggle('active-wally', frameStyleIdx === 3);
+      const btns = [
+        { el: basicFrameBtn, cls: 'active-basic', idx: 0 },
+        { el: cupidFrameBtn, cls: 'active-cupid', idx: 1 },
+        { el: bubbleFrameBtn, cls: 'active-bubble', idx: 2 },
+        { el: wallyFrameBtn, cls: 'active-wally', idx: 3 }
+      ];
+      for (const item of btns) {
+        const isSel = frameStyleIdx === item.idx;
+        item.el.classList.toggle('active', isSel);
+        item.el.classList.toggle(item.cls, isSel);
+      }
     }
 
     function getActiveFrameImg() {
@@ -1591,10 +1740,19 @@
       }
 
       const baseBadgeSize = Math.max(66, Math.round(Math.min(w, h) * 0.11));
+      const defaultCx = w - pad - baseBadgeSize * 0.65 - 22;
+      const defaultCy = h - pad - baseBadgeSize * 0.62 - 20;
+      const badgeCx = badgeNormX !== null
+        ? Math.max(pad + baseBadgeSize * 0.5, Math.min(w - pad - baseBadgeSize * 0.5, badgeNormX * w))
+        : defaultCx;
+      const badgeCy = badgeNormY !== null
+        ? Math.max(pad + baseBadgeSize * 0.5, Math.min(h - pad - baseBadgeSize * 0.5, badgeNormY * h))
+        : defaultCy;
+
       drawColoredXiangBadge(
         bctx,
-        w - pad - baseBadgeSize * 0.65 - 22,
-        h - pad - baseBadgeSize * 0.62 - 20,
+        badgeCx,
+        badgeCy,
         baseBadgeSize,
         stampColor
       );
@@ -1895,7 +2053,7 @@
         drawCoverMediaTo(targetCtx, video, vw, vh, w, h, isMirrored());
         drawHeadpieceTo(targetCtx, vw, vh, w, h);
       } else {
-        targetCtx.fillStyle = '#141D17';
+        targetCtx.fillStyle = '#0F1612';
         targetCtx.fillRect(0, 0, w, h);
       }
 
@@ -1933,7 +2091,7 @@
 
     function drawHeadpieceTo(targetCtx, srcW, srcH, w, h) {
       const activeAr = getActiveArSource();
-      if (uploadedPhoto || !useHeadpieceEl.checked || !activeAr || !faceLandmarks) return;
+      if (uploadedPhoto || !arEnabled || !activeAr || !faceLandmarks) return;
 
       const forehead = faceLandmarks[10];
       const chin = faceLandmarks[152];
@@ -1971,7 +2129,6 @@
         targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
         targetCtx.restore();
       } else if (frameStyleIdx === 3) {
-        // WHERE'S WALLY 小帽子：放大並更貼合戴在頭頂
         const drawW = faceW * 1.42;
         const drawH = drawW * (arH / arW);
         const cx = (screenLeft.x + screenRight.x) / 2;
@@ -2077,52 +2234,62 @@
       } catch (_) {}
     }
 
+    // 語言彈出選單交互
+    langTriggerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = langMenu.classList.toggle('open');
+      langTriggerBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    for (const opt of langOptions) {
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyLanguage(opt.dataset.lang);
+        langMenu.classList.remove('open');
+        langTriggerBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!langDropdown.contains(e.target)) {
+        langMenu.classList.remove('open');
+        langTriggerBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+
     soundToggleBtn.addEventListener('click', () => {
       soundEnabled = !soundEnabled;
       soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
       soundToggleBtn.classList.toggle('sound-on', soundEnabled);
     });
 
-    for (const btn of langBtns) {
-      btn.addEventListener('click', () => {
-        applyLanguage(btn.dataset.lang);
-      });
-    }
+    arToggleBtn.addEventListener('click', () => {
+      arEnabled = !arEnabled;
+      arToggleBtn.classList.toggle('ar-active', arEnabled);
+    });
 
     basicFrameBtn.addEventListener('click', () => {
       frameStyleIdx = 0;
       syncFrameUI();
       applyFrameAspect();
-      if (previewMode === 'back' || previewMode === 'combo') {
-        triggerRetroStampAnimation(false);
-      }
     });
 
     cupidFrameBtn.addEventListener('click', () => {
       frameStyleIdx = 1;
       syncFrameUI();
       applyFrameAspect();
-      if (previewMode === 'back' || previewMode === 'combo') {
-        triggerRetroStampAnimation(false);
-      }
     });
 
     bubbleFrameBtn.addEventListener('click', () => {
       frameStyleIdx = 2;
       syncFrameUI();
       applyFrameAspect();
-      if (previewMode === 'back' || previewMode === 'combo') {
-        triggerRetroStampAnimation(false);
-      }
     });
 
     wallyFrameBtn.addEventListener('click', () => {
       frameStyleIdx = 3;
       syncFrameUI();
       applyFrameAspect();
-      if (previewMode === 'back' || previewMode === 'combo') {
-        triggerRetroStampAnimation(false);
-      }
     });
 
     orientBtn.addEventListener('click', () => {
@@ -2133,7 +2300,8 @@
 
     flipCamBtn.addEventListener('click', async () => {
       uploadedPhoto = null;
-      backToCamBtn.style.display = 'none';
+      albumThumbBtn.classList.remove('has-photo');
+      backToCamBtn.classList.remove('visible');
       facingMode = facingMode === 'user' ? 'environment' : 'user';
       faceLandmarks = null;
       await openCameraStream();
@@ -2147,7 +2315,9 @@
         const img = new Image();
         img.onload = () => {
           uploadedPhoto = img;
-          backToCamBtn.style.display = 'inline-flex';
+          albumThumbPreview.src = ev.target.result;
+          albumThumbBtn.classList.add('has-photo');
+          backToCamBtn.classList.add('visible');
         };
         img.src = ev.target.result;
       };
@@ -2157,11 +2327,47 @@
     backToCamBtn.addEventListener('click', () => {
       uploadedPhoto = null;
       uploadPhotoInput.value = '';
-      backToCamBtn.style.display = 'none';
+      albumThumbBtn.classList.remove('has-photo');
+      backToCamBtn.classList.remove('visible');
+    });
+
+    // 拍立得右上角小翻轉鈕
+    cornerFlipBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!isDevelopedReady) return;
+      previewMode = previewMode === 'back' ? 'front' : 'back';
+      updatePreviewModeUI();
+      if (previewMode === 'back') {
+        triggerRetroStampAnimation(true, null, null, false);
+      }
+    });
+
+    // 點擊明信片本體：正面點一下翻到背面；背面點空白處直接隨處蓋章！
+    cardStage.addEventListener('click', (e) => {
+      if (!isDevelopedReady) return;
+      if (e.target === cornerFlipBtn) return;
+
+      if (previewMode === 'front') {
+        previewMode = 'back';
+        updatePreviewModeUI();
+        triggerRetroStampAnimation(true, null, null, false);
+      } else if (previewMode === 'back') {
+        const imgRect = resultImg.getBoundingClientRect();
+        if (imgRect.width > 0 && imgRect.height > 0) {
+          const nx = Math.max(0.08, Math.min(0.92, (e.clientX - imgRect.left) / imgRect.width));
+          const ny = Math.max(0.08, Math.min(0.92, (e.clientY - imgRect.top) / imgRect.height));
+          badgeNormX = nx;
+          badgeNormY = ny;
+          triggerRetroStampAnimation(true, e.clientX, e.clientY, false);
+        }
+      } else if (previewMode === 'combo') {
+        previewMode = 'front';
+        updatePreviewModeUI();
+      }
     });
 
     restampBtn.addEventListener('click', () => {
-      triggerRetroStampAnimation(true);
+      triggerRetroStampAnimation(true, null, null, true);
     });
 
     pickRandomBackDefaults();
@@ -2217,6 +2423,12 @@
 
       frontThumbElement = capturedBaseCanvas;
 
+      // 第一步：重置分步狀態，先讓使用者專注看滑出與顯影過程
+      isDevelopedReady = false;
+      polaroidSheet.classList.remove('ejected', 'developed-ready');
+      backEditorBar.classList.remove('visible');
+      modalActions.classList.remove('revealed');
+
       pickRandomBackDefaults();
       frontCanvasSnapshot = snapCanvas;
       frontDataUrl = snapCanvas.toDataURL('image/png');
@@ -2224,13 +2436,16 @@
       updatePreviewModeUI();
       developStatus.textContent = t.developing;
 
-      polaroidSheet.classList.remove('ejected');
       modal.classList.add('open');
 
       if (developTimer) clearTimeout(developTimer);
+      // 第二步：顯影完成後平滑展開操作列與右上角翻轉鈕
       developTimer = setTimeout(() => {
-        developStatus.textContent = I18N[currentLang].developed;
-      }, 2500);
+        isDevelopedReady = true;
+        polaroidSheet.classList.add('developed-ready');
+        modalActions.classList.add('revealed');
+        updatePreviewModeUI();
+      }, 2200);
 
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
@@ -2239,16 +2454,13 @@
       });
     });
 
-    flipSideBtn.addEventListener('click', () => {
-      previewMode = previewMode === 'back' ? 'front' : 'back';
-      updatePreviewModeUI();
-      if (previewMode === 'back') triggerRetroStampAnimation(true);
-    });
-
     comboSideBtn.addEventListener('click', () => {
-      previewMode = 'combo';
+      if (!isDevelopedReady) return;
+      previewMode = previewMode === 'combo' ? 'front' : 'combo';
       updatePreviewModeUI();
-      triggerRetroStampAnimation(true);
+      if (previewMode === 'combo') {
+        triggerRetroStampAnimation(true, null, null, false);
+      }
     });
 
     postcardNoteInput.addEventListener('input', () => {
@@ -2260,8 +2472,11 @@
 
     closeBtn.addEventListener('click', () => {
       if (developTimer) clearTimeout(developTimer);
+      isDevelopedReady = false;
       modal.classList.remove('open');
-      polaroidSheet.classList.remove('ejected');
+      polaroidSheet.classList.remove('ejected', 'developed-ready');
+      backEditorBar.classList.remove('visible');
+      modalActions.classList.remove('revealed');
     });
 
     saveBtn.addEventListener('click', () => {
