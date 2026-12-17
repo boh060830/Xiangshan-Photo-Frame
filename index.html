@@ -23,7 +23,6 @@
       overflow: hidden;
     }
 
-    /* 1. 極簡頂部列 */
     .top-hud {
       width: 100%;
       max-width: 960px;
@@ -107,7 +106,6 @@
       color: #FFFFFF;
     }
 
-    /* 2. 全幅取景框 */
     .viewfinder-area {
       flex: 1;
       width: 100%;
@@ -145,7 +143,6 @@
       display: block;
     }
 
-    /* 3. 底部操作區 */
     .bottom-camera-deck {
       width: 100%;
       max-width: 560px;
@@ -381,7 +378,6 @@
       transition: none;
     }
 
-    /* 拍完照後的沖洗與編輯彈窗 */
     .modal {
       position: fixed;
       inset: 0;
@@ -827,6 +823,13 @@
       maxAngleDeg: 26,
       minOpacity: 0.84,
       maxOpacity: 0.98
+    };
+
+    const FACEMESH_CONFIG = {
+      deferDelayMs: 1800,
+      trackIntervalMs: 150,
+      maxNumFaces: 1,
+      refineLandmarks: false
     };
 
     const I18N = {
@@ -2299,9 +2302,11 @@
       });
     }
 
-    let faceMeshStarted = false;
+    let faceMeshInitStarted = false;
+    let faceMeshTrackStarted = false;
     let faceMeshInstance = null;
     let isSendingFaceFrame = false;
+    let faceMeshDeferTimer = null;
 
     async function openCameraStream() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
@@ -2329,35 +2334,61 @@
       }
     }
 
-    async function initCameraAndAR() {
-      await openCameraStream();
+    function runFaceMeshTrackLoop() {
+      if (faceMeshTrackStarted) return;
+      faceMeshTrackStarted = true;
 
-      if (faceMeshStarted) return;
-      faceMeshStarted = true;
+      async function track() {
+        if (!uploadedPhoto && arEnabled && video.readyState >= 2 && faceMeshInstance && !isSendingFaceFrame) {
+          isSendingFaceFrame = true;
+          try {
+            await faceMeshInstance.send({ image: video });
+          } catch (_) {}
+          isSendingFaceFrame = false;
+        }
+        setTimeout(track, FACEMESH_CONFIG.trackIntervalMs);
+      }
+      track();
+    }
+
+    async function ensureFaceMeshLoaded() {
+      if (!arEnabled) return;
+      if (faceMeshInstance) {
+        runFaceMeshTrackLoop();
+        return;
+      }
+      if (faceMeshInitStarted) return;
+      faceMeshInitStarted = true;
+
       try {
         await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js');
         if (typeof window.FaceMesh === 'function') {
           faceMeshInstance = new window.FaceMesh({
             locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
           });
-          faceMeshInstance.setOptions({ maxNumFaces: 1, refineLandmarks: true });
+          faceMeshInstance.setOptions({
+            maxNumFaces: FACEMESH_CONFIG.maxNumFaces,
+            refineLandmarks: FACEMESH_CONFIG.refineLandmarks
+          });
           faceMeshInstance.onResults((res) => {
             faceLandmarks = (res.multiFaceLandmarks && res.multiFaceLandmarks[0]) || null;
           });
-
-          async function track() {
-            if (!uploadedPhoto && arEnabled && video.readyState >= 2 && faceMeshInstance && !isSendingFaceFrame) {
-              isSendingFaceFrame = true;
-              try {
-                await faceMeshInstance.send({ image: video });
-              } catch (_) {}
-              isSendingFaceFrame = false;
-            }
-            setTimeout(track, 90);
-          }
-          track();
+          runFaceMeshTrackLoop();
         }
       } catch (_) {}
+    }
+
+    function scheduleDeferredFaceMesh() {
+      if (!arEnabled || faceMeshInstance || faceMeshInitStarted) return;
+      if (faceMeshDeferTimer) clearTimeout(faceMeshDeferTimer);
+      faceMeshDeferTimer = setTimeout(() => {
+        ensureFaceMeshLoaded();
+      }, FACEMESH_CONFIG.deferDelayMs);
+    }
+
+    async function initCameraAndAR() {
+      await openCameraStream();
+      scheduleDeferredFaceMesh();
     }
 
     langTriggerBtn.addEventListener('click', (e) => {
@@ -2391,7 +2422,15 @@
     arToggleBtn.addEventListener('click', () => {
       arEnabled = !arEnabled;
       arToggleBtn.classList.toggle('ar-active', arEnabled);
-      if (!arEnabled) faceLandmarks = null;
+      if (!arEnabled) {
+        faceLandmarks = null;
+        if (faceMeshDeferTimer) {
+          clearTimeout(faceMeshDeferTimer);
+          faceMeshDeferTimer = null;
+        }
+      } else {
+        ensureFaceMeshLoaded();
+      }
     });
 
     basicFrameBtn.addEventListener('click', () => {
