@@ -436,7 +436,7 @@
     }
     .modal.open { display: flex; }
 
-    /* 集章地圖 Modal */
+    /* 集章地圖 Modal（map.png 互動底圖） */
     .stamp-map-card {
       width: 100%;
       max-width: 440px;
@@ -477,19 +477,53 @@
       padding: 3px 10px;
     }
     .stamp-map-canvas {
+      position: relative;
+      width: 100%;
       background: #EFE7D6;
       border: 1px solid #CBB99E;
       border-radius: 12px;
-      padding: 6px;
+      overflow: hidden;
     }
-    .stamp-map-svg {
+    .stamp-map-img {
       width: 100%;
       height: auto;
       display: block;
     }
-    .map-node { cursor: pointer; }
-    .map-node-ring { transition: transform 0.15s ease; transform-origin: center; }
-    .map-node:active .map-node-ring { opacity: 0.8; }
+    .stamp-pin-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+    .map-pin-btn {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 2px solid #FFFFFF;
+      background: rgba(250, 245, 235, 0.92);
+      color: #6B5744;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      pointer-events: auto;
+      padding: 0;
+      transition: transform 0.15s ease;
+    }
+    .map-pin-btn:active {
+      transform: translate(-50%, -50%) scale(0.9);
+    }
+    .map-pin-btn.collected {
+      color: #FFFFFF;
+    }
+    .map-pin-btn.active {
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95), 0 0 12px rgba(217, 91, 130, 0.9);
+      transform: translate(-50%, -50%) scale(1.16);
+    }
 
     .stamp-grid {
       display: grid;
@@ -903,10 +937,10 @@
     <button type="button" class="spot-sim-btn" data-spot-mode="proposal"><span>💍 求婚平台</span><span>85m</span></button>
     <button type="button" class="spot-sim-btn" data-spot-mode="chaoran"><span>🌿 超然亭・一線天</span><span>85m</span></button>
     <button type="button" class="spot-sim-btn" data-spot-mode="yongchungang"><span>🌄 永春崗平台</span><span>85m</span></button>
-    <button type="button" class="spot-sim-btn" data-spot-mode="yongchunting"><span>Pavilion 永春亭</span><span>85m</span></button>
+    <button type="button" class="spot-sim-btn" data-spot-mode="yongchunting"><span>🏮 永春亭</span><span>85m</span></button>
   </div>
 
-  <!-- 象山集章地圖 Modal -->
+  <!-- 象山集章地圖 Modal（map.png 互動底圖） -->
   <div id="stampMapModal" class="modal">
     <div class="stamp-map-card">
       <div class="stamp-map-header">
@@ -915,7 +949,8 @@
       </div>
 
       <div class="stamp-map-canvas">
-        <svg id="stampMapSvg" class="stamp-map-svg" viewBox="0 0 360 220" aria-label="象山步道集章路線圖"></svg>
+        <img src="map.png" alt="象山步道集章地圖" class="stamp-map-img" />
+        <div id="stampPinLayer" class="stamp-pin-layer"></div>
       </div>
 
       <div class="stamp-grid" id="stampGrid"></div>
@@ -1040,7 +1075,18 @@
     const GPS_ACCURACY_LIMIT_M = 65;
     const COLLECTED_STORAGE_KEY = 'xiangshan_collected_spots_v1';
 
-    // 象山 7 大集章景點（統一 85m 解鎖半徑，含集章地圖 SVG 座標）
+    // 7 大景點在 map.png 上的百分比座標
+    const SPOT_MAP_POS = {
+      trailhead:    { x: 5.5,  y: 53.5 }, // 象山入口
+      viewpoint:    { x: 22.8, y: 20.5 }, // 煙火平台（攝影平台）
+      yongchunting: { x: 34.8, y: 38.5 }, // 永春亭
+      boulders:     { x: 38.2, y: 66.8 }, // 六巨石觀景台
+      proposal:     { x: 49.5, y: 60.5 }, // 象山峰旁（求婚平台）
+      chaoran:      { x: 60.2, y: 54.0 }, // 超然亭
+      yongchungang: { x: 69.5, y: 22.5 }  // 永春崗平台
+    };
+
+    // 象山 7 大集章景點（統一 85m 解鎖半徑）
     const XIANGSHAN_SPOTS = [
       {
         id: 'trailhead',
@@ -1050,8 +1096,6 @@
         color: '#2F6F4E',
         postmarkCode: 'TRAILHEAD',
         icon: '⛰️',
-        mapX: 44,
-        mapY: 162,
         names: { zh: '步道起點', en: 'TRAILHEAD', ja: '登山口', ko: '들머리' }
       },
       {
@@ -1062,8 +1106,6 @@
         color: '#6E4C77',
         postmarkCode: 'VIEWPOINT',
         icon: '📷',
-        mapX: 112,
-        mapY: 142,
         names: { zh: '攝影平台', en: 'VIEWPOINT', ja: '撮影デッキ', ko: '전망대' }
       },
       {
@@ -1074,8 +1116,6 @@
         color: '#8C4A27',
         postmarkCode: 'BOULDERS',
         icon: '🪨',
-        mapX: 148,
-        mapY: 96,
         names: { zh: '六巨石', en: 'SIX BOULDERS', ja: '六巨石', ko: '육거석' }
       },
       {
@@ -1086,8 +1126,6 @@
         color: '#C85A7C',
         postmarkCode: 'PROPOSAL',
         icon: '💍',
-        mapX: 204,
-        mapY: 74,
         names: { zh: '求婚平台', en: 'PROPOSAL DECK', ja: 'プロポーズ台', ko: '프러포즈 전망대' }
       },
       {
@@ -1098,8 +1136,6 @@
         color: '#3B6E5C',
         postmarkCode: 'CHAORAN',
         icon: '🌿',
-        mapX: 248,
-        mapY: 108,
         names: { zh: '超然亭・一線天', en: 'CHAORAN PAVILION', ja: '超然亭', ko: '초연정' }
       },
       {
@@ -1110,8 +1146,6 @@
         color: '#4A7B88',
         postmarkCode: 'YONGCHUNGANG',
         icon: '🌄',
-        mapX: 292,
-        mapY: 148,
         names: { zh: '永春崗平台', en: 'YONGCHUNGANG', ja: '永春崗デッキ', ko: '융춘강 전망대' }
       },
       {
@@ -1122,8 +1156,6 @@
         color: '#9C6B45',
         postmarkCode: 'YONGCHUNTING',
         icon: '🏮',
-        mapX: 320,
-        mapY: 178,
         names: { zh: '永春亭', en: 'YONGCHUN PAVILION', ja: '永春亭', ko: '융춘정' }
       }
     ];
@@ -1324,7 +1356,7 @@
     const stampMapModal = document.getElementById('stampMapModal');
     const stampMapTitle = document.getElementById('stampMapTitle');
     const stampMapCount = document.getElementById('stampMapCount');
-    const stampMapSvg = document.getElementById('stampMapSvg');
+    const stampPinLayer = document.getElementById('stampPinLayer');
     const stampGrid = document.getElementById('stampGrid');
     const stampMapHint = document.getElementById('stampMapHint');
     const resetStampsBtn = document.getElementById('resetStampsBtn');
@@ -1461,44 +1493,34 @@
       resetStampsBtn.textContent = t.mapReset;
       closeStampMapBtn.textContent = t.mapClose;
 
-      // 繪製 SVG 步道連線與節點
-      const pts = XIANGSHAN_SPOTS.map((s) => `${s.mapX},${s.mapY}`).join(' ');
-      let svgHtml = `
-        <path d="M 10 195 Q 95 45 190 58 T 350 190" fill="none" stroke="rgba(58,90,67,0.12)" stroke-width="26" stroke-linecap="round" />
-        <polyline points="${pts}" fill="none" stroke="#8B5E3C" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round" />
-        <text x="16" y="24" font-size="10" fill="#6B5744" font-weight="700">XIANGSHAN TRAIL STAMP MAP</text>
-      `;
-
-      for (const spot of XIANGSHAN_SPOTS) {
+      stampPinLayer.innerHTML = XIANGSHAN_SPOTS.map((spot) => {
+        const pos = SPOT_MAP_POS[spot.id] || { x: 50, y: 50 };
         const isCollected = collectedSpotIds.has(spot.id);
         const isActive = unlockedSpot && unlockedSpot.id === spot.id;
         const label = spot.names[currentLang] || spot.names.zh;
-        const shortLabel = label.length > 6 ? label.slice(0, 6) : label;
-        const fill = isCollected ? spot.color : '#FAF5EB';
-        const stroke = isActive ? '#D95B82' : isCollected ? spot.color : '#A39278';
-        const textFill = isCollected ? '#FFFFFF' : '#6B5744';
-        const labelY = spot.mapY > 130 ? spot.mapY + 25 : spot.mapY - 19;
+        const bgStyle = isCollected ? `background:${spot.color}; border-color:#FFFFFF;` : '';
 
-        svgHtml += `
-          <g class="map-node" data-map-spot="${spot.id}">
-            ${isActive ? `<circle cx="${spot.mapX}" cy="${spot.mapY}" r="18" fill="none" stroke="${spot.color}" stroke-width="2" opacity="0.55" />` : ''}
-            <circle class="map-node-ring" cx="${spot.mapX}" cy="${spot.mapY}" r="13" fill="${fill}" stroke="${stroke}" stroke-width="${isCollected ? 2.5 : 1.8}" />
-            <text x="${spot.mapX}" y="${spot.mapY + 4}" text-anchor="middle" font-size="11" fill="${textFill}" font-weight="700">${isCollected ? '✓' : '○'}</text>
-            <text x="${spot.mapX}" y="${labelY}" text-anchor="middle" font-size="9.5" fill="#2B241D" font-weight="700">${shortLabel}</text>
-          </g>
+        return `
+          <button
+            type="button"
+            class="map-pin-btn ${isCollected ? 'collected' : ''} ${isActive ? 'active' : ''}"
+            style="left:${pos.x}%; top:${pos.y}%; ${bgStyle}"
+            data-map-spot="${spot.id}"
+            title="${label}"
+          >
+            ${isCollected ? '✓' : spot.icon}
+          </button>
         `;
-      }
-      stampMapSvg.innerHTML = svgHtml;
+      }).join('');
 
-      stampMapSvg.querySelectorAll('.map-node').forEach((node) => {
-        node.addEventListener('click', () => {
-          const spotId = node.getAttribute('data-map-spot');
+      stampPinLayer.querySelectorAll('.map-pin-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const spotId = btn.getAttribute('data-map-spot');
           setSpotSelectionMode(spotId);
           stampMapModal.classList.remove('open');
         });
       });
 
-      // 下方印章清單卡片
       stampGrid.innerHTML = XIANGSHAN_SPOTS.map((spot) => {
         const isCollected = collectedSpotIds.has(spot.id);
         const isActive = unlockedSpot && unlockedSpot.id === spot.id;
@@ -2261,7 +2283,6 @@
       faceMeshDeferTimer = setTimeout(() => ensureFaceMeshLoaded(), FACEMESH_CONFIG.deferDelayMs);
     }
 
-    // 事件綁定
     stampMapBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       spotSimPanel.classList.remove('open');
