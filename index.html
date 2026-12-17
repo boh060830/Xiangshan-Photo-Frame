@@ -93,7 +93,7 @@
       position: fixed;
       top: calc(max(10px, env(safe-area-inset-top)) + 44px);
       right: 14px;
-      width: 236px;
+      width: 248px;
       max-height: 68dvh;
       overflow-y: auto;
       background: rgba(20, 31, 24, 0.97);
@@ -1266,14 +1266,14 @@
     };
 
     const XIANGSHAN_SPOTS = [
-      { id: 'trailhead', lat: 25.02737, lng: 121.57077, radiusMeters: 85, color: '#2F5740', postmarkCode: 'TRAILHEAD', icon: '⛰️', names: { zh: '步道起點', en: 'TRAILHEAD', ja: '登山口', ko: '들머리' } },
-      { id: 'viewpoint', lat: 25.02645, lng: 121.57465, radiusMeters: 85, color: '#5A3E63', postmarkCode: 'FIREWORKS', icon: '🎆', names: { zh: '煙火平台', en: 'FIREWORKS DECK', ja: '花火デッキ', ko: '불꽃 전망대' } },
-      { id: 'shooterdeck', lat: 25.0247, lng: 121.5732, radiusMeters: 85, color: '#4A633C', postmarkCode: 'SHOOTERDECK', icon: '📸', names: { zh: '攝手平台', en: 'SHOOTER DECK', ja: 'シューターデッキ', ko: '슈터 전망대' } },
-      { id: 'boulders', lat: 25.02685, lng: 121.57385, radiusMeters: 85, color: '#753B1E', postmarkCode: 'BOULDERS', icon: '🪨', names: { zh: '六巨石', en: 'SIX BOULDERS', ja: '六巨石', ko: '육거석' } },
-      { id: 'proposal', lat: 25.02705, lng: 121.57545, radiusMeters: 85, color: '#A34361', postmarkCode: 'PROPOSAL', icon: '💍', names: { zh: '求婚平台', en: 'PROPOSAL DECK', ja: 'プロポーズ台', ko: '프러포즈 전망대' } },
-      { id: 'chaoran', lat: 25.027222, lng: 121.576112, radiusMeters: 85, color: '#2E594A', postmarkCode: 'CHAORAN', icon: '🌿', names: { zh: '超然亭・一線天', en: 'CHAORAN PAVILION', ja: '超然亭', ko: '초연정' } },
-      { id: 'yongchungang', lat: 25.028041, lng: 121.57678, radiusMeters: 85, color: '#39626E', postmarkCode: 'YONGCHUNGANG', icon: '🌄', names: { zh: '永春崗平台', en: 'YONGCHUNGANG', ja: '永春崗デッキ', ko: '융춘강 전망대' } },
-      { id: 'yongchunting', lat: 25.02855, lng: 121.57745, radiusMeters: 85, color: '#7D5132', postmarkCode: 'YONGCHUNTING', icon: '🏮', names: { zh: '永春亭', en: 'YONGCHUN PAVILION', ja: '永春亭', ko: '융춘정' } }
+      { id: 'trailhead',    lat: 25.02737,  lng: 121.57077,  radiusMeters: 85, color: '#2F5740', postmarkCode: 'TRAILHEAD',       icon: '⛰️', names: { zh: '步道起點',       en: 'TRAILHEAD',          ja: '登山口',         ko: '들머리' } },
+      { id: 'shooterdeck',  lat: 25.0247,   lng: 121.5732,   radiusMeters: 85, color: '#4A633C', postmarkCode: 'SHOOTERDECK',     icon: '📸', names: { zh: '攝手平台',       en: 'SHOOTER DECK',       ja: 'シューターデッキ', ko: '슈터 전망대' } },
+      { id: 'boulders',     lat: 25.02685,  lng: 121.57385,  radiusMeters: 85, color: '#753B1E', postmarkCode: 'BOULDERS',        icon: '🪨', names: { zh: '六巨石',         en: 'SIX BOULDERS',       ja: '六巨石',         ko: '육거석' } },
+      { id: 'proposal',     lat: 25.02705,  lng: 121.57545,  radiusMeters: 85, color: '#A34361', postmarkCode: 'XIANGSHAN PEAK',  icon: '🏔️', names: { zh: '象山峰平台',     en: 'XIANGSHAN PEAK',     ja: '象山峰デッキ',     ko: '샹산봉 전망대' } },
+      { id: 'yongchunting', lat: 25.02855,  lng: 121.57745,  radiusMeters: 85, color: '#7D5132', postmarkCode: 'YONGCHUNTING',    icon: '🏮', names: { zh: '永春亭',         en: 'YONGCHUN PAVILION',  ja: '永春亭',         ko: '융춘정' } },
+      { id: 'viewpoint',    lat: 25.02645,  lng: 121.57465,  radiusMeters: 85, color: '#5A3E63', postmarkCode: 'FIREWORKS',       icon: '🎆', names: { zh: '煙火平台',       en: 'FIREWORKS DECK',     ja: '花火デッキ',       ko: '불꽃 전망대' } },
+      { id: 'chaoran',      lat: 25.027222, lng: 121.576112, radiusMeters: 85, color: '#2E594A', postmarkCode: 'CHAORAN',         icon: '🌿', names: { zh: '超然亭・一線天', en: 'CHAORAN PAVILION',   ja: '超然亭',         ko: '초연정' } },
+      { id: 'yongchungang', lat: 25.028041, lng: 121.57678,  radiusMeters: 85, color: '#39626E', postmarkCode: 'YONGCHUNGANG',    icon: '🌄', names: { zh: '永春崗平台',     en: 'YONGCHUNGANG',       ja: '永春崗デッキ',     ko: '융춘강 전망대' } }
     ];
 
     const I18N = {
@@ -1764,12 +1764,13 @@
       spotSimList.style.flexDirection = 'column';
       spotSimList.style.gap = '4px';
 
-      spotSimList.innerHTML = XIANGSHAN_SPOTS.map((spot) => {
+      spotSimList.innerHTML = XIANGSHAN_SPOTS.map((spot, idx) => {
         const isActive = spotMode === spot.id;
+        const num = String(idx + 1).padStart(2, '0');
         const label = spot.names[currentLang] || spot.names.zh;
         return `
           <button type="button" class="spot-sim-btn ${isActive ? 'active' : ''}" data-spot-mode="${spot.id}">
-            <span>${spot.icon} ${label}</span>
+            <span>${num} ${spot.icon} ${label}</span>
             <span>${spot.radiusMeters}m</span>
           </button>
         `;
@@ -2054,11 +2055,12 @@
       resetStampsBtn.textContent = t.mapReset;
       closeStampMapBtn.textContent = t.mapClose;
 
-      stampPinLayer.innerHTML = XIANGSHAN_SPOTS.map((spot) => {
+      stampPinLayer.innerHTML = XIANGSHAN_SPOTS.map((spot, idx) => {
         const pos = SPOT_MAP_POS[spot.id] || { x: 50, y: 50 };
         const isCollected = collectedSpotIds.has(spot.id);
         const isActive = unlockedSpot && unlockedSpot.id === spot.id;
-        const label = spot.names[currentLang] || spot.names.zh;
+        const num = String(idx + 1).padStart(2, '0');
+        const label = `${num} ${spot.names[currentLang] || spot.names.zh}`;
         const bgStyle = isCollected ? `background:${spot.color}; border-color:#FFFFFF;` : '';
 
         return `
@@ -2069,7 +2071,7 @@
             data-map-spot="${spot.id}"
             title="${label}"
           >
-            ${isCollected ? '✓' : spot.icon}
+            ${isCollected ? '✓' : num}
           </button>
         `;
       }).join('');
@@ -2082,15 +2084,16 @@
         });
       });
 
-      stampGrid.innerHTML = XIANGSHAN_SPOTS.map((spot) => {
+      stampGrid.innerHTML = XIANGSHAN_SPOTS.map((spot, idx) => {
         const isCollected = collectedSpotIds.has(spot.id);
         const isActive = unlockedSpot && unlockedSpot.id === spot.id;
+        const num = String(idx + 1).padStart(2, '0');
         const name = spot.names[currentLang] || spot.names.zh;
         return `
           <button type="button" class="stamp-grid-item ${isCollected ? 'collected' : ''} ${isActive ? 'current-active' : ''}" data-grid-spot="${spot.id}">
-            <span class="stamp-dot" style="${isCollected ? `background:${spot.color}; border-color:${spot.color};` : ''}">${isCollected ? '✓' : spot.icon}</span>
+            <span class="stamp-dot" style="${isCollected ? `background:${spot.color}; border-color:${spot.color};` : ''}">${isCollected ? '✓' : num}</span>
             <span class="stamp-info">
-              <span class="stamp-name">${name}</span>
+              <span class="stamp-name">${num} ${name}</span>
               <span class="stamp-meta">${isCollected ? t.collectedLabel : t.uncollectedLabel}</span>
             </span>
           </button>
