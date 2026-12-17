@@ -1248,6 +1248,7 @@
     const GPS_ACCURACY_LIMIT_M = 65;
     const COLLECTED_STORAGE_KEY = 'xiangshan_collected_spots_v1';
     const SPOT_PHOTOS_STORAGE_KEY = 'xiangshan_spot_photos_v1';
+    const LAST_PHOTO_STORAGE_KEY = 'xiangshan_last_frameless_photo_v1';
     const CERT_SERIAL_STORAGE_KEY = 'xiangshan_cert_num_serial_v1';
     const DAILY_COMPLETION_COUNT_PREFIX = 'xiangshan_daily_finisher_seq_';
 
@@ -1485,6 +1486,22 @@
       try {
         localStorage.setItem(SPOT_PHOTOS_STORAGE_KEY, JSON.stringify(spotPhotosMap));
       } catch (_) {}
+    }
+
+    function saveLastFramelessPhoto(dataUrl) {
+      if (!dataUrl) return;
+      spotPhotosMap.__latest = dataUrl;
+      try {
+        localStorage.setItem(LAST_PHOTO_STORAGE_KEY, dataUrl);
+      } catch (_) {}
+    }
+
+    function loadLastFramelessPhoto() {
+      try {
+        return localStorage.getItem(LAST_PHOTO_STORAGE_KEY) || null;
+      } catch (_) {
+        return null;
+      }
     }
 
     function captureFramelessSpotThumbnail() {
@@ -1889,10 +1906,13 @@
       g.fillStyle = '#F3ECE0';
       g.fillRect(m, m, innerW, innerH);
 
-      // 背景：各景點無框顯影照片拼貼
-      const spotImgPromises = XIANGSHAN_SPOTS.map((s) => loadImagePromise(spotPhotosMap[s.id]));
-      const loadedSpotImgs = await Promise.all(spotImgPromises);
-      const validImgs = loadedSpotImgs.filter(Boolean);
+      // 背景：各景點無框顯影照片拼貼（含最近一次照片備援）
+      const latestPhoto = spotPhotosMap.__latest || loadLastFramelessPhoto();
+      const spotImgPromises = XIANGSHAN_SPOTS.map((s) => loadImagePromise(spotPhotosMap[s.id] || latestPhoto));
+      const loadedSpotImgs = (await Promise.all(spotImgPromises)).filter(Boolean);
+      const validImgs = loadedSpotImgs.length > 0
+        ? loadedSpotImgs
+        : (latestPhoto ? [await loadImagePromise(latestPhoto)].filter(Boolean) : []);
 
       g.save();
       g.beginPath();
@@ -1904,8 +1924,8 @@
         const bgRows = 4;
         const cellW = innerW / bgCols;
         const cellH = innerH / bgRows;
-        g.globalAlpha = 0.22;
-        g.filter = 'sepia(0.75) contrast(0.95) brightness(1.06) saturate(0.55) blur(1.4px)';
+        g.globalAlpha = 0.38;
+        g.filter = 'sepia(0.65) contrast(0.98) brightness(1.04) saturate(0.62) blur(1.2px)';
         for (let i = 0; i < bgCols * bgRows; i++) {
           const img = loadedSpotImgs[i] || validImgs[i % validImgs.length];
           if (!img) continue;
@@ -1930,9 +1950,9 @@
       }
 
       const veil = g.createLinearGradient(0, m, 0, c.height - m);
-      veil.addColorStop(0, 'rgba(246, 240, 229, 0.72)');
-      veil.addColorStop(0.5, 'rgba(243, 236, 224, 0.60)');
-      veil.addColorStop(1, 'rgba(241, 232, 217, 0.78)');
+      veil.addColorStop(0, 'rgba(246, 240, 229, 0.58)');
+      veil.addColorStop(0.5, 'rgba(243, 236, 224, 0.38)');
+      veil.addColorStop(1, 'rgba(241, 232, 217, 0.62)');
       g.fillStyle = veil;
       g.fillRect(m, m, innerW, innerH);
       g.restore();
@@ -2895,6 +2915,7 @@
       spotPhotosMap = {};
       try {
         localStorage.removeItem(SPOT_PHOTOS_STORAGE_KEY);
+        localStorage.removeItem(LAST_PHOTO_STORAGE_KEY);
         localStorage.removeItem(CERT_SERIAL_STORAGE_KEY);
       } catch (_) {}
       renderStampMap();
@@ -3047,9 +3068,12 @@
       flashLayer.classList.add('active');
       requestAnimationFrame(() => setTimeout(() => flashLayer.classList.remove('active'), 60));
 
-      if (unlockedSpot) {
-        const framelessThumb = captureFramelessSpotThumbnail();
-        if (framelessThumb) saveSpotPhoto(unlockedSpot.id, framelessThumb);
+      const framelessThumb = captureFramelessSpotThumbnail();
+      if (framelessThumb) {
+        saveLastFramelessPhoto(framelessThumb);
+        if (unlockedSpot) {
+          saveSpotPhoto(unlockedSpot.id, framelessThumb);
+        }
       }
 
       const orientKey = isPortrait ? 'portrait' : 'landscape';
