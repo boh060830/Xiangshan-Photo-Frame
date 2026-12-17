@@ -591,14 +591,17 @@
     .stamp-map-canvas {
       position: relative;
       width: 100%;
+      height: 230px; /* 固定視窗高度，不滑動直接裁切 */
+      overflow: hidden;
       background: #EFE7D6;
       border: 1px solid #CBB99E;
       border-radius: 12px;
-      overflow: hidden;
     }
     .stamp-map-img {
       width: 100%;
-      height: auto;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 50%;
       display: block;
     }
     .stamp-pin-layer {
@@ -1083,7 +1086,7 @@
     <div id="spotSimList"></div>
   </div>
 
-  <!-- 象山集章地圖 Modal（map.png 互動底圖） -->
+  <!-- 象山集章地圖 Modal（map.png 固定裁切底圖） -->
   <div id="stampMapModal" class="modal">
     <div class="stamp-map-card">
       <div class="stamp-map-header">
@@ -1098,7 +1101,7 @@
         <button type="button" class="finisher-cert-btn" id="openCertBtn">🏆 全制霸證書</button>
       </div>
 
-      <div class="stamp-map-canvas">
+      <div class="stamp-map-canvas" id="stampMapCanvas">
         <img id="stampMapImg" alt="象山步道集章地圖" class="stamp-map-img" loading="lazy" />
         <div id="stampPinLayer" class="stamp-pin-layer"></div>
       </div>
@@ -1641,6 +1644,7 @@
     const stampMapBtn = document.getElementById('stampMapBtn');
     const stampMapBtnText = document.getElementById('stampMapBtnText');
     const stampMapModal = document.getElementById('stampMapModal');
+    const stampMapCanvas = document.getElementById('stampMapCanvas');
     const stampMapImg = document.getElementById('stampMapImg');
     const stampMapTitle = document.getElementById('stampMapTitle');
     const stampMapCount = document.getElementById('stampMapCount');
@@ -2048,6 +2052,30 @@
       return c.toDataURL('image/png');
     }
 
+    function getCoverAdjustedPinPos(pos) {
+      if (!pos) return { x: 50, y: 50 };
+      const cw = stampMapCanvas ? stampMapCanvas.clientWidth : 0;
+      const ch = stampMapCanvas ? stampMapCanvas.clientHeight : 0;
+      const iw = stampMapImg ? (stampMapImg.naturalWidth || 0) : 0;
+      const ih = stampMapImg ? (stampMapImg.naturalHeight || 0) : 0;
+      if (!cw || !ch || !iw || !ih) return { x: pos.x, y: pos.y };
+
+      const containerRatio = cw / ch;
+      const imgRatio = iw / ih;
+
+      if (imgRatio > containerRatio) {
+        const renderedW = ch * imgRatio;
+        const cropLeft = (renderedW - cw) / 2;
+        const px = (pos.x / 100) * renderedW - cropLeft;
+        return { x: (px / cw) * 100, y: pos.y };
+      } else {
+        const renderedH = cw / imgRatio;
+        const cropTop = (renderedH - ch) / 2;
+        const py = (pos.y / 100) * renderedH - cropTop;
+        return { x: pos.x, y: (py / ch) * 100 };
+      }
+    }
+
     function renderStampMap() {
       const t = I18N[currentLang];
       const total = XIANGSHAN_SPOTS.length;
@@ -2071,7 +2099,8 @@
       closeStampMapBtn.textContent = t.mapClose;
 
       stampPinLayer.innerHTML = XIANGSHAN_SPOTS.map((spot, idx) => {
-        const pos = SPOT_MAP_POS[spot.id] || { x: 50, y: 50 };
+        const rawPos = SPOT_MAP_POS[spot.id] || { x: 50, y: 50 };
+        const pos = getCoverAdjustedPinPos(rawPos);
         const isCollected = collectedSpotIds.has(spot.id);
         const isActive = unlockedSpot && unlockedSpot.id === spot.id;
         const num = String(idx + 1).padStart(2, '0');
@@ -2897,6 +2926,10 @@
       faceMeshDeferTimer = setTimeout(() => ensureFaceMeshLoaded(), FACEMESH_CONFIG.deferDelayMs);
     }
 
+    stampMapImg.addEventListener('load', () => {
+      renderStampMap();
+    });
+
     stampMapBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       spotSimPanel.classList.remove('open');
@@ -2905,8 +2938,8 @@
         stampMapImg.src = 'map.png';
       }
       startGpsTracking();
-      renderStampMap();
       stampMapModal.classList.add('open');
+      requestAnimationFrame(() => renderStampMap());
     });
     closeStampMapBtn.addEventListener('click', () => stampMapModal.classList.remove('open'));
     resetStampsBtn.addEventListener('click', () => {
