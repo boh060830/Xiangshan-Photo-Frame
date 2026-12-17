@@ -932,12 +932,12 @@
     </button>
     <button type="button" class="spot-sim-btn" data-spot-mode="trailhead"><span>⛰️ 步道起點</span><span>85m</span></button>
     <button type="button" class="spot-sim-btn" data-spot-mode="viewpoint"><span>🎆 煙火平台</span><span>85m</span></button>
+    <button type="button" class="spot-sim-btn" data-spot-mode="shooterdeck"><span>📸 攝手平台</span><span>85m</span></button>
     <button type="button" class="spot-sim-btn" data-spot-mode="boulders"><span>🪨 六巨石</span><span>85m</span></button>
     <button type="button" class="spot-sim-btn" data-spot-mode="proposal"><span>💍 求婚平台</span><span>85m</span></button>
     <button type="button" class="spot-sim-btn" data-spot-mode="chaoran"><span>🌿 超然亭・一線天</span><span>85m</span></button>
     <button type="button" class="spot-sim-btn" data-spot-mode="yongchungang"><span>🌄 永春崗平台</span><span>85m</span></button>
     <button type="button" class="spot-sim-btn" data-spot-mode="yongchunting"><span>🏮 永春亭</span><span>85m</span></button>
-    <button type="button" class="spot-sim-btn" data-spot-mode="shooterdeck"><span>📸 攝手平台</span><span>85m</span></button>
   </div>
 
   <!-- 象山集章地圖 Modal（map.png 互動底圖） -->
@@ -1075,26 +1075,27 @@
     const GPS_ACCURACY_LIMIT_M = 65;
     const COLLECTED_STORAGE_KEY = 'xiangshan_collected_spots_v1';
 
+    // 8 大景點在 map.png 上的百分比座標（攝手平台位於入口至六巨石中間岔路）
     const SPOT_MAP_POS = {
-      trailhead:    { x: 5.5,  y: 53.5 },
+      trailhead:    { x: 5.5,  y: 53.5 }, // 象山入口
       viewpoint:    { x: 22.8, y: 20.5 }, // 煙火平台
-      yongchunting: { x: 34.8, y: 38.5 },
-      boulders:     { x: 38.2, y: 66.8 },
-      proposal:     { x: 49.5, y: 60.5 },
-      chaoran:      { x: 60.2, y: 54.0 },
-      yongchungang: { x: 69.5, y: 22.5 },
-      shooterdeck:  { x: 56.0, y: 31.0 }  // 攝手平台（可依實際位置微調）
+      shooterdeck:  { x: 24.5, y: 61.5 }, // 攝手平台（入口到六巨石中間岔路）
+      yongchunting: { x: 34.8, y: 38.5 }, // 永春亭
+      boulders:     { x: 38.2, y: 66.8 }, // 六巨石觀景台
+      proposal:     { x: 49.5, y: 60.5 }, // 求婚平台
+      chaoran:      { x: 60.2, y: 54.0 }, // 超然亭・一線天
+      yongchungang: { x: 69.5, y: 22.5 }  // 永春崗平台
     };
 
     const XIANGSHAN_SPOTS = [
       { id: 'trailhead', lat: 25.02737, lng: 121.57077, radiusMeters: 85, color: '#2F6F4E', postmarkCode: 'TRAILHEAD', icon: '⛰️', names: { zh: '步道起點', en: 'TRAILHEAD', ja: '登山口', ko: '들머리' } },
       { id: 'viewpoint', lat: 25.02645, lng: 121.57465, radiusMeters: 85, color: '#6E4C77', postmarkCode: 'FIREWORKS', icon: '🎆', names: { zh: '煙火平台', en: 'FIREWORKS DECK', ja: '花火デッキ', ko: '불꽃 전망대' } },
+      { id: 'shooterdeck', lat: 25.0247, lng: 121.5732, radiusMeters: 85, color: '#5A7A4A', postmarkCode: 'SHOOTERDECK', icon: '📸', names: { zh: '攝手平台', en: 'SHOOTER DECK', ja: 'シューターデッキ', ko: '슈터 전망대' } },
       { id: 'boulders', lat: 25.02685, lng: 121.57385, radiusMeters: 85, color: '#8C4A27', postmarkCode: 'BOULDERS', icon: '🪨', names: { zh: '六巨石', en: 'SIX BOULDERS', ja: '六巨石', ko: '육거석' } },
       { id: 'proposal', lat: 25.02705, lng: 121.57545, radiusMeters: 85, color: '#C85A7C', postmarkCode: 'PROPOSAL', icon: '💍', names: { zh: '求婚平台', en: 'PROPOSAL DECK', ja: 'プロポーズ台', ko: '프러포즈 전망대' } },
       { id: 'chaoran', lat: 25.027222, lng: 121.576112, radiusMeters: 85, color: '#3B6E5C', postmarkCode: 'CHAORAN', icon: '🌿', names: { zh: '超然亭・一線天', en: 'CHAORAN PAVILION', ja: '超然亭', ko: '초연정' } },
       { id: 'yongchungang', lat: 25.028041, lng: 121.57678, radiusMeters: 85, color: '#4A7B88', postmarkCode: 'YONGCHUNGANG', icon: '🌄', names: { zh: '永春崗平台', en: 'YONGCHUNGANG', ja: '永春崗デッキ', ko: '융춘강 전망대' } },
-      { id: 'yongchunting', lat: 25.02855, lng: 121.57745, radiusMeters: 85, color: '#9C6B45', postmarkCode: 'YONGCHUNTING', icon: '🏮', names: { zh: '永春亭', en: 'YONGCHUN PAVILION', ja: '永春亭', ko: '융춘정' } },
-      { id: 'shooterdeck', lat: 25.02765, lng: 121.57620, radiusMeters: 85, color: '#5A7A4A', postmarkCode: 'SHOOTERDECK', icon: '📸', names: { zh: '攝手平台', en: 'SHOOTER DECK', ja: 'シューターデッキ', ko: '슈터 전망대' } }
+      { id: 'yongchunting', lat: 25.02855, lng: 121.57745, radiusMeters: 85, color: '#9C6B45', postmarkCode: 'YONGCHUNTING', icon: '🏮', names: { zh: '永春亭', en: 'YONGCHUN PAVILION', ja: '永春亭', ko: '융춘정' } }
     ];
 
     const I18N = {
