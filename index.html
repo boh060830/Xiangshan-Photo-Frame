@@ -74,6 +74,12 @@
       background: rgba(42, 74, 52, 0.92);
       color: #F4FFF2;
     }
+    .hud-pill-btn.all-collected {
+      border-color: #E7C266;
+      background: linear-gradient(135deg, rgba(138, 99, 32, 0.92), rgba(74, 54, 19, 0.95));
+      color: #FFF6DC;
+      box-shadow: 0 0 12px rgba(231, 194, 102, 0.45);
+    }
 
     .spot-sim-panel {
       position: fixed;
@@ -423,6 +429,16 @@
       transition: none;
     }
 
+    /* 紙花畫布 */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 80;
+    }
+
     .modal {
       position: fixed;
       inset: 0;
@@ -475,6 +491,43 @@
       border-radius: 999px;
       padding: 3px 10px;
     }
+    .stamp-map-count.completed {
+      background: linear-gradient(135deg, #F6D87B, #C9932B);
+      color: #362205;
+    }
+
+    .finisher-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #283C2E 0%, #4E3C1D 100%);
+      border: 1.5px solid #E7C266;
+      color: #FFF4D4;
+      box-shadow: 0 4px 14px rgba(139, 94, 60, 0.25);
+    }
+    .finisher-banner.visible { display: flex; }
+    .finisher-banner-text {
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .finisher-cert-btn {
+      background: linear-gradient(180deg, #F5D475 0%, #C7922A 100%);
+      color: #2B1A04;
+      border: 1px solid #FFF2C2;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    .finisher-cert-btn:active { transform: scale(0.95); }
+
     .stamp-map-canvas {
       position: relative;
       width: 100%;
@@ -596,6 +649,38 @@
     .stamp-hint-text {
       font-size: 10.5px;
       color: #6B5744;
+    }
+
+    /* 全制霸證書 Modal */
+    .cert-card {
+      width: 100%;
+      max-width: 440px;
+      background: #1C2720;
+      border: 2px solid #E7C266;
+      border-radius: 18px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      align-items: center;
+      box-shadow: 0 22px 52px rgba(0, 0, 0, 0.8);
+      margin: auto;
+    }
+    .cert-card img {
+      width: 100%;
+      height: auto;
+      max-height: 68dvh;
+      object-fit: contain;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      display: block;
+    }
+    .cert-actions {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
 
     .printer-slot {
@@ -726,6 +811,11 @@
       pointer-events: none;
       opacity: 0;
       z-index: 15;
+    }
+    .retro-stamp-fx.gold {
+      border-color: rgba(214, 165, 52, 0.96);
+      background: radial-gradient(circle, rgba(246, 216, 123, 0.35) 0%, rgba(201, 147, 43, 0.08) 72%, transparent 100%);
+      box-shadow: 0 0 0 2px rgba(255, 250, 230, 0.9), inset 0 0 12px rgba(214, 165, 52, 0.45);
     }
     .retro-stamp-fx.cupid {
       border-color: rgba(200, 90, 124, 0.94);
@@ -894,6 +984,7 @@
   </style>
 </head>
 <body>
+  <canvas id="confettiCanvas"></canvas>
   <div id="flashLayer" class="flash-layer"></div>
 
   <header class="top-hud">
@@ -948,6 +1039,13 @@
         <div class="stamp-map-count" id="stampMapCount">0 / 8</div>
       </div>
 
+      <div class="finisher-banner" id="finisherBanner">
+        <div class="finisher-banner-text" id="finisherBannerText">
+          🎉 恭喜全制霸！已解鎖金箔限定印章
+        </div>
+        <button type="button" class="finisher-cert-btn" id="openCertBtn">🏆 全制霸證書</button>
+      </div>
+
       <div class="stamp-map-canvas">
         <img id="stampMapImg" alt="象山步道集章地圖" class="stamp-map-img" loading="lazy" />
         <div id="stampPinLayer" class="stamp-pin-layer"></div>
@@ -961,6 +1059,17 @@
           <button type="button" class="btn-sub" id="resetStampsBtn" style="padding:6px 10px; min-height:32px; font-size:11px;">重置</button>
           <button type="button" class="btn-primary" id="closeStampMapBtn" style="padding:6px 14px; min-height:32px; font-size:12px;">關閉</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全制霸紀念證書 Modal -->
+  <div id="certModal" class="modal">
+    <div class="cert-card">
+      <img id="certPreviewImg" alt="象山步道全制霸紀念證書" />
+      <div class="cert-actions">
+        <button type="button" class="btn-sub" id="closeCertBtn">關閉</button>
+        <button type="button" class="btn-primary" id="downloadCertBtn">下載證書 PNG</button>
       </div>
     </div>
   </div>
@@ -1075,16 +1184,15 @@
     const GPS_ACCURACY_LIMIT_M = 65;
     const COLLECTED_STORAGE_KEY = 'xiangshan_collected_spots_v1';
 
-    // 8 大景點在 map.png 上的百分比座標（攝手平台位於入口至六巨石中間岔路）
     const SPOT_MAP_POS = {
-      trailhead:    { x: 5.5,  y: 53.5 }, // 象山入口
-      viewpoint:    { x: 22.8, y: 20.5 }, // 煙火平台
-      shooterdeck:  { x: 24.5, y: 61.5 }, // 攝手平台（入口到六巨石中間岔路）
-      yongchunting: { x: 34.8, y: 38.5 }, // 永春亭
-      boulders:     { x: 38.2, y: 66.8 }, // 六巨石觀景台
-      proposal:     { x: 49.5, y: 60.5 }, // 求婚平台
-      chaoran:      { x: 60.2, y: 54.0 }, // 超然亭・一線天
-      yongchungang: { x: 69.5, y: 22.5 }  // 永春崗平台
+      trailhead:    { x: 5.5,  y: 53.5 },
+      viewpoint:    { x: 22.8, y: 20.5 },
+      shooterdeck:  { x: 24.5, y: 61.5 },
+      yongchunting: { x: 34.8, y: 38.5 },
+      boulders:     { x: 38.2, y: 66.8 },
+      proposal:     { x: 49.5, y: 60.5 },
+      chaoran:      { x: 60.2, y: 54.0 },
+      yongchungang: { x: 69.5, y: 22.5 }
     };
 
     const XIANGSHAN_SPOTS = [
@@ -1107,12 +1215,20 @@
         notePlaceholder: '寫下明信片短語（點卡片可隨處蓋章）...', stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山明信片', gpsDefault: 'GPS', mapTitle: '象山步道集章地圖', mapHint: '點擊景點可切換套用限定章',
         mapReset: '重置', mapClose: '關閉', collectedLabel: '已集章', uncollectedLabel: '未解鎖',
+        finisherBanner: '🎉 恭喜全制霸！已解鎖金箔限定印章',
+        finisherBtn: '🏆 全制霸證書',
+        certClose: '關閉',
+        certDownload: '下載證書 PNG',
+        certTitle: '象山步道全制霸',
+        certSub: 'XIANGSHAN TRAIL FINISHER',
+        certNote: '已走訪象山全線 8 處經典景點，特此紀念與台北山稜對話的此刻。',
         historyQuotes: [
           '四獸山之一象山，因山勢狀似伏象而得名，見證台北盆地山林變遷。',
           '清代與日治時期山徑曾是林木採集與山村往來要道，如今成為眺望台北的經典山稜。',
           '岩壁與林蔭交織的象山古道，承載著城市山林共生與自然保育的記憶。',
           '登臨象山稜線俯瞰盆地星火，是旅人與台北山城對話的百年風景。'
-        ]
+        ],
+        finisherQuote: '走過象山 8 處風景，從山腳到稜線，將整座台北的黃昏與星光收藏於此。'
       },
       en: {
         htmlLang: 'en', title: 'Xiangshan AR Postcard', langName: 'EN', portrait: '9:16', landscape: '16:9', backToCam: 'Cam',
@@ -1122,12 +1238,20 @@
         notePlaceholder: 'Write a note (tap card to stamp)...', stampTitle: 'TAIPEI ‧ XIANGSHAN',
         filePrefix: 'Xiangshan_Postcard', gpsDefault: 'GPS', mapTitle: 'Xiangshan Stamp Map', mapHint: 'Tap a spot to preview its stamp',
         mapReset: 'Reset', mapClose: 'Close', collectedLabel: 'Collected', uncollectedLabel: 'Locked',
+        finisherBanner: '🎉 All 8 collected! Gold foil stamp unlocked',
+        finisherBtn: '🏆 Certificate',
+        certClose: 'Close',
+        certDownload: 'Download PNG',
+        certTitle: 'XIANGSHAN FINISHER',
+        certSub: 'OFFICIAL TRAIL STAMP CERTIFICATE',
+        certNote: 'Completed all 8 scenic checkpoints along Xiangshan Trail, Taipei.',
         historyQuotes: [
           'Named for its elephant-like silhouette among the Four Beasts hills overlooking Taipei.',
           'Once a quiet forest path and mountain trail, now a timeless ridge above the city.',
           'Mossy boulders and banyan shade reflect decades of urban-forest conservation.',
           'From hillside trails to twilight views, Xiangshan holds generations of Taipei memories.'
-        ]
+        ],
+        finisherQuote: 'All 8 Xiangshan viewpoints collected—every ridge and twilight view kept forever.'
       },
       ja: {
         htmlLang: 'ja', title: '象山 AR ポストカード', langName: 'JP', portrait: '縦', landscape: '横', backToCam: 'カメラ',
@@ -1137,12 +1261,20 @@
         notePlaceholder: 'メッセージを入力（タップで押印）...', stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山ポストカード', gpsDefault: 'GPS', mapTitle: '象山スタンプマップ', mapHint: 'スポットをタップして限定印を適用',
         mapReset: 'リセット', mapClose: '閉じる', collectedLabel: '取得済', uncollectedLabel: '未取得',
+        finisherBanner: '🎉 全8種制覇！金箔限定スタンプ解放',
+        finisherBtn: '🏆 完走証',
+        certClose: '閉じる',
+        certDownload: '証明書を保存',
+        certTitle: '象山トレイル全制覇',
+        certSub: 'XIANGSHAN TRAIL FINISHER',
+        certNote: '象山の全8スポットをめぐり、台北の稜線と出会った記念の一枚。',
         historyQuotes: [
           '四獣山の一つ象山は、伏せた象に似た山容から名付けられた台北の歴史ある丘陵。',
           'かつての山道や森の面影を残しつつ、今も街と自然をつなぐ展望の稜線として親しまれます。',
           '岩場と樹林が織りなす山径には、台北の山林とともに歩んだ時間が刻まれています。',
           '夕暮れと街灯りが灯る象山の風景は、訪れる人々の記憶に残る一枚です。'
-        ]
+        ],
+        finisherQuote: '象山8スポット全制覇。麓から稜線までの夕暮れと夜景をこの一枚に。'
       },
       ko: {
         htmlLang: 'ko', title: '샹산 AR 엽서', langName: 'KR', portrait: '세로', landscape: '가로', backToCam: '카메라',
@@ -1152,12 +1284,20 @@
         notePlaceholder: '문구 입력 (카드 터치로 스탬프)...', stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
         filePrefix: '샹산엽서', gpsDefault: 'GPS', mapTitle: '샹산 스탬프 지도', mapHint: '스팟을 눌러 한정 스탬프 적용',
         mapReset: '초기화', mapClose: '닫기', collectedLabel: '수집 완료', uncollectedLabel: '미수집',
+        finisherBanner: '🎉 8곳 완주! 골드 한정 스탬프 해제',
+        finisherBtn: '🏆 완주 인증서',
+        certClose: '닫기',
+        certDownload: '인증서 저장',
+        certTitle: '샹산 트레일 완주',
+        certSub: 'XIANGSHAN TRAIL FINISHER',
+        certNote: '타이베이 샹산의 8개 명소를 모두 완주한 기념 인증서입니다.',
         historyQuotes: [
           '사수산 중 하나인 샹산은 코끼리를 닮은 산세에서 유래한 타이베이의 대표 산책로입니다.',
           '오랜 산길과 울창한 숲길은 도시와 자연이 공존해 온 시간을 품고 있습니다.',
           '바위 능선과 녹음이 어우러진 샹산의 풍경은 세대를 이어 사랑받는 추억의 공간입니다.',
           '산등성이에서 바라보는 타이베이의 풍경은 엽서 속 한 장면처럼 오래 남습니다.'
-        ]
+        ],
+        finisherQuote: '샹산 8곳의 풍경을 모두 담아, 타이베이의 노을과 별빛을 이곳에 간직합니다.'
       }
     };
 
@@ -1173,6 +1313,10 @@
     let gpsWatchId = null;
     let gpsStarted = false;
     let collectedSpotIds = loadCollectedSpots();
+
+    function isAllCollected() {
+      return collectedSpotIds.size >= XIANGSHAN_SPOTS.length;
+    }
 
     function loadCollectedSpots() {
       try {
@@ -1190,11 +1334,90 @@
       } catch (_) {}
     }
 
+    // 撒紙花動畫
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiRaf = null;
+
+    function launchConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      const colors = ['#F6D87B', '#C9932B', '#6FA57A', '#F5EFE3', '#C85A7C'];
+      confettiParticles = Array.from({ length: 110 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: -15 - Math.random() * 140,
+        vx: (Math.random() - 0.5) * 4.5,
+        vy: 2.8 + Math.random() * 4.2,
+        w: 6 + Math.random() * 6,
+        h: 4 + Math.random() * 4,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.25,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      if (confettiRaf) cancelAnimationFrame(confettiRaf);
+      const tick = () => {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiParticles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          confettiCtx.restore();
+        });
+        confettiParticles = confettiParticles.filter((p) => p.y < confettiCanvas.height + 20);
+        if (confettiParticles.length > 0) {
+          confettiRaf = requestAnimationFrame(tick);
+        } else {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          confettiRaf = null;
+        }
+      };
+      confettiRaf = requestAnimationFrame(tick);
+    }
+
+    function playFinisherFanfare() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const now = audioCtx.currentTime + idx * 0.1;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.14, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.48);
+        });
+      } catch (_) {}
+    }
+
     function markSpotCollected(spotId) {
       if (!spotId) return;
+      const wasAll = isAllCollected();
       if (!collectedSpotIds.has(spotId)) {
         collectedSpotIds.add(spotId);
         saveCollectedSpots();
+        if (!wasAll && isAllCollected()) {
+          launchConfetti();
+          playFinisherFanfare();
+          if (navigator.vibrate) try { navigator.vibrate([40, 30, 80]); } catch (_) {}
+          if (!userEditedNote) {
+            postcardNoteInput.value = I18N[currentLang].finisherQuote;
+          }
+        }
       }
       renderStampMap();
     }
@@ -1212,11 +1435,19 @@
     const stampMapImg = document.getElementById('stampMapImg');
     const stampMapTitle = document.getElementById('stampMapTitle');
     const stampMapCount = document.getElementById('stampMapCount');
+    const finisherBanner = document.getElementById('finisherBanner');
+    const finisherBannerText = document.getElementById('finisherBannerText');
+    const openCertBtn = document.getElementById('openCertBtn');
     const stampPinLayer = document.getElementById('stampPinLayer');
     const stampGrid = document.getElementById('stampGrid');
     const stampMapHint = document.getElementById('stampMapHint');
     const resetStampsBtn = document.getElementById('resetStampsBtn');
     const closeStampMapBtn = document.getElementById('closeStampMapBtn');
+
+    const certModal = document.getElementById('certModal');
+    const certPreviewImg = document.getElementById('certPreviewImg');
+    const closeCertBtn = document.getElementById('closeCertBtn');
+    const downloadCertBtn = document.getElementById('downloadCertBtn');
 
     const spotBadgeBtn = document.getElementById('spotBadgeBtn');
     const spotBadgeText = document.getElementById('spotBadgeText');
@@ -1335,13 +1566,142 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
+    function generateFinisherCertificateDataUrl() {
+      const t = I18N[currentLang];
+      const c = document.createElement('canvas');
+      c.width = 900;
+      c.height = 1280;
+      const g = c.getContext('2d');
+
+      // 深森林綠底
+      const bg = g.createLinearGradient(0, 0, 0, c.height);
+      bg.addColorStop(0, '#1B2820');
+      bg.addColorStop(1, '#131C16');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, c.width, c.height);
+
+      // 復古紙卡內頁
+      const m = 44;
+      g.fillStyle = '#F5EFE3';
+      g.fillRect(m, m, c.width - m * 2, c.height - m * 2);
+
+      // 燙金雙邊框
+      const goldGrad = g.createLinearGradient(0, 0, c.width, c.height);
+      goldGrad.addColorStop(0, '#D49E35');
+      goldGrad.addColorStop(0.5, '#F6DF8C');
+      goldGrad.addColorStop(1, '#A97820');
+
+      g.strokeStyle = goldGrad;
+      g.lineWidth = 8;
+      g.strokeRect(m + 18, m + 18, c.width - (m + 18) * 2, c.height - (m + 18) * 2);
+      g.lineWidth = 2;
+      g.strokeRect(m + 30, m + 30, c.width - (m + 30) * 2, c.height - (m + 30) * 2);
+
+      // 頂部標題
+      g.textAlign = 'center';
+      g.fillStyle = '#8B5E3C';
+      g.font = 'bold 20px "Courier New", monospace';
+      g.fillText(t.certSub, c.width / 2, 165);
+
+      g.fillStyle = '#203326';
+      g.font = 'bold 54px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
+      g.fillText(t.certTitle, c.width / 2, 240);
+
+      // 裝飾分隔線
+      g.strokeStyle = goldGrad;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(220, 280);
+      g.lineTo(c.width - 220, 280);
+      g.stroke();
+
+      // 8 大景點圓形印章網格（2x4）
+      const cols = 2, startX = 275, startY = 395, gapX = 350, gapY = 148;
+      XIANGSHAN_SPOTS.forEach((spot, idx) => {
+        const col = idx % cols;
+        const row = Math.floor(idx / cols);
+        const cx = startX + col * gapX;
+        const cy = startY + row * gapY;
+        const r = 52;
+
+        g.save();
+        g.translate(cx, cy);
+        g.rotate(((idx % 2 === 0 ? -1 : 1) * (4 + (idx * 2) % 7) * Math.PI) / 180);
+
+        g.fillStyle = 'rgba(255,253,249,0.9)';
+        g.beginPath();
+        g.arc(0, 0, r, 0, Math.PI * 2);
+        g.fill();
+
+        g.strokeStyle = spot.color;
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(0, 0, r, 0, Math.PI * 2);
+        g.stroke();
+
+        g.setLineDash([4, 3]);
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.arc(0, 0, r - 7, 0, Math.PI * 2);
+        g.stroke();
+        g.setLineDash([]);
+
+        g.fillStyle = spot.color;
+        g.font = 'bold 26px sans-serif';
+        g.textBaseline = 'middle';
+        g.fillText(spot.icon, 0, -14);
+
+        g.font = 'bold 14px "Microsoft JhengHei", sans-serif';
+        g.fillText(spot.names[currentLang] || spot.names.zh, 0, 18, 86);
+        g.restore();
+      });
+
+      // 底部敘述與日期
+      g.fillStyle = '#4A3D31';
+      g.font = '21px "Microsoft JhengHei", sans-serif';
+      const note = t.certNote;
+      const maxW = c.width - 200;
+      let line = '', lines = [];
+      for (const ch of note) {
+        if (g.measureText(line + ch).width > maxW && line) { lines.push(line); line = ch; }
+        else line += ch;
+      }
+      if (line) lines.push(line);
+      lines.slice(0, 2).forEach((ln, i) => g.fillText(ln, c.width / 2, 1005 + i * 34));
+
+      // 燙金完成徽章
+      g.save();
+      g.translate(c.width / 2, 1135);
+      g.fillStyle = goldGrad;
+      g.beginPath();
+      g.roundRect(-155, -26, 310, 52, 26);
+      g.fill();
+      g.fillStyle = '#2A1A03';
+      g.font = 'bold 22px "Courier New", monospace';
+      g.textBaseline = 'middle';
+      g.fillText(`8/8 COMPLETED ‧ ${getTodayDate()}`, 0, 1);
+      g.restore();
+
+      return c.toDataURL('image/png');
+    }
+
     function renderStampMap() {
       const t = I18N[currentLang];
       const total = XIANGSHAN_SPOTS.length;
       const count = collectedSpotIds.size;
+      const finished = count >= total;
 
-      stampMapBtnText.textContent = `${count}/${total}`;
+      stampMapBtnText.textContent = finished ? `🏆 ${count}/${total}` : `${count}/${total}`;
+      stampMapBtn.classList.toggle('all-collected', finished);
+
       stampMapCount.textContent = `${count} / ${total}`;
+      stampMapCount.classList.toggle('completed', finished);
+      finisherBanner.classList.toggle('visible', finished);
+      finisherBannerText.textContent = t.finisherBanner;
+      openCertBtn.textContent = t.finisherBtn;
+      closeCertBtn.textContent = t.certClose;
+      downloadCertBtn.textContent = t.certDownload;
+
       stampMapTitle.textContent = t.mapTitle;
       stampMapHint.textContent = t.mapHint;
       resetStampsBtn.textContent = t.mapReset;
@@ -1515,6 +1875,7 @@
     }
 
     function resolveStampInkColor() {
+      if (isAllCollected()) return '#C9932B';
       if (unlockedSpot && unlockedSpot.color) return unlockedSpot.color;
       if (frameStyleIdx === 1) return '#C85A7C';
       if (frameStyleIdx === 2) return '#4A7B88';
@@ -1598,9 +1959,11 @@
         retroStampFx.style.top = '78%';
       }
 
-      retroStampFx.classList.toggle('cupid', !unlockedSpot && frameStyleIdx === 1);
-      retroStampFx.classList.toggle('bubble', !unlockedSpot && frameStyleIdx === 2);
-      retroStampFx.classList.toggle('wally', !unlockedSpot && frameStyleIdx === 3);
+      const goldMode = isAllCollected();
+      retroStampFx.classList.toggle('gold', goldMode);
+      retroStampFx.classList.toggle('cupid', !goldMode && !unlockedSpot && frameStyleIdx === 1);
+      retroStampFx.classList.toggle('bubble', !goldMode && !unlockedSpot && frameStyleIdx === 2);
+      retroStampFx.classList.toggle('wally', !goldMode && !unlockedSpot && frameStyleIdx === 3);
       retroStampFx.classList.remove('active');
       void retroStampFx.offsetWidth;
       retroStampFx.classList.add('active');
@@ -1611,11 +1974,11 @@
     }
 
     function pickRandomBackDefaults() {
-      const quotes = I18N[currentLang].historyQuotes;
-      randomQuoteIdx = Math.floor(Math.random() * quotes.length);
+      const t = I18N[currentLang];
+      randomQuoteIdx = Math.floor(Math.random() * t.historyQuotes.length);
       randomizeStampTransform(true);
       userEditedNote = false;
-      postcardNoteInput.value = quotes[randomQuoteIdx];
+      postcardNoteInput.value = isAllCollected() ? t.finisherQuote : t.historyQuotes[randomQuoteIdx];
     }
 
     function playShutterAndEjectSound() {
@@ -1700,8 +2063,9 @@
       developStatus.textContent = t.developing;
 
       if (!userEditedNote) {
-        const safeIdx = randomQuoteIdx % t.historyQuotes.length;
-        postcardNoteInput.value = t.historyQuotes[safeIdx];
+        postcardNoteInput.value = isAllCollected()
+          ? t.finisherQuote
+          : t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
       }
 
       for (const opt of langOptions) {
@@ -1930,17 +2294,31 @@
       tintCanvas.width = Math.max(1, Math.round(drawW)); tintCanvas.height = Math.max(1, Math.round(drawH));
       const tctx = tintCanvas.getContext('2d');
       tctx.drawImage(src, 0, 0, tintCanvas.width, tintCanvas.height);
-      tctx.globalCompositeOperation = 'source-in'; tctx.fillStyle = tintColor; tctx.fillRect(0, 0, tintCanvas.width, tintCanvas.height);
+      tctx.globalCompositeOperation = 'source-in';
+
+      if (isAllCollected()) {
+        const gold = tctx.createLinearGradient(0, 0, tintCanvas.width, tintCanvas.height);
+        gold.addColorStop(0, '#F6D87B');
+        gold.addColorStop(0.5, '#C9932B');
+        gold.addColorStop(1, '#8F6412');
+        tctx.fillStyle = gold;
+      } else {
+        tctx.fillStyle = tintColor;
+      }
+      tctx.fillRect(0, 0, tintCanvas.width, tintCanvas.height);
 
       bctx.save();
       bctx.globalAlpha = stampInkOpacity; bctx.translate(cx, cy); bctx.rotate(badgeRandomAngle);
       bctx.drawImage(tintCanvas, -tintCanvas.width / 2, -tintCanvas.height / 2);
-      if (spotTagText) {
+
+      const finalTag = spotTagText || (isAllCollected() ? '8/8 GOLD' : '');
+      if (finalTag) {
         const pillH = Math.max(15, Math.round(finalSize * 0.23)), pillW = Math.max(54, Math.round(finalSize * 0.96)), pillY = tintCanvas.height * 0.42;
-        bctx.fillStyle = 'rgba(255,252,245,0.92)'; bctx.strokeStyle = tintColor; bctx.lineWidth = 1.6;
+        bctx.fillStyle = 'rgba(255,252,245,0.94)'; bctx.strokeStyle = isAllCollected() ? '#B8841E' : tintColor; bctx.lineWidth = 1.6;
         bctx.beginPath(); bctx.roundRect(-pillW / 2, pillY - pillH / 2, pillW, pillH, pillH / 2); bctx.fill(); bctx.stroke();
-        bctx.fillStyle = tintColor; bctx.font = `bold ${Math.max(9, Math.round(pillH * 0.62))}px sans-serif`;
-        bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.fillText(spotTagText, 0, pillY + 0.5, pillW - 8);
+        bctx.fillStyle = isAllCollected() ? '#7D550B' : tintColor;
+        bctx.font = `bold ${Math.max(9, Math.round(pillH * 0.62))}px sans-serif`;
+        bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.fillText(finalTag, 0, pillY + 0.5, pillW - 8);
       }
       bctx.restore();
     }
@@ -1949,9 +2327,9 @@
       const rx = baseSize * 0.78 * badgeRandomScale, ry = baseSize * 0.46 * badgeRandomScale;
       bctx.save(); bctx.globalAlpha = stampInkOpacity; bctx.translate(cx, cy); bctx.rotate(badgeRandomAngle);
       bctx.fillStyle = 'rgba(255,253,249,0.72)'; bctx.beginPath(); bctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); bctx.fill();
-      bctx.strokeStyle = '#D62828'; bctx.lineWidth = Math.max(2.5, baseSize * 0.045); bctx.beginPath(); bctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); bctx.stroke();
+      bctx.strokeStyle = isAllCollected() ? '#C9932B' : '#D62828'; bctx.lineWidth = Math.max(2.5, baseSize * 0.045); bctx.beginPath(); bctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); bctx.stroke();
       bctx.lineWidth = Math.max(1.2, baseSize * 0.018); bctx.setLineDash([4, 3]); bctx.beginPath(); bctx.ellipse(0, 0, rx - 6, ry - 6, 0, 0, Math.PI * 2); bctx.stroke(); bctx.setLineDash([]);
-      bctx.fillStyle = '#D62828'; bctx.font = `900 ${Math.max(12, Math.round(ry * 0.68))}px "Courier New", monospace`; bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.fillText(labelText, 0, 1);
+      bctx.fillStyle = isAllCollected() ? '#A37214' : '#D62828'; bctx.font = `900 ${Math.max(12, Math.round(ry * 0.68))}px "Courier New", monospace`; bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.fillText(labelText, 0, 1);
       bctx.font = `bold ${Math.max(8, Math.round(ry * 0.28))}px "Courier New", monospace`; bctx.fillText(subLabel, 0, ry * 0.56);
       bctx.restore();
     }
@@ -1959,14 +2337,15 @@
     function generatePostcardBackCanvas() {
       const t = I18N[currentLang];
       const isCupid = frameStyleIdx === 1, isBubble = frameStyleIdx === 2, isWally = frameStyleIdx === 3;
+      const goldMode = isAllCollected();
       const stampColor = resolveStampInkColor();
-      const secondary = unlockedSpot ? stampColor : isCupid ? '#E69BB2' : isBubble ? '#86B7C4' : isWally ? '#2B59C3' : '#8B5E3C';
+      const secondary = goldMode ? '#D4A847' : unlockedSpot ? stampColor : isCupid ? '#E69BB2' : isBubble ? '#86B7C4' : isWally ? '#2B59C3' : '#8B5E3C';
       const bc = document.createElement('canvas'); bc.width = canvas.width; bc.height = canvas.height;
       const bctx = bc.getContext('2d'), w = bc.width, h = bc.height;
 
       bctx.fillStyle = isBubble ? '#F2F7F8' : isWally ? '#FFFDF9' : '#F5EFE3'; bctx.fillRect(0, 0, w, h);
       const pad = Math.round(Math.min(w, h) * 0.045);
-      bctx.strokeStyle = stampColor; bctx.lineWidth = 3; bctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+      bctx.strokeStyle = stampColor; bctx.lineWidth = goldMode ? 4 : 3; bctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
       bctx.strokeStyle = secondary; bctx.lineWidth = 1; bctx.strokeRect(pad + 8, pad + 8, w - (pad + 8) * 2, h - (pad + 8) * 2);
 
       const photoW = Math.round(w * 0.24), photoH = Math.round(photoW * 0.75);
@@ -1975,7 +2354,7 @@
 
       const postX = photoX - Math.round(photoW * 0.14), postY = photoY + photoH - Math.round(photoH * 0.14);
       const postR = Math.max(20, Math.round(photoW * 0.22 * postmarkRandomScale));
-      const postLabelTop = unlockedSpot ? unlockedSpot.postmarkCode : 'XIANGSHAN';
+      const postLabelTop = unlockedSpot ? unlockedSpot.postmarkCode : (goldMode ? 'FINISHER' : 'XIANGSHAN');
 
       bctx.save(); bctx.globalAlpha = stampInkOpacity; bctx.translate(postX, postY); bctx.rotate(postmarkRandomAngle);
       bctx.fillStyle = isBubble ? 'rgba(242,247,248,0.9)' : 'rgba(245,239,227,0.88)'; bctx.beginPath(); bctx.arc(0, 0, postR, 0, Math.PI * 2); bctx.fill();
@@ -1989,7 +2368,7 @@
       const headerTitle = unlockedSpot ? `${t.stampTitle} ‧ ${unlockedSpot.names[currentLang] || unlockedSpot.names.zh}` : t.stampTitle;
       bctx.fillText(headerTitle, leftX, pad + 52, photoX - leftX - 14);
 
-      const fallbackQuote = t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
+      const fallbackQuote = goldMode ? t.finisherQuote : t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
       const noteText = (postcardNoteInput.value || '').trim() || fallbackQuote;
       const textStartY = isPortrait ? Math.round(h * 0.40) : Math.round(h * 0.44);
       const lineGap = Math.max(38, Math.round(h * 0.065)), contentW = w - (pad + 28) * 2;
@@ -2003,7 +2382,7 @@
       if (currentLine) lines.push(currentLine);
       lines.slice(0, 3).forEach((line, idx) => bctx.fillText(line, pad + 28, textStartY + idx * lineGap - 10, contentW));
 
-      bctx.strokeStyle = isBubble ? 'rgba(74,123,136,0.35)' : isWally ? 'rgba(214,40,40,0.28)' : 'rgba(139,94,60,0.35)'; bctx.lineWidth = 1.5;
+      bctx.strokeStyle = goldMode ? 'rgba(201,147,43,0.42)' : isBubble ? 'rgba(74,123,136,0.35)' : isWally ? 'rgba(214,40,40,0.28)' : 'rgba(139,94,60,0.35)'; bctx.lineWidth = 1.5;
       for (let i = 0; i < 4; i++) { const ly = textStartY + i * lineGap; bctx.beginPath(); bctx.moveTo(pad + 28, ly); bctx.lineTo(w - pad - 28, ly); bctx.stroke(); }
 
       const baseBadgeSize = Math.max(66, Math.round(Math.min(w, h) * 0.11));
@@ -2011,7 +2390,7 @@
       const badgeCy = badgeNormY !== null ? Math.max(pad + baseBadgeSize * 0.5, Math.min(h - pad - baseBadgeSize * 0.5, badgeNormY * h)) : h - pad - baseBadgeSize * 0.62 - 20;
       const spotTagLabel = unlockedSpot ? (unlockedSpot.names[currentLang] || unlockedSpot.names.zh) : '';
 
-      if (isWally && !unlockedSpot && (wallyStampVariant === 'FOUND!' || wallyStampVariant === 'CHECKED!')) drawWallyOvalStamp(bctx, badgeCx, badgeCy, baseBadgeSize, wallyStampVariant);
+      if (isWally && !unlockedSpot && !goldMode && (wallyStampVariant === 'FOUND!' || wallyStampVariant === 'CHECKED!')) drawWallyOvalStamp(bctx, badgeCx, badgeCy, baseBadgeSize, wallyStampVariant);
       else drawColoredXiangBadge(bctx, badgeCx, badgeCy, baseBadgeSize, stampColor, spotTagLabel);
       return bc;
     }
@@ -2030,8 +2409,8 @@
       const backX = isPortrait ? (margin + cardW + gap) : margin, backY = isPortrait ? margin : (margin + cardH + gap);
       cctx.drawImage(frontSrc, margin, margin, cardW, cardH);
       cctx.drawImage(backSrc, backX, backY, cardW, cardH);
-      cctx.fillStyle = '#E5D3B8'; cctx.font = `bold ${Math.max(13, Math.round(footerH * 0.34))}px "Courier New", monospace`; cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
-      const spotSuffix = unlockedSpot ? ` ‧ ${unlockedSpot.postmarkCode}` : '';
+      cctx.fillStyle = isAllCollected() ? '#F6D87B' : '#E5D3B8'; cctx.font = `bold ${Math.max(13, Math.round(footerH * 0.34))}px "Courier New", monospace`; cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
+      const spotSuffix = unlockedSpot ? ` ‧ ${unlockedSpot.postmarkCode}` : (isAllCollected() ? ' ‧ 8/8 FINISHER' : '');
       cctx.fillText(`${t.comboFooter}${spotSuffix}  |  ${getTodayDate()}`, cw / 2, ch - margin * 0.5 - footerH * 0.36);
       return comboCanvas.toDataURL('image/png');
     }
@@ -2175,6 +2554,23 @@
     });
     stampMapModal.addEventListener('click', (e) => {
       if (e.target === stampMapModal) stampMapModal.classList.remove('open');
+    });
+
+    openCertBtn.addEventListener('click', () => {
+      const url = generateFinisherCertificateDataUrl();
+      certPreviewImg.src = url;
+      stampMapModal.classList.remove('open');
+      certModal.classList.add('open');
+    });
+    closeCertBtn.addEventListener('click', () => certModal.classList.remove('open'));
+    certModal.addEventListener('click', (e) => {
+      if (e.target === certModal) certModal.classList.remove('open');
+    });
+    downloadCertBtn.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.download = `象山全制霸證書_${getTodayDate().replace(/\//g, '-')}.png`;
+      a.href = certPreviewImg.src;
+      a.click();
     });
 
     spotBadgeBtn.addEventListener('click', (e) => {
