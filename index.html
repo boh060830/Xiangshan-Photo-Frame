@@ -30,8 +30,15 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       z-index: 25;
       flex-shrink: 0;
+    }
+
+    .top-right-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .lang-dropdown {
@@ -65,6 +72,57 @@
     .hud-pill-btn.sound-on {
       border-color: #C9966E;
       background: rgba(68, 49, 34, 0.85);
+    }
+    .hud-pill-btn.spot-unlocked {
+      border-color: #A8DFA0;
+      background: rgba(42, 74, 52, 0.88);
+      color: #F4FFF2;
+    }
+
+    .spot-sim-panel {
+      position: fixed;
+      top: calc(max(10px, env(safe-area-inset-top)) + 44px);
+      right: 14px;
+      width: 220px;
+      background: rgba(20, 31, 24, 0.96);
+      border: 1px solid rgba(244, 239, 230, 0.22);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 8px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.6);
+      z-index: 45;
+    }
+    .spot-sim-panel.open { display: flex; }
+    .spot-sim-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #C7B59B;
+      padding: 2px 6px 4px;
+      border-bottom: 1px solid rgba(244, 239, 230, 0.12);
+    }
+    .spot-sim-btn {
+      background: rgba(255, 255, 255, 0.04);
+      color: #EFE8DC;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .spot-sim-btn:hover { background: rgba(255, 255, 255, 0.1); }
+    .spot-sim-btn.active {
+      background: rgba(156, 107, 69, 0.35);
+      border-color: #C9966E;
+      color: #FFFDF9;
     }
 
     .lang-menu {
@@ -722,8 +780,38 @@
       </div>
     </div>
 
-    <button type="button" class="hud-pill-btn icon-only" id="soundToggleBtn" aria-label="音效開關">🔇</button>
+    <div class="top-right-group">
+      <button type="button" class="hud-pill-btn" id="spotBadgeBtn" aria-label="象山景點定位">
+        <span>📍</span>
+        <span id="spotBadgeText">GPS</span>
+      </button>
+      <button type="button" class="hud-pill-btn icon-only" id="soundToggleBtn" aria-label="音效開關">🔇</button>
+    </div>
   </header>
+
+  <div class="spot-sim-panel" id="spotSimPanel" role="dialog" aria-label="象山景點印章">
+    <div class="spot-sim-title" id="spotPanelTitle">象山限定印章（GPS / 測試）</div>
+    <button type="button" class="spot-sim-btn active" data-spot-mode="auto" id="spotModeAutoBtn">
+      <span>📡 自動 GPS 偵測</span>
+      <span id="spotDistHint">--</span>
+    </button>
+    <button type="button" class="spot-sim-btn" data-spot-mode="trailhead">
+      <span>⛰️ 步道起點</span>
+      <span>65m</span>
+    </button>
+    <button type="button" class="spot-sim-btn" data-spot-mode="boulders">
+      <span>🪨 六巨石</span>
+      <span>65m</span>
+    </button>
+    <button type="button" class="spot-sim-btn" data-spot-mode="viewpoint">
+      <span>📷 攝影平台</span>
+      <span>65m</span>
+    </button>
+    <button type="button" class="spot-sim-btn" data-spot-mode="chaoran">
+      <span>🌿 超然亭・一線天</span>
+      <span>65m</span>
+    </button>
+  </div>
 
   <main class="viewfinder-area">
     <div id="stage" class="stage portrait">
@@ -832,6 +920,46 @@
       refineLandmarks: false
     };
 
+    // 象山主要打卡點座標與解鎖半徑（公尺）
+    const XIANGSHAN_SPOTS = [
+      {
+        id: 'trailhead',
+        lat: 25.02737,
+        lng: 121.57077,
+        radiusMeters: 65,
+        color: '#2F6F4E',
+        postmarkCode: 'TRAILHEAD',
+        names: { zh: '步道起點', en: 'TRAILHEAD', ja: '登山口', ko: '들머리' }
+      },
+      {
+        id: 'boulders',
+        lat: 25.02685,
+        lng: 121.57385,
+        radiusMeters: 65,
+        color: '#8C4A27',
+        postmarkCode: 'BOULDERS',
+        names: { zh: '六巨石', en: 'SIX BOULDERS', ja: '六巨石', ko: '육거석' }
+      },
+      {
+        id: 'viewpoint',
+        lat: 25.02645,
+        lng: 121.57465,
+        radiusMeters: 65,
+        color: '#6E4C77',
+        postmarkCode: 'VIEWPOINT',
+        names: { zh: '攝影平台', en: 'VIEWPOINT', ja: '撮影デッキ', ko: '전망대' }
+      },
+      {
+        id: 'chaoran',
+        lat: 25.027222,
+        lng: 121.576112,
+        radiusMeters: 65,
+        color: '#3B6E5C',
+        postmarkCode: 'CHAORAN',
+        names: { zh: '超然亭・一線天', en: 'CHAORAN PAVILION', ja: '超然亭', ko: '초연정' }
+      }
+    ];
+
     const I18N = {
       zh: {
         htmlLang: 'zh-TW',
@@ -855,6 +983,8 @@
         notePlaceholder: '寫下明信片短語（點卡片可隨處蓋章）...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山明信片',
+        gpsDefault: 'GPS',
+        spotUnlockedTag: '限定章',
         historyQuotes: [
           '四獸山之一象山，因山勢狀似伏象而得名，見證台北盆地山林變遷。',
           '清代與日治時期山徑曾是林木採集與山村往來要道，如今成為眺望台北的經典山稜。',
@@ -884,6 +1014,8 @@
         notePlaceholder: 'Write a note (tap card to stamp)...',
         stampTitle: 'TAIPEI ‧ XIANGSHAN',
         filePrefix: 'Xiangshan_Postcard',
+        gpsDefault: 'GPS',
+        spotUnlockedTag: 'SPOT STAMP',
         historyQuotes: [
           'Named for its elephant-like silhouette among the Four Beasts hills overlooking Taipei.',
           'Once a quiet forest path and mountain trail, now a timeless ridge above the city.',
@@ -913,6 +1045,8 @@
         notePlaceholder: 'メッセージを入力（タップで押印）...',
         stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山ポストカード',
+        gpsDefault: 'GPS',
+        spotUnlockedTag: '限定印',
         historyQuotes: [
           '四獣山の一つ象山は、伏せた象に似た山容から名付けられた台北の歴史ある丘陵。',
           'かつての山道や森の面影を残しつつ、今も街と自然をつなぐ展望の稜線として親しまれます。',
@@ -942,6 +1076,8 @@
         notePlaceholder: '문구 입력 (카드 터치로 스탬프)...',
         stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
         filePrefix: '샹산엽서',
+        gpsDefault: 'GPS',
+        spotUnlockedTag: '한정 스탬프',
         historyQuotes: [
           '사수산 중 하나인 샹산은 코끼리를 닮은 산세에서 유래한 타이베이의 대표 산책로입니다.',
           '오랜 산길과 울창한 숲길은 도시와 자연이 공존해 온 시간을 품고 있습니다.',
@@ -956,12 +1092,23 @@
     let audioCtx = null;
     let arEnabled = true;
 
+    let spotMode = 'auto';
+    let unlockedSpot = null;
+    let nearestSpotDistanceM = null;
+    let gpsWatchId = null;
+
     const stage = document.getElementById('stage');
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const video = document.getElementById('video');
     const arToggleBtn = document.getElementById('arToggleBtn');
     const headpieceText = document.getElementById('headpieceText');
+
+    const spotBadgeBtn = document.getElementById('spotBadgeBtn');
+    const spotBadgeText = document.getElementById('spotBadgeText');
+    const spotSimPanel = document.getElementById('spotSimPanel');
+    const spotDistHint = document.getElementById('spotDistHint');
+    const spotSimBtns = Array.from(document.querySelectorAll('.spot-sim-btn'));
 
     const basicFrameBtn = document.getElementById('basicFrameBtn');
     const cupidFrameBtn = document.getElementById('cupidFrameBtn');
@@ -1067,7 +1214,114 @@
     let stampInkOpacity = 0.92;
     let wallyStampVariant = 'badge';
 
+    function calcDistanceMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function updateSpotBadgeUI() {
+      const t = I18N[currentLang];
+      if (unlockedSpot) {
+        const spotName = unlockedSpot.names[currentLang] || unlockedSpot.names.zh;
+        spotBadgeText.textContent = spotName;
+        spotBadgeBtn.classList.add('spot-unlocked');
+      } else {
+        spotBadgeText.textContent = t.gpsDefault;
+        spotBadgeBtn.classList.remove('spot-unlocked');
+      }
+
+      if (nearestSpotDistanceM !== null && Number.isFinite(nearestSpotDistanceM)) {
+        spotDistHint.textContent = nearestSpotDistanceM < 1000
+          ? `${Math.round(nearestSpotDistanceM)}m`
+          : `${(nearestSpotDistanceM / 1000).toFixed(1)}km`;
+      } else {
+        spotDistHint.textContent = '--';
+      }
+
+      for (const btn of spotSimBtns) {
+        btn.classList.toggle('active', btn.dataset.spotMode === spotMode);
+      }
+    }
+
+    function evaluateUnlockedSpot(lat, lng) {
+      let closestSpot = null;
+      let minDist = Infinity;
+
+      for (const spot of XIANGSHAN_SPOTS) {
+        const dist = calcDistanceMeters(lat, lng, spot.lat, spot.lng);
+        if (dist < minDist) {
+          minDist = dist;
+          closestSpot = spot;
+        }
+      }
+
+      nearestSpotDistanceM = minDist;
+      unlockedSpot = (closestSpot && minDist <= closestSpot.radiusMeters) ? closestSpot : null;
+      updateSpotBadgeUI();
+
+      if (previewMode === 'back' || previewMode === 'combo') {
+        updatePreviewModeUI();
+      }
+    }
+
+    function setSpotSelectionMode(mode) {
+      spotMode = mode;
+      if (mode === 'auto') {
+        unlockedSpot = null;
+        updateSpotBadgeUI();
+        startGpsTracking();
+      } else {
+        const matched = XIANGSHAN_SPOTS.find((s) => s.id === mode) || null;
+        unlockedSpot = matched;
+        nearestSpotDistanceM = matched ? 12 : null;
+        updateSpotBadgeUI();
+      }
+
+      if (previewMode === 'back' || previewMode === 'combo') {
+        updatePreviewModeUI();
+      }
+    }
+
+    function startGpsTracking() {
+      if (!navigator.geolocation || spotMode !== 'auto') return;
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+
+      const onPos = (pos) => {
+        if (spotMode !== 'auto') return;
+        evaluateUnlockedSpot(pos.coords.latitude, pos.coords.longitude);
+      };
+      const onErr = () => {
+        if (spotMode === 'auto') {
+          unlockedSpot = null;
+          updateSpotBadgeUI();
+        }
+      };
+
+      navigator.geolocation.getCurrentPosition(onPos, onErr, {
+        enableHighAccuracy: true,
+        timeout: 8000,
+        maximumAge: 10000
+      });
+
+      gpsWatchId = navigator.geolocation.watchPosition(onPos, onErr, {
+        enableHighAccuracy: true,
+        timeout: 12000,
+        maximumAge: 8000
+      });
+    }
+
     function resolveStampInkColor() {
+      if (unlockedSpot && unlockedSpot.color) return unlockedSpot.color;
       if (frameStyleIdx === 1) return '#C85A7C';
       if (frameStyleIdx === 2) return '#4A7B88';
       if (frameStyleIdx === 3) return '#D62828';
@@ -1153,9 +1407,9 @@
         retroStampFx.style.top = '78%';
       }
 
-      retroStampFx.classList.toggle('cupid', frameStyleIdx === 1);
-      retroStampFx.classList.toggle('bubble', frameStyleIdx === 2);
-      retroStampFx.classList.toggle('wally', frameStyleIdx === 3);
+      retroStampFx.classList.toggle('cupid', !unlockedSpot && frameStyleIdx === 1);
+      retroStampFx.classList.toggle('bubble', !unlockedSpot && frameStyleIdx === 2);
+      retroStampFx.classList.toggle('wally', !unlockedSpot && frameStyleIdx === 3);
       retroStampFx.classList.remove('active');
       void retroStampFx.offsetWidth;
       retroStampFx.classList.add('active');
@@ -1265,6 +1519,7 @@
         opt.classList.toggle('active', opt.dataset.lang === targetLang);
       }
 
+      updateSpotBadgeUI();
       updatePreviewModeUI();
     }
 
@@ -1580,7 +1835,7 @@
       pCtx.strokeRect(x + 2, y + 2, pw - 4, ph - 4);
     }
 
-    function drawColoredXiangBadge(bctx, cx, cy, baseSize, tintColor) {
+    function drawColoredXiangBadge(bctx, cx, cy, baseSize, tintColor, spotTagText = '') {
       const src = badgeAlphaSource || badgeRawImg;
       if (!src) return;
 
@@ -1614,10 +1869,30 @@
       bctx.translate(cx, cy);
       bctx.rotate(badgeRandomAngle);
       bctx.drawImage(tintCanvas, -tintCanvas.width / 2, -tintCanvas.height / 2);
+
+      if (spotTagText) {
+        const pillH = Math.max(15, Math.round(finalSize * 0.23));
+        const pillW = Math.max(54, Math.round(finalSize * 0.96));
+        const pillY = tintCanvas.height * 0.42;
+
+        bctx.fillStyle = 'rgba(255, 252, 245, 0.92)';
+        bctx.strokeStyle = tintColor;
+        bctx.lineWidth = 1.6;
+        bctx.beginPath();
+        bctx.roundRect(-pillW / 2, pillY - pillH / 2, pillW, pillH, pillH / 2);
+        bctx.fill();
+        bctx.stroke();
+
+        bctx.fillStyle = tintColor;
+        bctx.font = `bold ${Math.max(9, Math.round(pillH * 0.62))}px sans-serif`;
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.fillText(spotTagText, 0, pillY + 0.5, pillW - 8);
+      }
       bctx.restore();
     }
 
-    function drawWallyOvalStamp(bctx, cx, cy, baseSize, labelText) {
+    function drawWallyOvalStamp(bctx, cx, cy, baseSize, labelText, subLabel = '★ XIANGSHAN ★') {
       const rx = baseSize * 0.78 * badgeRandomScale;
       const ry = baseSize * 0.46 * badgeRandomScale;
 
@@ -1651,7 +1926,7 @@
       bctx.fillText(labelText, 0, 1);
 
       bctx.font = `bold ${Math.max(8, Math.round(ry * 0.28))}px "Courier New", monospace`;
-      bctx.fillText('★ XIANGSHAN ★', 0, ry * 0.56);
+      bctx.fillText(subLabel, 0, ry * 0.56);
 
       bctx.restore();
     }
@@ -1663,7 +1938,15 @@
       const isWally = frameStyleIdx === 3;
       const stampColor = resolveStampInkColor();
       const accent = stampColor;
-      const secondary = isCupid ? '#E69BB2' : isBubble ? '#86B7C4' : isWally ? '#2B59C3' : '#8B5E3C';
+      const secondary = unlockedSpot
+        ? stampColor
+        : isCupid
+          ? '#E69BB2'
+          : isBubble
+            ? '#86B7C4'
+            : isWally
+              ? '#2B59C3'
+              : '#8B5E3C';
 
       const bc = document.createElement('canvas');
       bc.width = canvas.width;
@@ -1700,6 +1983,7 @@
       const postX = photoX - Math.round(photoW * 0.14);
       const postY = photoY + photoH - Math.round(photoH * 0.14);
       const postR = Math.max(20, Math.round(photoW * 0.22 * postmarkRandomScale));
+      const postLabelTop = unlockedSpot ? unlockedSpot.postmarkCode : 'XIANGSHAN';
 
       bctx.save();
       bctx.globalAlpha = stampInkOpacity;
@@ -1724,11 +2008,11 @@
       bctx.stroke();
       bctx.setLineDash([]);
 
-      bctx.font = `bold ${Math.max(8, Math.round(postR * 0.32))}px "Courier New", monospace`;
+      bctx.font = `bold ${Math.max(7.5, Math.round(postR * 0.28))}px "Courier New", monospace`;
       bctx.fillStyle = stampColor;
       bctx.textAlign = 'center';
       bctx.textBaseline = 'middle';
-      bctx.fillText('XIANGSHAN', 0, -postR * 0.24);
+      bctx.fillText(postLabelTop, 0, -postR * 0.24, postR * 1.65);
       bctx.fillText(getTodayDate(), 0, postR * 0.24);
       bctx.restore();
 
@@ -1736,7 +2020,10 @@
       bctx.fillStyle = accent;
       bctx.font = `bold ${Math.max(16, Math.round(w * 0.028))}px sans-serif`;
       bctx.textAlign = 'left';
-      bctx.fillText(t.stampTitle, leftX, pad + 52);
+      const headerTitle = unlockedSpot
+        ? `${t.stampTitle} ‧ ${unlockedSpot.names[currentLang] || unlockedSpot.names.zh}`
+        : t.stampTitle;
+      bctx.fillText(headerTitle, leftX, pad + 52, photoX - leftX - 14);
 
       const fallbackQuote = t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
       const noteText = (postcardNoteInput.value || '').trim() || fallbackQuote;
@@ -1788,7 +2075,11 @@
         ? Math.max(pad + baseBadgeSize * 0.5, Math.min(h - pad - baseBadgeSize * 0.5, badgeNormY * h))
         : defaultCy;
 
-      if (isWally && (wallyStampVariant === 'FOUND!' || wallyStampVariant === 'CHECKED!')) {
+      const spotTagLabel = unlockedSpot
+        ? (unlockedSpot.names[currentLang] || unlockedSpot.names.zh)
+        : '';
+
+      if (isWally && !unlockedSpot && (wallyStampVariant === 'FOUND!' || wallyStampVariant === 'CHECKED!')) {
         drawWallyOvalStamp(bctx, badgeCx, badgeCy, baseBadgeSize, wallyStampVariant);
       } else {
         drawColoredXiangBadge(
@@ -1796,7 +2087,8 @@
           badgeCx,
           badgeCy,
           baseBadgeSize,
-          stampColor
+          stampColor,
+          spotTagLabel
         );
       }
 
@@ -2046,11 +2338,12 @@
       cctx.font = `bold ${Math.max(13, Math.round(footerH * 0.34))}px "Courier New", monospace`;
       cctx.textAlign = 'center';
       cctx.textBaseline = 'middle';
+      const spotSuffix = unlockedSpot ? ` ‧ ${unlockedSpot.postmarkCode}` : '';
       const footerLabel = isCupid
-        ? `♥ ${t.comboFooter}  |  ${getTodayDate()} ♥`
+        ? `♥ ${t.comboFooter}${spotSuffix}  |  ${getTodayDate()} ♥`
         : isWally
-          ? `WHERE'S WALLY ‧ ${t.comboFooter}  |  ${getTodayDate()}`
-          : `${t.comboFooter}  |  ${getTodayDate()}`;
+          ? `WHERE'S WALLY ‧ ${t.comboFooter}${spotSuffix}  |  ${getTodayDate()}`
+          : `${t.comboFooter}${spotSuffix}  |  ${getTodayDate()}`;
       cctx.fillText(
         footerLabel,
         cw / 2,
@@ -2391,8 +2684,24 @@
       scheduleDeferredFaceMesh();
     }
 
+    spotBadgeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      spotSimPanel.classList.toggle('open');
+      langMenu.classList.remove('open');
+      langTriggerBtn.setAttribute('aria-expanded', 'false');
+    });
+
+    for (const btn of spotSimBtns) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setSpotSelectionMode(btn.dataset.spotMode);
+        spotSimPanel.classList.remove('open');
+      });
+    }
+
     langTriggerBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      spotSimPanel.classList.remove('open');
       const isOpen = langMenu.classList.toggle('open');
       langTriggerBtn.setAttribute('aria-expanded', String(isOpen));
     });
@@ -2410,6 +2719,9 @@
       if (!langDropdown.contains(e.target)) {
         langMenu.classList.remove('open');
         langTriggerBtn.setAttribute('aria-expanded', 'false');
+      }
+      if (!spotSimPanel.contains(e.target) && !spotBadgeBtn.contains(e.target)) {
+        spotSimPanel.classList.remove('open');
       }
     });
 
@@ -2539,6 +2851,7 @@
     initAssets();
     applyFrameAspect();
     startRenderLoop();
+    startGpsTracking();
     initCameraAndAR();
 
     snapBtn.addEventListener('click', () => {
@@ -2653,13 +2966,14 @@
             : frameStyleIdx === 3
               ? 'Wally'
               : 'Basic';
+      const spotText = unlockedSpot ? `_${unlockedSpot.postmarkCode}` : '';
       const sideText =
         previewMode === 'combo'
           ? 'FrontBack'
           : previewMode === 'back'
             ? 'Back'
             : 'Front';
-      a.download = `${t.filePrefix}_${orientText}_${styleText}_${sideText}_${getTodayDate().replace(/\//g, '-')}.png`;
+      a.download = `${t.filePrefix}_${orientText}_${styleText}${spotText}_${sideText}_${getTodayDate().replace(/\//g, '-')}.png`;
       a.href = resultImg.src;
       a.click();
     });
