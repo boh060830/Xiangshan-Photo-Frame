@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>象山 AR 明信片</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+TC:wght@600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -85,7 +88,7 @@
       position: fixed;
       top: calc(max(10px, env(safe-area-inset-top)) + 44px);
       right: 14px;
-      width: 230px;
+      width: 236px;
       max-height: 68dvh;
       overflow-y: auto;
       background: rgba(20, 31, 24, 0.97);
@@ -119,6 +122,12 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
+    }
+    .spot-sim-btn span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .spot-sim-btn:hover { background: rgba(255, 255, 255, 0.1); }
     .spot-sim-btn.active {
@@ -429,7 +438,6 @@
       transition: none;
     }
 
-    /* 紙花畫布 */
     #confettiCanvas {
       position: fixed;
       inset: 0;
@@ -651,7 +659,6 @@
       color: #6B5744;
     }
 
-    /* 全制霸證書 Modal */
     .cert-card {
       width: 100%;
       max-width: 440px;
@@ -669,7 +676,7 @@
     .cert-card img {
       width: 100%;
       height: auto;
-      max-height: 68dvh;
+      max-height: 70dvh;
       object-fit: contain;
       border-radius: 10px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
@@ -1018,17 +1025,10 @@
   <div class="spot-sim-panel" id="spotSimPanel" role="dialog" aria-label="象山景點印章">
     <div class="spot-sim-title" id="spotPanelTitle">象山限定印章（GPS 85m / 測試）</div>
     <button type="button" class="spot-sim-btn active" data-spot-mode="auto" id="spotModeAutoBtn">
-      <span>📡 自動 GPS 偵測</span>
+      <span id="spotModeAutoLabel">📡 自動 GPS 偵測</span>
       <span id="spotDistHint">--</span>
     </button>
-    <button type="button" class="spot-sim-btn" data-spot-mode="trailhead"><span>⛰️ 步道起點</span><span>85m</span></button>
-    <button type="button" class="spot-sim-btn" data-spot-mode="viewpoint"><span>🎆 煙火平台</span><span>85m</span></button>
-    <button type="button" class="spot-sim-btn" data-spot-mode="shooterdeck"><span>📸 攝手平台</span><span>85m</span></button>
-    <button type="button" class="spot-sim-btn" data-spot-mode="boulders"><span>🪨 六巨石</span><span>85m</span></button>
-    <button type="button" class="spot-sim-btn" data-spot-mode="proposal"><span>💍 求婚平台</span><span>85m</span></button>
-    <button type="button" class="spot-sim-btn" data-spot-mode="chaoran"><span>🌿 超然亭・一線天</span><span>85m</span></button>
-    <button type="button" class="spot-sim-btn" data-spot-mode="yongchungang"><span>🌄 永春崗平台</span><span>85m</span></button>
-    <button type="button" class="spot-sim-btn" data-spot-mode="yongchunting"><span>🏮 永春亭</span><span>85m</span></button>
+    <div id="spotSimList"></div>
   </div>
 
   <!-- 象山集章地圖 Modal（map.png 互動底圖） -->
@@ -1183,6 +1183,8 @@
 
     const GPS_ACCURACY_LIMIT_M = 65;
     const COLLECTED_STORAGE_KEY = 'xiangshan_collected_spots_v1';
+    const SPOT_PHOTOS_STORAGE_KEY = 'xiangshan_spot_photos_v1';
+    const CERT_SERIAL_STORAGE_KEY = 'xiangshan_cert_serial_v1';
 
     const SPOT_MAP_POS = {
       trailhead:    { x: 5.5,  y: 53.5 },
@@ -1196,14 +1198,14 @@
     };
 
     const XIANGSHAN_SPOTS = [
-      { id: 'trailhead', lat: 25.02737, lng: 121.57077, radiusMeters: 85, color: '#2F6F4E', postmarkCode: 'TRAILHEAD', icon: '⛰️', names: { zh: '步道起點', en: 'TRAILHEAD', ja: '登山口', ko: '들머리' } },
-      { id: 'viewpoint', lat: 25.02645, lng: 121.57465, radiusMeters: 85, color: '#6E4C77', postmarkCode: 'FIREWORKS', icon: '🎆', names: { zh: '煙火平台', en: 'FIREWORKS DECK', ja: '花火デッキ', ko: '불꽃 전망대' } },
-      { id: 'shooterdeck', lat: 25.0247, lng: 121.5732, radiusMeters: 85, color: '#5A7A4A', postmarkCode: 'SHOOTERDECK', icon: '📸', names: { zh: '攝手平台', en: 'SHOOTER DECK', ja: 'シューターデッキ', ko: '슈터 전망대' } },
-      { id: 'boulders', lat: 25.02685, lng: 121.57385, radiusMeters: 85, color: '#8C4A27', postmarkCode: 'BOULDERS', icon: '🪨', names: { zh: '六巨石', en: 'SIX BOULDERS', ja: '六巨石', ko: '육거석' } },
-      { id: 'proposal', lat: 25.02705, lng: 121.57545, radiusMeters: 85, color: '#C85A7C', postmarkCode: 'PROPOSAL', icon: '💍', names: { zh: '求婚平台', en: 'PROPOSAL DECK', ja: 'プロポーズ台', ko: '프러포즈 전망대' } },
-      { id: 'chaoran', lat: 25.027222, lng: 121.576112, radiusMeters: 85, color: '#3B6E5C', postmarkCode: 'CHAORAN', icon: '🌿', names: { zh: '超然亭・一線天', en: 'CHAORAN PAVILION', ja: '超然亭', ko: '초연정' } },
-      { id: 'yongchungang', lat: 25.028041, lng: 121.57678, radiusMeters: 85, color: '#4A7B88', postmarkCode: 'YONGCHUNGANG', icon: '🌄', names: { zh: '永春崗平台', en: 'YONGCHUNGANG', ja: '永春崗デッキ', ko: '융춘강 전망대' } },
-      { id: 'yongchunting', lat: 25.02855, lng: 121.57745, radiusMeters: 85, color: '#9C6B45', postmarkCode: 'YONGCHUNTING', icon: '🏮', names: { zh: '永春亭', en: 'YONGCHUN PAVILION', ja: '永春亭', ko: '융춘정' } }
+      { id: 'trailhead', lat: 25.02737, lng: 121.57077, radiusMeters: 85, color: '#2F5740', postmarkCode: 'TRAILHEAD', icon: '⛰️', names: { zh: '步道起點', en: 'TRAILHEAD', ja: '登山口', ko: '들머리' } },
+      { id: 'viewpoint', lat: 25.02645, lng: 121.57465, radiusMeters: 85, color: '#5A3E63', postmarkCode: 'FIREWORKS', icon: '🎆', names: { zh: '煙火平台', en: 'FIREWORKS DECK', ja: '花火デッキ', ko: '불꽃 전망대' } },
+      { id: 'shooterdeck', lat: 25.0247, lng: 121.5732, radiusMeters: 85, color: '#4A633C', postmarkCode: 'SHOOTERDECK', icon: '📸', names: { zh: '攝手平台', en: 'SHOOTER DECK', ja: 'シューターデッキ', ko: '슈터 전망대' } },
+      { id: 'boulders', lat: 25.02685, lng: 121.57385, radiusMeters: 85, color: '#753B1E', postmarkCode: 'BOULDERS', icon: '🪨', names: { zh: '六巨石', en: 'SIX BOULDERS', ja: '六巨石', ko: '육거석' } },
+      { id: 'proposal', lat: 25.02705, lng: 121.57545, radiusMeters: 85, color: '#A34361', postmarkCode: 'PROPOSAL', icon: '💍', names: { zh: '求婚平台', en: 'PROPOSAL DECK', ja: 'プロポーズ台', ko: '프러포즈 전망대' } },
+      { id: 'chaoran', lat: 25.027222, lng: 121.576112, radiusMeters: 85, color: '#2E594A', postmarkCode: 'CHAORAN', icon: '🌿', names: { zh: '超然亭・一線天', en: 'CHAORAN PAVILION', ja: '超然亭', ko: '초연정' } },
+      { id: 'yongchungang', lat: 25.028041, lng: 121.57678, radiusMeters: 85, color: '#39626E', postmarkCode: 'YONGCHUNGANG', icon: '🌄', names: { zh: '永春崗平台', en: 'YONGCHUNGANG', ja: '永春崗デッキ', ko: '융춘강 전망대' } },
+      { id: 'yongchunting', lat: 25.02855, lng: 121.57745, radiusMeters: 85, color: '#7D5132', postmarkCode: 'YONGCHUNTING', icon: '🏮', names: { zh: '永春亭', en: 'YONGCHUN PAVILION', ja: '永春亭', ko: '융춘정' } }
     ];
 
     const I18N = {
@@ -1213,7 +1215,10 @@
         headpiece: 'AR', snap: '拍照', retake: '重拍', save: '儲存', comboCard: '雙面合成預覽',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '顯影中...', restampBtn: '🔏 重新蓋章',
         notePlaceholder: '寫下明信片短語（點卡片可隨處蓋章）...', stampTitle: '台北 ‧ 象山 XIANGSHAN',
-        filePrefix: '象山明信片', gpsDefault: 'GPS', mapTitle: '象山步道集章地圖', mapHint: '點擊景點可切換套用限定章',
+        filePrefix: '象山明信片', gpsDefault: 'GPS',
+        spotPanelTitle: '象山限定印章（GPS 85m / 測試）',
+        spotModeAuto: '📡 自動 GPS 偵測',
+        mapTitle: '象山步道集章地圖', mapHint: '點擊景點可切換套用限定章',
         mapReset: '重置', mapClose: '關閉', collectedLabel: '已集章', uncollectedLabel: '未解鎖',
         finisherBanner: '🎉 恭喜全制霸！已解鎖金箔限定印章',
         finisherBtn: '🏆 全制霸證書',
@@ -1236,7 +1241,10 @@
         headpiece: 'AR', snap: 'Snap', retake: 'Retake', save: 'Save', comboCard: 'Front + Back',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: 'Developing...', restampBtn: '🔏 Re-stamp',
         notePlaceholder: 'Write a note (tap card to stamp)...', stampTitle: 'TAIPEI ‧ XIANGSHAN',
-        filePrefix: 'Xiangshan_Postcard', gpsDefault: 'GPS', mapTitle: 'Xiangshan Stamp Map', mapHint: 'Tap a spot to preview its stamp',
+        filePrefix: 'Xiangshan_Postcard', gpsDefault: 'GPS',
+        spotPanelTitle: 'Xiangshan Stamps (GPS 85m / Test)',
+        spotModeAuto: '📡 Auto GPS Detect',
+        mapTitle: 'Xiangshan Stamp Map', mapHint: 'Tap a spot to preview its stamp',
         mapReset: 'Reset', mapClose: 'Close', collectedLabel: 'Collected', uncollectedLabel: 'Locked',
         finisherBanner: '🎉 All 8 collected! Gold foil stamp unlocked',
         finisherBtn: '🏆 Certificate',
@@ -1259,7 +1267,10 @@
         headpiece: 'AR', snap: '撮影', retake: '撮り直す', save: '保存', comboCard: '表裏2面合成',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '現像中...', restampBtn: '🔏 押し直す',
         notePlaceholder: 'メッセージを入力（タップで押印）...', stampTitle: '台北 ‧ 象山 XIANGSHAN',
-        filePrefix: '象山ポストカード', gpsDefault: 'GPS', mapTitle: '象山スタンプマップ', mapHint: 'スポットをタップして限定印を適用',
+        filePrefix: '象山ポストカード', gpsDefault: 'GPS',
+        spotPanelTitle: '象山限定スタンプ（GPS 85m / テスト）',
+        spotModeAuto: '📡 自動 GPS 検出',
+        mapTitle: '象山スタンプマップ', mapHint: 'スポットをタップして限定印を適用',
         mapReset: 'リセット', mapClose: '閉じる', collectedLabel: '取得済', uncollectedLabel: '未取得',
         finisherBanner: '🎉 全8種制覇！金箔限定スタンプ解放',
         finisherBtn: '🏆 完走証',
@@ -1282,7 +1293,10 @@
         headpiece: 'AR', snap: '촬영', retake: '재촬영', save: '저장', comboCard: '앞·뒷면 합성',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '인화 중...', restampBtn: '🔏 다시 찍기',
         notePlaceholder: '문구 입력 (카드 터치로 스탬프)...', stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
-        filePrefix: '샹산엽서', gpsDefault: 'GPS', mapTitle: '샹산 스탬프 지도', mapHint: '스팟을 눌러 한정 스탬프 적용',
+        filePrefix: '샹산엽서', gpsDefault: 'GPS',
+        spotPanelTitle: '샹산 한정 스탬프（GPS 85m / 테스트）',
+        spotModeAuto: '📡 자동 GPS 감지',
+        mapTitle: '샹산 스탬프 지도', mapHint: '스팟을 눌러 한정 스탬프 적용',
         mapReset: '초기화', mapClose: '닫기', collectedLabel: '수집 완료', uncollectedLabel: '미수집',
         finisherBanner: '🎉 8곳 완주! 골드 한정 스탬프 해제',
         finisherBtn: '🏆 완주 인증서',
@@ -1313,6 +1327,7 @@
     let gpsWatchId = null;
     let gpsStarted = false;
     let collectedSpotIds = loadCollectedSpots();
+    let spotPhotosMap = loadSpotPhotos();
 
     function isAllCollected() {
       return collectedSpotIds.size >= XIANGSHAN_SPOTS.length;
@@ -1334,7 +1349,58 @@
       } catch (_) {}
     }
 
-    // 撒紙花動畫
+    function loadSpotPhotos() {
+      try {
+        const raw = localStorage.getItem(SPOT_PHOTOS_STORAGE_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        return (obj && typeof obj === 'object') ? obj : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function saveSpotPhoto(spotId, framelessDataUrl) {
+      if (!spotId || !framelessDataUrl) return;
+      spotPhotosMap[spotId] = framelessDataUrl;
+      try {
+        localStorage.setItem(SPOT_PHOTOS_STORAGE_KEY, JSON.stringify(spotPhotosMap));
+      } catch (_) {}
+    }
+
+    function getOrCreateCertSerial() {
+      try {
+        let serial = localStorage.getItem(CERT_SERIAL_STORAGE_KEY);
+        if (!serial) {
+          const year = new Date().getFullYear();
+          const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+          serial = `XS-${year}-${rand}`;
+          localStorage.setItem(CERT_SERIAL_STORAGE_KEY, serial);
+        }
+        return serial;
+      } catch (_) {
+        return `XS-${new Date().getFullYear()}-000001`;
+      }
+    }
+
+    function captureFramelessSpotThumbnail() {
+      const thumbW = 280;
+      const thumbH = 280;
+      const tc = document.createElement('canvas');
+      tc.width = thumbW;
+      tc.height = thumbH;
+      const tctx = tc.getContext('2d');
+
+      if (uploadedPhoto) {
+        drawCoverMediaTo(tctx, uploadedPhoto, uploadedPhoto.naturalWidth || uploadedPhoto.width, uploadedPhoto.naturalHeight || uploadedPhoto.height, thumbW, thumbH, false);
+      } else if (video.readyState >= 2 && video.videoWidth > 0) {
+        drawCoverMediaTo(tctx, video, video.videoWidth, video.videoHeight, thumbW, thumbH, isMirrored());
+        drawHeadpieceTo(tctx, video.videoWidth, video.videoHeight, thumbW, thumbH);
+      } else {
+        return null;
+      }
+      return tc.toDataURL('image/jpeg', 0.68);
+    }
+
     const confettiCanvas = document.getElementById('confettiCanvas');
     const confettiCtx = confettiCanvas.getContext('2d');
     let confettiParticles = [];
@@ -1411,6 +1477,7 @@
         collectedSpotIds.add(spotId);
         saveCollectedSpots();
         if (!wasAll && isAllCollected()) {
+          getOrCreateCertSerial();
           launchConfetti();
           playFinisherFanfare();
           if (navigator.vibrate) try { navigator.vibrate([40, 30, 80]); } catch (_) {}
@@ -1452,8 +1519,11 @@
     const spotBadgeBtn = document.getElementById('spotBadgeBtn');
     const spotBadgeText = document.getElementById('spotBadgeText');
     const spotSimPanel = document.getElementById('spotSimPanel');
+    const spotPanelTitle = document.getElementById('spotPanelTitle');
+    const spotModeAutoBtn = document.getElementById('spotModeAutoBtn');
+    const spotModeAutoLabel = document.getElementById('spotModeAutoLabel');
     const spotDistHint = document.getElementById('spotDistHint');
-    const spotSimBtns = Array.from(document.querySelectorAll('.spot-sim-btn'));
+    const spotSimList = document.getElementById('spotSimList');
 
     const basicFrameBtn = document.getElementById('basicFrameBtn');
     const cupidFrameBtn = document.getElementById('cupidFrameBtn');
@@ -1554,6 +1624,36 @@
     let stampInkOpacity = 0.92;
     let wallyStampVariant = 'badge';
 
+    function renderSpotSimPanel() {
+      const t = I18N[currentLang];
+      spotPanelTitle.textContent = t.spotPanelTitle;
+      spotModeAutoLabel.textContent = t.spotModeAuto;
+      spotModeAutoBtn.classList.toggle('active', spotMode === 'auto');
+
+      spotSimList.style.display = 'flex';
+      spotSimList.style.flexDirection = 'column';
+      spotSimList.style.gap = '4px';
+
+      spotSimList.innerHTML = XIANGSHAN_SPOTS.map((spot) => {
+        const isActive = spotMode === spot.id;
+        const label = spot.names[currentLang] || spot.names.zh;
+        return `
+          <button type="button" class="spot-sim-btn ${isActive ? 'active' : ''}" data-spot-mode="${spot.id}">
+            <span>${spot.icon} ${label}</span>
+            <span>${spot.radiusMeters}m</span>
+          </button>
+        `;
+      }).join('');
+
+      spotSimList.querySelectorAll('.spot-sim-btn').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSpotSelectionMode(btn.dataset.spotMode);
+          spotSimPanel.classList.remove('open');
+        });
+      });
+    }
+
     function calcDistanceMeters(lat1, lng1, lat2, lng2) {
       const R = 6371000;
       const toRad = (deg) => (deg * Math.PI) / 180;
@@ -1566,121 +1666,258 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function generateFinisherCertificateDataUrl() {
+    function loadImagePromise(src) {
+      return new Promise((resolve) => {
+        if (!src) { resolve(null); return; }
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function drawVintageSpotStamp(g, cx, cy, r, spot, idx) {
+      g.save();
+      g.translate(cx, cy);
+      const angleDeg = (idx % 2 === 0 ? -1 : 1) * (5 + ((idx * 3) % 8));
+      g.rotate((angleDeg * Math.PI) / 180);
+
+      // 輕微做舊底色（讓印章像蓋在宣紙/棉紙上）
+      g.fillStyle = 'rgba(247, 241, 229, 0.78)';
+      g.beginPath();
+      g.arc(0, 0, r + 2, 0, Math.PI * 2);
+      g.fill();
+
+      g.globalAlpha = 0.88;
+      // 外環（粗）
+      g.strokeStyle = spot.color;
+      g.lineWidth = 4.2;
+      g.beginPath();
+      g.arc(0, 0, r, 0, Math.PI * 2);
+      g.stroke();
+
+      // 中環（細實線）
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(0, 0, r - 6, 0, Math.PI * 2);
+      g.stroke();
+
+      // 內環（復古虛線）
+      g.setLineDash([4, 3]);
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.arc(0, 0, r - 10, 0, Math.PI * 2);
+      g.stroke();
+      g.setLineDash([]);
+
+      // 頂部英文郵戳代碼（襯線體）
+      g.fillStyle = spot.color;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = '700 8.5px "Cinzel", "Georgia", serif';
+      g.fillText(spot.postmarkCode, 0, -r * 0.56, r * 1.35);
+
+      // 復古橫線分隔
+      g.strokeStyle = spot.color;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(-r * 0.62, -r * 0.24);
+      g.lineTo(r * 0.62, -r * 0.24);
+      g.moveTo(-r * 0.62, r * 0.34);
+      g.lineTo(r * 0.62, r * 0.34);
+      g.stroke();
+
+      // 中央景點名稱（明體）
+      g.font = '900 15px "Noto Serif TC", "PMingLiU", "MingLiU", serif';
+      g.fillText(spot.names[currentLang] || spot.names.zh, 0, r * 0.06, r * 1.55);
+
+      // 底部復古編號 / 台北印記
+      g.font = '600 8.5px "Cinzel", "Georgia", serif';
+      g.fillText(`NO.${String(idx + 1).padStart(2, '0')} · TAIPEI`, 0, r * 0.58, r * 1.35);
+
+      // 做舊印泥斑駁紋理（以紙色小點製造油墨不均感）
+      g.fillStyle = 'rgba(244, 236, 222, 0.52)';
+      for (let i = 0; i < 36; i++) {
+        const seed = (idx + 1) * 97 + i * 31;
+        const a = (seed % 360) * (Math.PI / 180);
+        const d = ((seed * 7) % 100) / 100 * r;
+        const s = 0.7 + ((seed * 3) % 18) / 10;
+        g.fillRect(Math.cos(a) * d, Math.sin(a) * d, s, s * 0.7);
+      }
+
+      g.restore();
+    }
+
+    async function generateFinisherCertificateDataUrl() {
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (_) {}
+      }
+
       const t = I18N[currentLang];
+      const serial = getOrCreateCertSerial();
       const c = document.createElement('canvas');
-      c.width = 900;
-      c.height = 1280;
+      c.width = 960;
+      c.height = 1360;
       const g = c.getContext('2d');
 
-      // 深森林綠底
+      // 外框墨綠底色
       const bg = g.createLinearGradient(0, 0, 0, c.height);
-      bg.addColorStop(0, '#1B2820');
-      bg.addColorStop(1, '#131C16');
+      bg.addColorStop(0, '#16221B');
+      bg.addColorStop(1, '#0F1712');
       g.fillStyle = bg;
       g.fillRect(0, 0, c.width, c.height);
 
-      // 復古紙卡內頁
-      const m = 44;
-      g.fillStyle = '#F5EFE3';
-      g.fillRect(m, m, c.width - m * 2, c.height - m * 2);
+      // 內頁棉紙
+      const m = 42;
+      const innerW = c.width - m * 2;
+      const innerH = c.height - m * 2;
+      g.fillStyle = '#F3ECE0';
+      g.fillRect(m, m, innerW, innerH);
 
-      // 燙金雙邊框
-      const goldGrad = g.createLinearGradient(0, 0, c.width, c.height);
-      goldGrad.addColorStop(0, '#D49E35');
-      goldGrad.addColorStop(0.5, '#F6DF8C');
-      goldGrad.addColorStop(1, '#A97820');
+      // 背景：載入使用者到各景點的「無框顯影」照片拼貼（低透明度、復古棕調）
+      const spotImgPromises = XIANGSHAN_SPOTS.map((s) => loadImagePromise(spotPhotosMap[s.id]));
+      const loadedSpotImgs = await Promise.all(spotImgPromises);
+      const validImgs = loadedSpotImgs.filter(Boolean);
 
-      g.strokeStyle = goldGrad;
-      g.lineWidth = 8;
-      g.strokeRect(m + 18, m + 18, c.width - (m + 18) * 2, c.height - (m + 18) * 2);
-      g.lineWidth = 2;
-      g.strokeRect(m + 30, m + 30, c.width - (m + 30) * 2, c.height - (m + 30) * 2);
-
-      // 頂部標題
-      g.textAlign = 'center';
-      g.fillStyle = '#8B5E3C';
-      g.font = 'bold 20px "Courier New", monospace';
-      g.fillText(t.certSub, c.width / 2, 165);
-
-      g.fillStyle = '#203326';
-      g.font = 'bold 54px "Microsoft JhengHei", "Noto Sans TC", sans-serif';
-      g.fillText(t.certTitle, c.width / 2, 240);
-
-      // 裝飾分隔線
-      g.strokeStyle = goldGrad;
-      g.lineWidth = 3;
+      g.save();
       g.beginPath();
-      g.moveTo(220, 280);
-      g.lineTo(c.width - 220, 280);
+      g.rect(m, m, innerW, innerH);
+      g.clip();
+
+      if (validImgs.length > 0) {
+        const bgCols = 2;
+        const bgRows = 4;
+        const cellW = innerW / bgCols;
+        const cellH = innerH / bgRows;
+        g.globalAlpha = 0.22;
+        g.filter = 'sepia(0.75) contrast(0.95) brightness(1.06) saturate(0.55) blur(1.4px)';
+        for (let i = 0; i < bgCols * bgRows; i++) {
+          const img = loadedSpotImgs[i] || validImgs[i % validImgs.length];
+          if (!img) continue;
+          const col = i % bgCols;
+          const row = Math.floor(i / bgCols);
+          const x = m + col * cellW;
+          const y = m + row * cellH;
+          const sw = img.naturalWidth || img.width;
+          const sh = img.naturalHeight || img.height;
+          const sRatio = sw / sh;
+          const dRatio = cellW / cellH;
+          let dw, dh, ox, oy;
+          if (sRatio > dRatio) {
+            dh = cellH; dw = cellH * sRatio; ox = x + (cellW - dw) / 2; oy = y;
+          } else {
+            dw = cellW; dh = cellW / sRatio; ox = x; oy = y + (cellH - dh) / 2;
+          }
+          g.drawImage(img, ox, oy, dw, dh);
+        }
+        g.filter = 'none';
+        g.globalAlpha = 1;
+      }
+
+      // 疊上一層柔和棉紙薄霧，讓標題與復古章清楚好讀
+      const veil = g.createLinearGradient(0, m, 0, c.height - m);
+      veil.addColorStop(0, 'rgba(246, 240, 229, 0.72)');
+      veil.addColorStop(0.5, 'rgba(243, 236, 224, 0.60)');
+      veil.addColorStop(1, 'rgba(241, 232, 217, 0.78)');
+      g.fillStyle = veil;
+      g.fillRect(m, m, innerW, innerH);
+      g.restore();
+
+      // 高級感金箔雙線框
+      const goldGrad = g.createLinearGradient(0, 0, c.width, c.height);
+      goldGrad.addColorStop(0, '#B9872A');
+      goldGrad.addColorStop(0.5, '#F0D57C');
+      goldGrad.addColorStop(1, '#8F6315');
+
+      g.strokeStyle = goldGrad;
+      g.lineWidth = 7;
+      g.strokeRect(m + 18, m + 18, innerW - 36, innerH - 36);
+      g.lineWidth = 1.6;
+      g.strokeRect(m + 29, m + 29, innerW - 58, innerH - 58);
+
+      // 獨特證書編號（右上角，襯線英文）
+      g.textAlign = 'right';
+      g.fillStyle = '#6E4E2E';
+      g.font = '600 17px "Cinzel", "Georgia", serif';
+      g.fillText(`CERT. NO. ${serial}`, c.width - m - 48, m + 68);
+
+      // 英文副標（襯線字體）
+      g.textAlign = 'center';
+      g.fillStyle = '#7D5836';
+      g.font = '600 21px "Cinzel", "Playfair Display", "Georgia", serif';
+      g.fillText(t.certSub, c.width / 2, 178);
+
+      // 主標題（加大超明體，凸顯高級感）
+      g.fillStyle = '#1E2F24';
+      g.font = currentLang === 'en'
+        ? '700 58px "Playfair Display", "Cinzel", "Georgia", serif'
+        : '900 72px "Noto Serif TC", "PMingLiU", "MingLiU", serif';
+      g.fillText(t.certTitle, c.width / 2, 266);
+
+      // 金色細分隔線與菱形點綴
+      g.strokeStyle = goldGrad;
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(200, 310);
+      g.lineTo(c.width / 2 - 22, 310);
+      g.moveTo(c.width / 2 + 22, 310);
+      g.lineTo(c.width - 200, 310);
       g.stroke();
 
-      // 8 大景點圓形印章網格（2x4）
-      const cols = 2, startX = 275, startY = 395, gapX = 350, gapY = 148;
+      g.fillStyle = '#B9872A';
+      g.save();
+      g.translate(c.width / 2, 310);
+      g.rotate(Math.PI / 4);
+      g.fillRect(-6, -6, 12, 12);
+      g.restore();
+
+      // 8 處復古景點戳章
+      const cols = 2;
+      const startX = 290;
+      const startY = 428;
+      const gapX = 380;
+      const gapY = 158;
       XIANGSHAN_SPOTS.forEach((spot, idx) => {
         const col = idx % cols;
         const row = Math.floor(idx / cols);
-        const cx = startX + col * gapX;
-        const cy = startY + row * gapY;
-        const r = 52;
-
-        g.save();
-        g.translate(cx, cy);
-        g.rotate(((idx % 2 === 0 ? -1 : 1) * (4 + (idx * 2) % 7) * Math.PI) / 180);
-
-        g.fillStyle = 'rgba(255,253,249,0.9)';
-        g.beginPath();
-        g.arc(0, 0, r, 0, Math.PI * 2);
-        g.fill();
-
-        g.strokeStyle = spot.color;
-        g.lineWidth = 4;
-        g.beginPath();
-        g.arc(0, 0, r, 0, Math.PI * 2);
-        g.stroke();
-
-        g.setLineDash([4, 3]);
-        g.lineWidth = 1.6;
-        g.beginPath();
-        g.arc(0, 0, r - 7, 0, Math.PI * 2);
-        g.stroke();
-        g.setLineDash([]);
-
-        g.fillStyle = spot.color;
-        g.font = 'bold 26px sans-serif';
-        g.textBaseline = 'middle';
-        g.fillText(spot.icon, 0, -14);
-
-        g.font = 'bold 14px "Microsoft JhengHei", sans-serif';
-        g.fillText(spot.names[currentLang] || spot.names.zh, 0, 18, 86);
-        g.restore();
+        drawVintageSpotStamp(g, startX + col * gapX, startY + row * gapY, 58, spot, idx);
       });
 
-      // 底部敘述與日期
-      g.fillStyle = '#4A3D31';
-      g.font = '21px "Microsoft JhengHei", sans-serif';
+      // 結語（明體）
+      g.fillStyle = '#3B3026';
+      g.font = '600 22px "Noto Serif TC", "PMingLiU", "Georgia", serif';
       const note = t.certNote;
-      const maxW = c.width - 200;
+      const maxW = c.width - 210;
       let line = '', lines = [];
       for (const ch of note) {
         if (g.measureText(line + ch).width > maxW && line) { lines.push(line); line = ch; }
         else line += ch;
       }
       if (line) lines.push(line);
-      lines.slice(0, 2).forEach((ln, i) => g.fillText(ln, c.width / 2, 1005 + i * 34));
+      lines.slice(0, 2).forEach((ln, i) => g.fillText(ln, c.width / 2, 1068 + i * 36));
 
-      // 燙金完成徽章
+      // 底部完走金箔銘牌（襯線英文 + 編號日期）
       g.save();
-      g.translate(c.width / 2, 1135);
+      g.translate(c.width / 2, 1196);
       g.fillStyle = goldGrad;
       g.beginPath();
-      g.roundRect(-155, -26, 310, 52, 26);
+      g.roundRect(-215, -28, 430, 56, 28);
       g.fill();
-      g.fillStyle = '#2A1A03';
-      g.font = 'bold 22px "Courier New", monospace';
+      g.strokeStyle = 'rgba(255, 248, 224, 0.75)';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.roundRect(-211, -24, 422, 48, 24);
+      g.stroke();
+
+      g.fillStyle = '#261803';
+      g.font = '700 20px "Cinzel", "Georgia", serif';
       g.textBaseline = 'middle';
-      g.fillText(`8/8 COMPLETED ‧ ${getTodayDate()}`, 0, 1);
+      g.fillText(`8/8 FINISHED  ·  ${getTodayDate()}`, 0, 1);
       g.restore();
+
+      g.fillStyle = '#6E4E2E';
+      g.font = 'italic 600 15px "Playfair Display", "Georgia", serif';
+      g.fillText(`Unique Archive Serial: ${serial}`, c.width / 2, 1252);
 
       return c.toDataURL('image/png');
     }
@@ -1781,10 +2018,7 @@
         spotDistHint.textContent = '--';
       }
 
-      for (const btn of spotSimBtns) {
-        btn.classList.toggle('active', btn.dataset.spotMode === spotMode);
-      }
-
+      renderSpotSimPanel();
       renderStampMap();
     }
 
@@ -2550,17 +2784,19 @@
     resetStampsBtn.addEventListener('click', () => {
       collectedSpotIds.clear();
       saveCollectedSpots();
+      spotPhotosMap = {};
+      try { localStorage.removeItem(SPOT_PHOTOS_STORAGE_KEY); } catch (_) {}
       renderStampMap();
     });
     stampMapModal.addEventListener('click', (e) => {
       if (e.target === stampMapModal) stampMapModal.classList.remove('open');
     });
 
-    openCertBtn.addEventListener('click', () => {
-      const url = generateFinisherCertificateDataUrl();
-      certPreviewImg.src = url;
+    openCertBtn.addEventListener('click', async () => {
       stampMapModal.classList.remove('open');
       certModal.classList.add('open');
+      const url = await generateFinisherCertificateDataUrl();
+      certPreviewImg.src = url;
     });
     closeCertBtn.addEventListener('click', () => certModal.classList.remove('open'));
     certModal.addEventListener('click', (e) => {
@@ -2568,7 +2804,8 @@
     });
     downloadCertBtn.addEventListener('click', () => {
       const a = document.createElement('a');
-      a.download = `象山全制霸證書_${getTodayDate().replace(/\//g, '-')}.png`;
+      const serial = getOrCreateCertSerial();
+      a.download = `象山全制霸證書_${serial}_${getTodayDate().replace(/\//g, '-')}.png`;
       a.href = certPreviewImg.src;
       a.click();
     });
@@ -2576,17 +2813,16 @@
     spotBadgeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       startGpsTracking();
+      renderSpotSimPanel();
       spotSimPanel.classList.toggle('open');
       langMenu.classList.remove('open');
       langTriggerBtn.setAttribute('aria-expanded', 'false');
     });
-    for (const btn of spotSimBtns) {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setSpotSelectionMode(btn.dataset.spotMode);
-        spotSimPanel.classList.remove('open');
-      });
-    }
+    spotModeAutoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setSpotSelectionMode('auto');
+      spotSimPanel.classList.remove('open');
+    });
 
     langTriggerBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2690,6 +2926,12 @@
       if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
       flashLayer.classList.add('active');
       requestAnimationFrame(() => setTimeout(() => flashLayer.classList.remove('active'), 60));
+
+      // 若目前有解鎖景點，儲存一張「無框」顯影縮圖供全制霸證書背景使用
+      if (unlockedSpot) {
+        const framelessThumb = captureFramelessSpotThumbnail();
+        if (framelessThumb) saveSpotPhoto(unlockedSpot.id, framelessThumb);
+      }
 
       const orientKey = isPortrait ? 'portrait' : 'landscape';
       const postShotFrame = (frameStyleIdx === 3 && wallyPostFrameImgs[orientKey]) ? wallyPostFrameImgs[orientKey] : null;
