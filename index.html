@@ -1078,6 +1078,8 @@
     let postmarkRandomScale = 1.0;
     let postmarkRandomAngle = -0.22;
     let stampInkOpacity = 0.92;
+    // Wally 背面印章種類：'badge' | 'FOUND!' | 'CHECKED!'
+    let wallyStampVariant = 'badge';
 
     function resolveStampInkColor() {
       if (frameStyleIdx === 1) return '#C85A7C';
@@ -1100,6 +1102,13 @@
       postmarkRandomScale = randRange(minScale * 0.9, maxScale * 1.15);
       postmarkRandomAngle = randRange(-maxRad * 1.15, maxRad * 1.15);
       stampInkOpacity = randRange(minOpacity, maxOpacity);
+
+      if (frameStyleIdx === 3) {
+        const variants = ['badge', 'FOUND!', 'CHECKED!'];
+        wallyStampVariant = variants[Math.floor(Math.random() * variants.length)];
+      } else {
+        wallyStampVariant = 'badge';
+      }
     }
 
     function playRetroTaiwanStampSound() {
@@ -1622,6 +1631,45 @@
       bctx.restore();
     }
 
+    function drawWallyOvalStamp(bctx, cx, cy, baseSize, labelText) {
+      const rx = baseSize * 0.78 * badgeRandomScale;
+      const ry = baseSize * 0.46 * badgeRandomScale;
+
+      bctx.save();
+      bctx.globalAlpha = stampInkOpacity;
+      bctx.translate(cx, cy);
+      bctx.rotate(badgeRandomAngle);
+
+      bctx.fillStyle = 'rgba(255, 253, 249, 0.72)';
+      bctx.beginPath();
+      bctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      bctx.fill();
+
+      bctx.strokeStyle = '#D62828';
+      bctx.lineWidth = Math.max(2.5, baseSize * 0.045);
+      bctx.beginPath();
+      bctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+      bctx.stroke();
+
+      bctx.lineWidth = Math.max(1.2, baseSize * 0.018);
+      bctx.setLineDash([4, 3]);
+      bctx.beginPath();
+      bctx.ellipse(0, 0, rx - 6, ry - 6, 0, 0, Math.PI * 2);
+      bctx.stroke();
+      bctx.setLineDash([]);
+
+      bctx.fillStyle = '#D62828';
+      bctx.font = `900 ${Math.max(12, Math.round(ry * 0.68))}px "Courier New", monospace`;
+      bctx.textAlign = 'center';
+      bctx.textBaseline = 'middle';
+      bctx.fillText(labelText, 0, 1);
+
+      bctx.font = `bold ${Math.max(8, Math.round(ry * 0.28))}px "Courier New", monospace`;
+      bctx.fillText('★ XIANGSHAN ★', 0, ry * 0.56);
+
+      bctx.restore();
+    }
+
     function generatePostcardBackCanvas() {
       const t = I18N[currentLang];
       const isCupid = frameStyleIdx === 1;
@@ -1754,13 +1802,17 @@
         ? Math.max(pad + baseBadgeSize * 0.5, Math.min(h - pad - baseBadgeSize * 0.5, badgeNormY * h))
         : defaultCy;
 
-      drawColoredXiangBadge(
-        bctx,
-        badgeCx,
-        badgeCy,
-        baseBadgeSize,
-        stampColor
-      );
+      if (isWally && (wallyStampVariant === 'FOUND!' || wallyStampVariant === 'CHECKED!')) {
+        drawWallyOvalStamp(bctx, badgeCx, badgeCy, baseBadgeSize, wallyStampVariant);
+      } else {
+        drawColoredXiangBadge(
+          bctx,
+          badgeCx,
+          badgeCy,
+          baseBadgeSize,
+          stampColor
+        );
+      }
 
       return bc;
     }
@@ -2094,6 +2146,45 @@
       targetCtx.restore();
     }
 
+    function drawWallyExpressionBubble(targetCtx, cx, topY, symbol, faceW, angle) {
+      const tNow = performance.now() / 1000;
+      const bounceY = Math.abs(Math.sin(tNow * 6.5)) * (faceW * 0.08);
+      const r = Math.max(16, faceW * 0.16);
+      const bx = cx + faceW * 0.56;
+      const by = topY - bounceY;
+
+      targetCtx.save();
+      targetCtx.translate(bx, by);
+      targetCtx.rotate(angle * 0.5 + 0.12);
+
+      // 氣泡小尾巴
+      targetCtx.fillStyle = '#FFFFFF';
+      targetCtx.beginPath();
+      targetCtx.moveTo(-r * 0.55, r * 0.45);
+      targetCtx.lineTo(-r * 0.95, r * 1.05);
+      targetCtx.lineTo(-r * 0.15, r * 0.72);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      // 紅色氣泡本體（白邊）
+      targetCtx.fillStyle = '#D62828';
+      targetCtx.strokeStyle = '#FFFFFF';
+      targetCtx.lineWidth = Math.max(2.5, r * 0.16);
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      // ? 或 ! 文字
+      targetCtx.fillStyle = '#FFFFFF';
+      targetCtx.font = `900 ${Math.round(r * 1.25)}px "Arial Black", sans-serif`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      targetCtx.fillText(symbol, 0, 1);
+
+      targetCtx.restore();
+    }
+
     function drawHeadpieceTo(targetCtx, srcW, srcH, w, h) {
       const activeAr = getActiveArSource();
       if (uploadedPhoto || !arEnabled || !activeAr || !faceLandmarks) return;
@@ -2152,17 +2243,41 @@
         );
         targetCtx.restore();
       } else if (frameStyleIdx === 3) {
-        // WHERE'S WALLY 帽子：更靠近額頭貼合
+        // WHERE'S WALLY 帽子：更靠近額頭貼合，並偵測張嘴／微笑觸發氣泡彩蛋
+        const upperLip = faceLandmarks[13];
+        const lowerLip = faceLandmarks[14];
+        const leftMouth = faceLandmarks[61];
+        const rightMouth = faceLandmarks[291];
+
+        let isMouthOpen = false;
+        let isSmiling = false;
+        if (upperLip && lowerLip && leftMouth && rightMouth) {
+          const mouthOpenDist = Math.hypot(lowerLip.x - upperLip.x, lowerLip.y - upperLip.y);
+          const mouthWidth = Math.max(0.001, Math.hypot(rightMouth.x - leftMouth.x, rightMouth.y - leftMouth.y));
+          const mouthCenterY = (upperLip.y + lowerLip.y) / 2;
+          const cornerAvgY = (leftMouth.y + rightMouth.y) / 2;
+
+          isMouthOpen = (mouthOpenDist / mouthWidth) > 0.32;
+          isSmiling = !isMouthOpen && (mouthCenterY - cornerAvgY) > 0.008;
+        }
+
         const drawW = faceW * 1.56;
         const drawH = drawW * (arH / arW);
         const cx = (screenLeft.x + screenRight.x) / 2;
-        const hatAnchorY = ptF.y + faceW * 0.14;
+        const hatBounce = isMouthOpen ? Math.abs(Math.sin(performance.now() / 120)) * (faceW * 0.06) : 0;
+        const hatAnchorY = ptF.y + faceW * 0.14 - hatBounce;
 
         targetCtx.save();
         targetCtx.translate(cx, hatAnchorY);
         targetCtx.rotate(angle);
         targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.72, drawW, drawH);
         targetCtx.restore();
+
+        if (isMouthOpen) {
+          drawWallyExpressionBubble(targetCtx, cx, hatAnchorY - drawH * 0.52, '!', faceW, angle);
+        } else if (isSmiling) {
+          drawWallyExpressionBubble(targetCtx, cx, hatAnchorY - drawH * 0.52, '?', faceW, angle);
+        }
       } else {
         const cx = (screenLeft.x + screenRight.x) / 2;
         const faceMidY = (ptF.y + ptC.y) / 2;
