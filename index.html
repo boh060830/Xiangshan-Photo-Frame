@@ -23,7 +23,7 @@
       overflow: hidden;
     }
 
-    /* 1. 極簡頂部列（直接懸浮在深色背景上） */
+    /* 1. 極簡頂部列 */
     .top-hud {
       width: 100%;
       max-width: 960px;
@@ -107,7 +107,7 @@
       color: #FFFFFF;
     }
 
-    /* 2. 全幅取景框為中心 */
+    /* 2. 全幅取景框 */
     .viewfinder-area {
       flex: 1;
       width: 100%;
@@ -145,7 +145,7 @@
       display: block;
     }
 
-    /* 3. 底部操作區（浮動濾鏡膠囊列 + 拍立得快門 Dock） */
+    /* 3. 底部操作區 */
     .bottom-camera-deck {
       width: 100%;
       max-width: 560px;
@@ -158,7 +158,6 @@
       flex-shrink: 0;
     }
 
-    /* 浮動濾鏡膠囊列（快門正上方） */
     .filter-capsule {
       display: inline-flex;
       align-items: center;
@@ -246,7 +245,6 @@
       box-shadow: 0 0 14px rgba(235, 68, 68, 0.55);
     }
 
-    /* 底部快門 Dock */
     .shutter-dock {
       width: 100%;
       display: grid;
@@ -262,7 +260,6 @@
     .dock-side.left { justify-content: flex-start; }
     .dock-side.right { justify-content: flex-end; }
 
-    /* 左側：相簿縮圖預覽框 */
     .album-thumb-btn {
       width: 44px;
       height: 44px;
@@ -341,7 +338,6 @@
       box-shadow: 0 0 12px rgba(126, 214, 124, 0.35);
     }
 
-    /* 中央：實體感拍立得快門鍵（白環＋咖啡金圓心） */
     .polaroid-shutter-btn {
       width: 68px;
       height: 68px;
@@ -385,7 +381,7 @@
       transition: none;
     }
 
-    /* 拍完照後的分步沖洗彈窗 */
+    /* 拍完照後的沖洗與編輯彈窗 */
     .modal {
       position: fixed;
       inset: 0;
@@ -457,7 +453,6 @@
       cursor: pointer;
     }
 
-    /* 右上角小翻轉鈕 (↻) */
     .card-flip-corner-btn {
       position: absolute;
       top: 8px;
@@ -517,7 +512,6 @@
       100% { transform: translateY(0) scale(1) rotate(0deg); }
     }
 
-    /* 隨處蓋章視覺波紋 */
     .retro-stamp-fx {
       position: absolute;
       left: 50%;
@@ -571,7 +565,6 @@
       }
     }
 
-    /* 顯影進度條（顯影完成後平滑收合） */
     .develop-bar-wrap {
       margin-top: 8px;
       display: flex;
@@ -612,7 +605,6 @@
       letter-spacing: 0.4px;
     }
 
-    /* 背面精簡輸入列 */
     .back-editor-bar {
       margin-top: 0;
       max-height: 0;
@@ -658,7 +650,6 @@
     .stamp-action-btn:hover { background: #EFE4D2; }
     .stamp-action-btn:active { transform: scale(0.95); }
 
-    /* 底部操作列：分步平滑展開，精簡為「兩主一輔」 */
     .modal-actions {
       margin-top: 10px;
       width: 100%;
@@ -720,7 +711,6 @@
 <body>
   <div id="flashLayer" class="flash-layer"></div>
 
-  <!-- 1. 極簡頂部列：僅保留語言彈出選單與音效開關 -->
   <header class="top-hud">
     <div class="lang-dropdown" id="langDropdown">
       <button type="button" class="hud-pill-btn" id="langTriggerBtn" aria-haspopup="listbox" aria-expanded="false">
@@ -739,7 +729,6 @@
     <button type="button" class="hud-pill-btn icon-only" id="soundToggleBtn" aria-label="音效開關">🔇</button>
   </header>
 
-  <!-- 2. 全幅取景框為中心 -->
   <main class="viewfinder-area">
     <div id="stage" class="stage portrait">
       <video id="video" playsinline autoplay muted style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;"></video>
@@ -747,9 +736,7 @@
     </div>
   </main>
 
-  <!-- 3. 底部拍立得操作區 -->
   <footer class="bottom-camera-deck">
-    <!-- 浮動濾鏡膠囊列（快門正上方） -->
     <div class="filter-capsule" role="tablist" aria-label="明信片款式">
       <button type="button" class="logo-chip active active-basic" id="basicFrameBtn" aria-label="基本款">
         <img src="xiang%20logo_2.png" alt="基本款" />
@@ -769,7 +756,6 @@
       </button>
     </div>
 
-    <!-- 底部快門 Dock -->
     <div class="shutter-dock">
       <div class="dock-side left">
         <label class="album-thumb-btn" id="albumThumbBtn" title="上傳相簿照片">
@@ -803,7 +789,6 @@
     </div>
   </footer>
 
-  <!-- 拍完照後的沖洗與編輯彈窗 -->
   <div id="modal" class="modal">
     <div class="printer-slot">
       <div class="slot-lip"></div>
@@ -1064,7 +1049,6 @@
     let frontCanvasSnapshot = null;
     let frontDataUrl = '';
     let frontThumbElement = null;
-    // 'front' | 'back' | 'combo'
     let previewMode = 'front';
     let developTimer = null;
     let isDevelopedReady = false;
@@ -1078,7 +1062,6 @@
     let postmarkRandomScale = 1.0;
     let postmarkRandomAngle = -0.22;
     let stampInkOpacity = 0.92;
-    // Wally 背面印章種類：'badge' | 'FOUND!' | 'CHECKED!'
     let wallyStampVariant = 'badge';
 
     function resolveStampInkColor() {
@@ -2157,7 +2140,6 @@
       targetCtx.translate(bx, by);
       targetCtx.rotate(angle * 0.5 + 0.12);
 
-      // 氣泡小尾巴
       targetCtx.fillStyle = '#FFFFFF';
       targetCtx.beginPath();
       targetCtx.moveTo(-r * 0.55, r * 0.45);
@@ -2166,7 +2148,6 @@
       targetCtx.closePath();
       targetCtx.fill();
 
-      // 紅色氣泡本體（白邊）
       targetCtx.fillStyle = '#D62828';
       targetCtx.strokeStyle = '#FFFFFF';
       targetCtx.lineWidth = Math.max(2.5, r * 0.16);
@@ -2175,7 +2156,6 @@
       targetCtx.fill();
       targetCtx.stroke();
 
-      // ? 或 ! 文字
       targetCtx.fillStyle = '#FFFFFF';
       targetCtx.font = `900 ${Math.round(r * 1.25)}px "Arial Black", sans-serif`;
       targetCtx.textAlign = 'center';
@@ -2225,7 +2205,6 @@
         targetCtx.drawImage(activeAr, -drawW / 2, -drawH * 0.22, drawW, drawH);
         targetCtx.restore();
       } else if (frameStyleIdx === 2) {
-        // 泡泡框：往右約 5 公分、往上約 3 公分對準臉周，保留臉部中央清晰不被遮擋
         const cx = (screenLeft.x + screenRight.x) / 2;
         const faceMidY = (ptF.y + ptC.y) / 2;
         const drawW = faceW * 2.45;
@@ -2243,7 +2222,6 @@
         );
         targetCtx.restore();
       } else if (frameStyleIdx === 3) {
-        // WHERE'S WALLY 帽子：更靠近額頭貼合，並偵測張嘴／微笑觸發氣泡彩蛋
         const upperLip = faceLandmarks[13];
         const lowerLip = faceLandmarks[14];
         const leftMouth = faceLandmarks[61];
@@ -2375,7 +2353,7 @@
               } catch (_) {}
               isSendingFaceFrame = false;
             }
-            requestAnimationFrame(track);
+            setTimeout(track, 90);
           }
           track();
         }
