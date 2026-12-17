@@ -175,7 +175,7 @@
       width: 100%;
       height: auto;
       max-height: 100%;
-      aspect-ratio: 1024 / 724;
+      aspect-ratio: 724 / 1024;
       background: #0F1612;
       border-radius: 16px;
       overflow: hidden;
@@ -436,7 +436,6 @@
     }
     .modal.open { display: flex; }
 
-    /* 集章地圖 Modal（map.png 互動底圖） */
     .stamp-map-card {
       width: 100%;
       max-width: 440px;
@@ -949,7 +948,7 @@
       </div>
 
       <div class="stamp-map-canvas">
-        <img src="map.png" alt="象山步道集章地圖" class="stamp-map-img" />
+        <img id="stampMapImg" alt="象山步道集章地圖" class="stamp-map-img" loading="lazy" />
         <div id="stampPinLayer" class="stamp-pin-layer"></div>
       </div>
 
@@ -1066,7 +1065,7 @@
     };
 
     const FACEMESH_CONFIG = {
-      deferDelayMs: 1800,
+      deferDelayMs: 2400,
       trackIntervalMs: 180,
       maxNumFaces: 1,
       refineLandmarks: false
@@ -1075,121 +1074,35 @@
     const GPS_ACCURACY_LIMIT_M = 65;
     const COLLECTED_STORAGE_KEY = 'xiangshan_collected_spots_v1';
 
-    // 7 大景點在 map.png 上的百分比座標
     const SPOT_MAP_POS = {
-      trailhead:    { x: 5.5,  y: 53.5 }, // 象山入口
-      viewpoint:    { x: 22.8, y: 20.5 }, // 煙火平台（攝影平台）
-      yongchunting: { x: 34.8, y: 38.5 }, // 永春亭
-      boulders:     { x: 38.2, y: 66.8 }, // 六巨石觀景台
-      proposal:     { x: 49.5, y: 60.5 }, // 象山峰旁（求婚平台）
-      chaoran:      { x: 60.2, y: 54.0 }, // 超然亭
-      yongchungang: { x: 69.5, y: 22.5 }  // 永春崗平台
+      trailhead:    { x: 5.5,  y: 53.5 },
+      viewpoint:    { x: 22.8, y: 20.5 },
+      yongchunting: { x: 34.8, y: 38.5 },
+      boulders:     { x: 38.2, y: 66.8 },
+      proposal:     { x: 49.5, y: 60.5 },
+      chaoran:      { x: 60.2, y: 54.0 },
+      yongchungang: { x: 69.5, y: 22.5 }
     };
 
-    // 象山 7 大集章景點（統一 85m 解鎖半徑）
     const XIANGSHAN_SPOTS = [
-      {
-        id: 'trailhead',
-        lat: 25.02737,
-        lng: 121.57077,
-        radiusMeters: 85,
-        color: '#2F6F4E',
-        postmarkCode: 'TRAILHEAD',
-        icon: '⛰️',
-        names: { zh: '步道起點', en: 'TRAILHEAD', ja: '登山口', ko: '들머리' }
-      },
-      {
-        id: 'viewpoint',
-        lat: 25.02645,
-        lng: 121.57465,
-        radiusMeters: 85,
-        color: '#6E4C77',
-        postmarkCode: 'VIEWPOINT',
-        icon: '📷',
-        names: { zh: '攝影平台', en: 'VIEWPOINT', ja: '撮影デッキ', ko: '전망대' }
-      },
-      {
-        id: 'boulders',
-        lat: 25.02685,
-        lng: 121.57385,
-        radiusMeters: 85,
-        color: '#8C4A27',
-        postmarkCode: 'BOULDERS',
-        icon: '🪨',
-        names: { zh: '六巨石', en: 'SIX BOULDERS', ja: '六巨石', ko: '육거석' }
-      },
-      {
-        id: 'proposal',
-        lat: 25.02705,
-        lng: 121.57545,
-        radiusMeters: 85,
-        color: '#C85A7C',
-        postmarkCode: 'PROPOSAL',
-        icon: '💍',
-        names: { zh: '求婚平台', en: 'PROPOSAL DECK', ja: 'プロポーズ台', ko: '프러포즈 전망대' }
-      },
-      {
-        id: 'chaoran',
-        lat: 25.027222,
-        lng: 121.576112,
-        radiusMeters: 85,
-        color: '#3B6E5C',
-        postmarkCode: 'CHAORAN',
-        icon: '🌿',
-        names: { zh: '超然亭・一線天', en: 'CHAORAN PAVILION', ja: '超然亭', ko: '초연정' }
-      },
-      {
-        id: 'yongchungang',
-        lat: 25.028041,
-        lng: 121.57678,
-        radiusMeters: 85,
-        color: '#4A7B88',
-        postmarkCode: 'YONGCHUNGANG',
-        icon: '🌄',
-        names: { zh: '永春崗平台', en: 'YONGCHUNGANG', ja: '永春崗デッキ', ko: '융춘강 전망대' }
-      },
-      {
-        id: 'yongchunting',
-        lat: 25.02855,
-        lng: 121.57745,
-        radiusMeters: 85,
-        color: '#9C6B45',
-        postmarkCode: 'YONGCHUNTING',
-        icon: '🏮',
-        names: { zh: '永春亭', en: 'YONGCHUN PAVILION', ja: '永春亭', ko: '융춘정' }
-      }
+      { id: 'trailhead', lat: 25.02737, lng: 121.57077, radiusMeters: 85, color: '#2F6F4E', postmarkCode: 'TRAILHEAD', icon: '⛰️', names: { zh: '步道起點', en: 'TRAILHEAD', ja: '登山口', ko: '들머리' } },
+      { id: 'viewpoint', lat: 25.02645, lng: 121.57465, radiusMeters: 85, color: '#6E4C77', postmarkCode: 'VIEWPOINT', icon: '📷', names: { zh: '攝影平台', en: 'VIEWPOINT', ja: '撮影デッキ', ko: '전망대' } },
+      { id: 'boulders', lat: 25.02685, lng: 121.57385, radiusMeters: 85, color: '#8C4A27', postmarkCode: 'BOULDERS', icon: '🪨', names: { zh: '六巨石', en: 'SIX BOULDERS', ja: '六巨石', ko: '육거석' } },
+      { id: 'proposal', lat: 25.02705, lng: 121.57545, radiusMeters: 85, color: '#C85A7C', postmarkCode: 'PROPOSAL', icon: '💍', names: { zh: '求婚平台', en: 'PROPOSAL DECK', ja: 'プロポーズ台', ko: '프러포즈 전망대' } },
+      { id: 'chaoran', lat: 25.027222, lng: 121.576112, radiusMeters: 85, color: '#3B6E5C', postmarkCode: 'CHAORAN', icon: '🌿', names: { zh: '超然亭・一線天', en: 'CHAORAN PAVILION', ja: '超然亭', ko: '초연정' } },
+      { id: 'yongchungang', lat: 25.028041, lng: 121.57678, radiusMeters: 85, color: '#4A7B88', postmarkCode: 'YONGCHUNGANG', icon: '🌄', names: { zh: '永春崗平台', en: 'YONGCHUNGANG', ja: '永春崗デッキ', ko: '융춘강 전망대' } },
+      { id: 'yongchunting', lat: 25.02855, lng: 121.57745, radiusMeters: 85, color: '#9C6B45', postmarkCode: 'YONGCHUNTING', icon: '🏮', names: { zh: '永春亭', en: 'YONGCHUN PAVILION', ja: '永春亭', ko: '융춘정' } }
     ];
 
     const I18N = {
       zh: {
-        htmlLang: 'zh-TW',
-        title: '象山 AR 明信片',
-        langName: '中文',
-        portrait: '直式',
-        landscape: '橫式',
-        backToCam: '相機',
-        basicFrameTitle: '基本款',
-        cupidFrameTitle: '邱比特款',
-        bubbleFrameTitle: '泡泡框',
-        wallyFrameTitle: "WHERE'S WALLY",
-        headpiece: 'AR',
-        snap: '拍照',
-        retake: '重拍',
-        save: '儲存',
-        comboCard: '雙面合成預覽',
-        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
-        developing: '顯影中...',
-        restampBtn: '🔏 重新蓋章',
-        notePlaceholder: '寫下明信片短語（點卡片可隨處蓋章）...',
-        stampTitle: '台北 ‧ 象山 XIANGSHAN',
-        filePrefix: '象山明信片',
-        gpsDefault: 'GPS',
-        mapTitle: '象山步道集章地圖',
-        mapHint: '點擊景點可切換套用限定章',
-        mapReset: '重置',
-        mapClose: '關閉',
-        collectedLabel: '已集章',
-        uncollectedLabel: '未解鎖',
+        htmlLang: 'zh-TW', title: '象山 AR 明信片', langName: '中文', portrait: '直式', landscape: '橫式', backToCam: '相機',
+        basicFrameTitle: '基本款', cupidFrameTitle: '邱比特款', bubbleFrameTitle: '泡泡框', wallyFrameTitle: "WHERE'S WALLY",
+        headpiece: 'AR', snap: '拍照', retake: '重拍', save: '儲存', comboCard: '雙面合成預覽',
+        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '顯影中...', restampBtn: '🔏 重新蓋章',
+        notePlaceholder: '寫下明信片短語（點卡片可隨處蓋章）...', stampTitle: '台北 ‧ 象山 XIANGSHAN',
+        filePrefix: '象山明信片', gpsDefault: 'GPS', mapTitle: '象山步道集章地圖', mapHint: '點擊景點可切換套用限定章',
+        mapReset: '重置', mapClose: '關閉', collectedLabel: '已集章', uncollectedLabel: '未解鎖',
         historyQuotes: [
           '四獸山之一象山，因山勢狀似伏象而得名，見證台北盆地山林變遷。',
           '清代與日治時期山徑曾是林木採集與山村往來要道，如今成為眺望台北的經典山稜。',
@@ -1198,34 +1111,13 @@
         ]
       },
       en: {
-        htmlLang: 'en',
-        title: 'Xiangshan AR Postcard',
-        langName: 'EN',
-        portrait: '9:16',
-        landscape: '16:9',
-        backToCam: 'Cam',
-        basicFrameTitle: 'Basic',
-        cupidFrameTitle: 'Cupid',
-        bubbleFrameTitle: 'Bubble',
-        wallyFrameTitle: "WHERE'S WALLY",
-        headpiece: 'AR',
-        snap: 'Snap',
-        retake: 'Retake',
-        save: 'Save',
-        comboCard: 'Front + Back',
-        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
-        developing: 'Developing...',
-        restampBtn: '🔏 Re-stamp',
-        notePlaceholder: 'Write a note (tap card to stamp)...',
-        stampTitle: 'TAIPEI ‧ XIANGSHAN',
-        filePrefix: 'Xiangshan_Postcard',
-        gpsDefault: 'GPS',
-        mapTitle: 'Xiangshan Stamp Map',
-        mapHint: 'Tap a spot to preview its stamp',
-        mapReset: 'Reset',
-        mapClose: 'Close',
-        collectedLabel: 'Collected',
-        uncollectedLabel: 'Locked',
+        htmlLang: 'en', title: 'Xiangshan AR Postcard', langName: 'EN', portrait: '9:16', landscape: '16:9', backToCam: 'Cam',
+        basicFrameTitle: 'Basic', cupidFrameTitle: 'Cupid', bubbleFrameTitle: 'Bubble', wallyFrameTitle: "WHERE'S WALLY",
+        headpiece: 'AR', snap: 'Snap', retake: 'Retake', save: 'Save', comboCard: 'Front + Back',
+        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: 'Developing...', restampBtn: '🔏 Re-stamp',
+        notePlaceholder: 'Write a note (tap card to stamp)...', stampTitle: 'TAIPEI ‧ XIANGSHAN',
+        filePrefix: 'Xiangshan_Postcard', gpsDefault: 'GPS', mapTitle: 'Xiangshan Stamp Map', mapHint: 'Tap a spot to preview its stamp',
+        mapReset: 'Reset', mapClose: 'Close', collectedLabel: 'Collected', uncollectedLabel: 'Locked',
         historyQuotes: [
           'Named for its elephant-like silhouette among the Four Beasts hills overlooking Taipei.',
           'Once a quiet forest path and mountain trail, now a timeless ridge above the city.',
@@ -1234,34 +1126,13 @@
         ]
       },
       ja: {
-        htmlLang: 'ja',
-        title: '象山 AR ポストカード',
-        langName: 'JP',
-        portrait: '縦',
-        landscape: '横',
-        backToCam: 'カメラ',
-        basicFrameTitle: 'ベーシック',
-        cupidFrameTitle: 'キューピッド',
-        bubbleFrameTitle: 'バブル',
-        wallyFrameTitle: "WHERE'S WALLY",
-        headpiece: 'AR',
-        snap: '撮影',
-        retake: '撮り直す',
-        save: '保存',
-        comboCard: '表裏2面合成',
-        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
-        developing: '現像中...',
-        restampBtn: '🔏 押し直す',
-        notePlaceholder: 'メッセージを入力（タップで押印）...',
-        stampTitle: '台北 ‧ 象山 XIANGSHAN',
-        filePrefix: '象山ポストカード',
-        gpsDefault: 'GPS',
-        mapTitle: '象山スタンプマップ',
-        mapHint: 'スポットをタップして限定印を適用',
-        mapReset: 'リセット',
-        mapClose: '閉じる',
-        collectedLabel: '取得済',
-        uncollectedLabel: '未取得',
+        htmlLang: 'ja', title: '象山 AR ポストカード', langName: 'JP', portrait: '縦', landscape: '横', backToCam: 'カメラ',
+        basicFrameTitle: 'ベーシック', cupidFrameTitle: 'キューピッド', bubbleFrameTitle: 'バブル', wallyFrameTitle: "WHERE'S WALLY",
+        headpiece: 'AR', snap: '撮影', retake: '撮り直す', save: '保存', comboCard: '表裏2面合成',
+        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '現像中...', restampBtn: '🔏 押し直す',
+        notePlaceholder: 'メッセージを入力（タップで押印）...', stampTitle: '台北 ‧ 象山 XIANGSHAN',
+        filePrefix: '象山ポストカード', gpsDefault: 'GPS', mapTitle: '象山スタンプマップ', mapHint: 'スポットをタップして限定印を適用',
+        mapReset: 'リセット', mapClose: '閉じる', collectedLabel: '取得済', uncollectedLabel: '未取得',
         historyQuotes: [
           '四獣山の一つ象山は、伏せた象に似た山容から名付けられた台北の歴史ある丘陵。',
           'かつての山道や森の面影を残しつつ、今も街と自然をつなぐ展望の稜線として親しまれます。',
@@ -1270,34 +1141,13 @@
         ]
       },
       ko: {
-        htmlLang: 'ko',
-        title: '샹산 AR 엽서',
-        langName: 'KR',
-        portrait: '세로',
-        landscape: '가로',
-        backToCam: '카메라',
-        basicFrameTitle: '기본',
-        cupidFrameTitle: '큐피드',
-        bubbleFrameTitle: '버블',
-        wallyFrameTitle: "WHERE'S WALLY",
-        headpiece: 'AR',
-        snap: '촬영',
-        retake: '재촬영',
-        save: '저장',
-        comboCard: '앞·뒷면 합성',
-        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI',
-        developing: '인화 중...',
-        restampBtn: '🔏 다시 찍기',
-        notePlaceholder: '문구 입력 (카드 터치로 스탬프)...',
-        stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
-        filePrefix: '샹산엽서',
-        gpsDefault: 'GPS',
-        mapTitle: '샹산 스탬프 지도',
-        mapHint: '스팟을 눌러 한정 스탬프 적용',
-        mapReset: '초기화',
-        mapClose: '닫기',
-        collectedLabel: '수집 완료',
-        uncollectedLabel: '미수집',
+        htmlLang: 'ko', title: '샹산 AR 엽서', langName: 'KR', portrait: '세로', landscape: '가로', backToCam: '카메라',
+        basicFrameTitle: '기본', cupidFrameTitle: '큐피드', bubbleFrameTitle: '버블', wallyFrameTitle: "WHERE'S WALLY",
+        headpiece: 'AR', snap: '촬영', retake: '재촬영', save: '저장', comboCard: '앞·뒷면 합성',
+        comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '인화 중...', restampBtn: '🔏 다시 찍기',
+        notePlaceholder: '문구 입력 (카드 터치로 스탬프)...', stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
+        filePrefix: '샹산엽서', gpsDefault: 'GPS', mapTitle: '샹산 스탬프 지도', mapHint: '스팟을 눌러 한정 스탬프 적용',
+        mapReset: '초기화', mapClose: '닫기', collectedLabel: '수집 완료', uncollectedLabel: '미수집',
         historyQuotes: [
           '사수산 중 하나인 샹산은 코끼리를 닮은 산세에서 유래한 타이베이의 대표 산책로입니다.',
           '오랜 산길과 울창한 숲길은 도시와 자연이 공존해 온 시간을 품고 있습니다.',
@@ -1317,6 +1167,7 @@
     let nearestSpotDistanceM = null;
     let lastAccuracyM = null;
     let gpsWatchId = null;
+    let gpsStarted = false;
     let collectedSpotIds = loadCollectedSpots();
 
     function loadCollectedSpots() {
@@ -1354,6 +1205,7 @@
     const stampMapBtn = document.getElementById('stampMapBtn');
     const stampMapBtnText = document.getElementById('stampMapBtnText');
     const stampMapModal = document.getElementById('stampMapModal');
+    const stampMapImg = document.getElementById('stampMapImg');
     const stampMapTitle = document.getElementById('stampMapTitle');
     const stampMapCount = document.getElementById('stampMapCount');
     const stampPinLayer = document.getElementById('stampPinLayer');
@@ -1430,7 +1282,6 @@
     let facingMode = 'user';
     let currentStream = null;
     let uploadedPhoto = null;
-    let assetsInitialized = false;
     let renderRafId = null;
 
     const loadedFrames = {
@@ -1443,12 +1294,11 @@
     };
 
     const wallyPostFrameImgs = { landscape: null, portrait: null };
-    let xiangArSource = null;
-    let cupidArSource = null;
-    let bubbleArSource = null;
-    let wallyArSource = null;
+    const arSources = { 0: null, 1: null, 2: null, 3: null };
+    const arLoading = { 0: false, 1: false, 2: false, 3: false };
     let badgeRawImg = null;
     let badgeAlphaSource = null;
+    let badgeLoading = false;
     let faceLandmarks = null;
 
     let frontCanvasSnapshot = null;
@@ -1610,13 +1460,14 @@
         unlockedSpot = null;
         lastAccuracyM = null;
         updateSpotBadgeUI();
-        startGpsTracking();
+        startGpsTracking(true);
       } else {
         const matched = XIANGSHAN_SPOTS.find((s) => s.id === mode) || null;
         unlockedSpot = matched;
         nearestSpotDistanceM = matched ? 12 : null;
         lastAccuracyM = matched ? 10 : null;
         if (matched) markSpotCollected(matched.id);
+        ensureBadgeLoaded();
         updateSpotBadgeUI();
       }
 
@@ -1625,8 +1476,11 @@
       }
     }
 
-    function startGpsTracking() {
+    function startGpsTracking(force = false) {
       if (!navigator.geolocation || spotMode !== 'auto') return;
+      if (gpsStarted && !force) return;
+      gpsStarted = true;
+
       if (gpsWatchId !== null) {
         navigator.geolocation.clearWatch(gpsWatchId);
         gpsWatchId = null;
@@ -1879,10 +1733,7 @@
     }
 
     function getActiveArSource() {
-      if (frameStyleIdx === 1) return cupidArSource;
-      if (frameStyleIdx === 2) return bubbleArSource || xiangArSource;
-      if (frameStyleIdx === 3) return wallyArSource;
-      return xiangArSource;
+      return arSources[frameStyleIdx] || arSources[0];
     }
 
     function applyFrameAspect() {
@@ -1964,37 +1815,58 @@
       img.src = encodeURI(candidates[idx]);
     }
 
-    function initAssets() {
-      if (assetsInitialized) return;
-      assetsInitialized = true;
-
-      FRAMES.landscape.forEach((fileName, idx) => {
-        loadSingleImage(fileName, (img) => {
-          const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
-          if (nw && nh) frameRatios.landscape[idx] = nw / nh;
-          loadedFrames.landscape[idx] = makeTransparent(img, idx === 2 ? 'bubbleFrame' : 'frame');
-          if (!isPortrait && frameStyleIdx === idx) applyFrameAspect();
-        });
+    // 按需載入指定方向與款式的明信片框
+    function ensureFrameLoaded(styleIdx = frameStyleIdx, portraitMode = isPortrait) {
+      const orientKey = portraitMode ? 'portrait' : 'landscape';
+      if (loadedFrames[orientKey][styleIdx]) {
+        if (styleIdx === frameStyleIdx && portraitMode === isPortrait) applyFrameAspect();
+        return;
+      }
+      const fileName = FRAMES[orientKey][styleIdx];
+      loadSingleImage(fileName, (img) => {
+        const nw = img.naturalWidth || img.width;
+        const nh = img.naturalHeight || img.height;
+        if (nw && nh) frameRatios[orientKey][styleIdx] = nw / nh;
+        loadedFrames[orientKey][styleIdx] = makeTransparent(img, styleIdx === 2 ? 'bubbleFrame' : 'frame');
+        if (styleIdx === frameStyleIdx && portraitMode === isPortrait) applyFrameAspect();
       });
+    }
 
-      FRAMES.portrait.forEach((fileName, idx) => {
-        loadSingleImage(fileName, (img) => {
-          const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
-          if (nw && nh) frameRatios.portrait[idx] = nw / nh;
-          loadedFrames.portrait[idx] = makeTransparent(img, idx === 2 ? 'bubbleFrame' : 'frame');
-          if (isPortrait && frameStyleIdx === idx) applyFrameAspect();
-        });
+    function ensureWallyPostFrameLoaded(portraitMode = isPortrait) {
+      const orientKey = portraitMode ? 'portrait' : 'landscape';
+      if (wallyPostFrameImgs[orientKey]) return;
+      loadSingleImage(WALLY_POST_SHOT_FILES[orientKey], (img) => {
+        wallyPostFrameImgs[orientKey] = makeTransparent(img, 'frame');
       });
+    }
 
-      loadSingleImage(WALLY_POST_SHOT_FILES.landscape, (img) => { wallyPostFrameImgs.landscape = makeTransparent(img, 'frame'); });
-      loadSingleImage(WALLY_POST_SHOT_FILES.portrait, (img) => { wallyPostFrameImgs.portrait = makeTransparent(img, 'frame'); });
-      loadFirstAvailable(XIANG_AR_CANDIDATES, 0, (img) => { xiangArSource = makeTransparent(img, 'ar'); });
-      loadSingleImage(CUPID_AR_FILE, (img) => { cupidArSource = makeTransparent(img, 'ar'); });
-      loadFirstAvailable(BUBBLE_AR_CANDIDATES, 0, (img) => { bubbleArSource = makeTransparent(img, 'bubbleAr'); });
-      loadSingleImage(WALLY_AR_FILE, (img) => { wallyArSource = makeTransparent(img, 'ar'); });
+    // 按需載入指定款式的 AR 頭框素材
+    function ensureArSourceLoaded(styleIdx = frameStyleIdx) {
+      if (arSources[styleIdx] || arLoading[styleIdx]) return;
+      arLoading[styleIdx] = true;
+      const done = (src) => {
+        arSources[styleIdx] = src;
+        arLoading[styleIdx] = false;
+      };
+      if (styleIdx === 0) {
+        loadFirstAvailable(XIANG_AR_CANDIDATES, 0, (img) => done(makeTransparent(img, 'ar')));
+      } else if (styleIdx === 1) {
+        loadSingleImage(CUPID_AR_FILE, (img) => done(makeTransparent(img, 'ar')));
+      } else if (styleIdx === 2) {
+        loadFirstAvailable(BUBBLE_AR_CANDIDATES, 0, (img) => done(makeTransparent(img, 'bubbleAr')));
+      } else if (styleIdx === 3) {
+        loadSingleImage(WALLY_AR_FILE, (img) => done(makeTransparent(img, 'ar')));
+      }
+    }
+
+    // 翻轉到背面/雙面合成時才載入印章圖
+    function ensureBadgeLoaded() {
+      if (badgeAlphaSource || badgeLoading) return;
+      badgeLoading = true;
       loadSingleImage(BADGE_FILE, (img) => {
         badgeRawImg = img;
         badgeAlphaSource = makeTransparent(img, 'whiteBadge');
+        badgeLoading = false;
         if (previewMode === 'back' || previewMode === 'combo') updatePreviewModeUI();
       });
     }
@@ -2287,6 +2159,10 @@
       e.stopPropagation();
       spotSimPanel.classList.remove('open');
       langMenu.classList.remove('open');
+      if (!stampMapImg.getAttribute('src')) {
+        stampMapImg.src = 'map.png';
+      }
+      startGpsTracking();
       renderStampMap();
       stampMapModal.classList.add('open');
     });
@@ -2302,6 +2178,7 @@
 
     spotBadgeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      startGpsTracking();
       spotSimPanel.classList.toggle('open');
       langMenu.classList.remove('open');
       langTriggerBtn.setAttribute('aria-expanded', 'false');
@@ -2342,14 +2219,31 @@
       arEnabled = !arEnabled;
       arToggleBtn.classList.toggle('ar-active', arEnabled);
       if (!arEnabled) { faceLandmarks = null; if (faceMeshDeferTimer) { clearTimeout(faceMeshDeferTimer); faceMeshDeferTimer = null; } }
-      else ensureFaceMeshLoaded();
+      else { ensureArSourceLoaded(frameStyleIdx); ensureFaceMeshLoaded(); }
     });
 
-    basicFrameBtn.addEventListener('click', () => { frameStyleIdx = 0; syncFrameUI(); applyFrameAspect(); });
-    cupidFrameBtn.addEventListener('click', () => { frameStyleIdx = 1; syncFrameUI(); applyFrameAspect(); });
-    bubbleFrameBtn.addEventListener('click', () => { frameStyleIdx = 2; syncFrameUI(); applyFrameAspect(); });
-    wallyFrameBtn.addEventListener('click', () => { frameStyleIdx = 3; syncFrameUI(); applyFrameAspect(); });
-    orientBtn.addEventListener('click', () => { isPortrait = !isPortrait; applyLanguage(currentLang); applyFrameAspect(); });
+    function selectFrameStyle(idx) {
+      frameStyleIdx = idx;
+      syncFrameUI();
+      ensureFrameLoaded(idx, isPortrait);
+      if (arEnabled) ensureArSourceLoaded(idx);
+      if (idx === 3) ensureWallyPostFrameLoaded(isPortrait);
+      applyFrameAspect();
+    }
+
+    basicFrameBtn.addEventListener('click', () => selectFrameStyle(0));
+    cupidFrameBtn.addEventListener('click', () => selectFrameStyle(1));
+    bubbleFrameBtn.addEventListener('click', () => selectFrameStyle(2));
+    wallyFrameBtn.addEventListener('click', () => selectFrameStyle(3));
+
+    orientBtn.addEventListener('click', () => {
+      isPortrait = !isPortrait;
+      applyLanguage(currentLang);
+      ensureFrameLoaded(frameStyleIdx, isPortrait);
+      if (frameStyleIdx === 3) ensureWallyPostFrameLoaded(isPortrait);
+      applyFrameAspect();
+    });
+
     flipCamBtn.addEventListener('click', async () => {
       uploadedPhoto = null; albumThumbBtn.classList.remove('has-photo'); backToCamBtn.classList.remove('visible');
       facingMode = facingMode === 'user' ? 'environment' : 'user'; faceLandmarks = null; await openCameraStream();
@@ -2368,13 +2262,18 @@
 
     cornerFlipBtn.addEventListener('click', (e) => {
       e.stopPropagation(); if (!isDevelopedReady) return;
+      ensureBadgeLoaded();
       previewMode = previewMode === 'back' ? 'front' : 'back'; updatePreviewModeUI();
       if (previewMode === 'back') triggerRetroStampAnimation(true, null, null, false);
     });
     cardStage.addEventListener('click', (e) => {
       if (!isDevelopedReady || e.target === cornerFlipBtn) return;
-      if (previewMode === 'front') { previewMode = 'back'; updatePreviewModeUI(); triggerRetroStampAnimation(true, null, null, false); }
+      if (previewMode === 'front') {
+        ensureBadgeLoaded();
+        previewMode = 'back'; updatePreviewModeUI(); triggerRetroStampAnimation(true, null, null, false);
+      }
       else if (previewMode === 'back') {
+        ensureBadgeLoaded();
         const imgRect = resultImg.getBoundingClientRect();
         if (imgRect.width > 0 && imgRect.height > 0) {
           badgeNormX = Math.max(0.08, Math.min(0.92, (e.clientX - imgRect.left) / imgRect.width));
@@ -2383,7 +2282,10 @@
         }
       } else if (previewMode === 'combo') { previewMode = 'front'; updatePreviewModeUI(); }
     });
-    restampBtn.addEventListener('click', () => triggerRetroStampAnimation(true, null, null, true));
+    restampBtn.addEventListener('click', () => {
+      ensureBadgeLoaded();
+      triggerRetroStampAnimation(true, null, null, true);
+    });
 
     snapBtn.addEventListener('click', () => {
       const t = I18N[currentLang];
@@ -2427,6 +2329,7 @@
 
     comboSideBtn.addEventListener('click', () => {
       if (!isDevelopedReady) return;
+      ensureBadgeLoaded();
       previewMode = previewMode === 'combo' ? 'front' : 'combo';
       updatePreviewModeUI();
       if (previewMode === 'combo') triggerRetroStampAnimation(true, null, null, false);
@@ -2447,14 +2350,21 @@
       a.href = resultImg.src; a.click();
     });
 
+    // 啟動流程：首屏只載入目前需要的直式基本款框與基本款 AR 頭框
     pickRandomBackDefaults();
     applyLanguage('zh');
     syncFrameUI();
-    initAssets();
+    ensureFrameLoaded(0, true);
+    ensureArSourceLoaded(0);
     applyFrameAspect();
     startRenderLoop();
-    startGpsTracking();
-    openCameraStream().then(() => scheduleDeferredFaceMesh());
+
+    window.addEventListener('load', () => {
+      openCameraStream().then(() => {
+        scheduleDeferredFaceMesh();
+        setTimeout(() => startGpsTracking(), 1200);
+      });
+    }, { once: true });
   </script>
 </body>
 </html>
