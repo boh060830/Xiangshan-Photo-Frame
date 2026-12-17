@@ -443,31 +443,6 @@
       transition: none;
     }
 
-    .coin-toast {
-      position: fixed;
-      left: 50%;
-      top: 18%;
-      transform: translate(-50%, -10px) scale(0.92);
-      background: linear-gradient(135deg, rgba(40, 56, 44, 0.96) 0%, rgba(92, 66, 24, 0.96) 100%);
-      border: 1.5px solid #F0D57C;
-      color: #FFF7DE;
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48), 0 0 14px rgba(240, 213, 124, 0.35);
-      pointer-events: none;
-      opacity: 0;
-      z-index: 90;
-      transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.22, 0.88, 0.32, 1.15);
-      white-space: nowrap;
-    }
-    .coin-toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0) scale(1);
-    }
-
     #confettiCanvas {
       position: fixed;
       inset: 0;
@@ -761,9 +736,6 @@
       border-radius: 10px;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
       display: block;
-      -webkit-touch-callout: default;
-      user-select: auto;
-      -webkit-user-select: auto;
     }
     .cert-actions {
       width: 100%;
@@ -866,8 +838,8 @@
       margin: 0 auto;
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
       -webkit-touch-callout: default;
-      user-select: auto;
-      -webkit-user-select: auto;
+      user-select: none;
+      -webkit-user-select: none;
       filter: brightness(0.2) contrast(0.58) sepia(0.88) blur(6px);
       transition: filter 2.2s ease-out 0.35s;
     }
@@ -1015,20 +987,8 @@
     .stamp-action-btn:hover { background: #EFE4D2; }
     .stamp-action-btn:active { transform: scale(0.95); }
 
-    .longpress-save-hint {
-      margin-top: 6px;
-      text-align: center;
-      font-size: 11px;
-      color: #D8C9B2;
-      opacity: 0;
-      transition: opacity 0.35s ease;
-    }
-    .longpress-save-hint.revealed {
-      opacity: 0.92;
-    }
-
     .modal-actions {
-      margin-top: 8px;
+      margin-top: 10px;
       width: 100%;
       max-width: 480px;
       display: flex;
@@ -1088,7 +1048,6 @@
 <body>
   <canvas id="confettiCanvas"></canvas>
   <div id="flashLayer" class="flash-layer"></div>
-  <div id="coinToast" class="coin-toast" aria-live="polite"></div>
 
   <header class="top-hud">
     <div class="lang-dropdown" id="langDropdown">
@@ -1265,7 +1224,6 @@
         </div>
       </div>
 
-      <div class="longpress-save-hint" id="longpressSaveHint">💡 iPhone Safari 建議直接長按上方明信片「儲存影像」</div>
       <div class="modal-actions" id="modalActions">
         <button type="button" class="btn-sub" id="closeBtn">重拍</button>
         <button type="button" class="btn-sub" id="comboSideBtn">雙面合成預覽</button>
@@ -1288,14 +1246,6 @@
       trackIntervalMs: 180,
       maxNumFaces: 1,
       refineLandmarks: false
-    };
-
-    const ELEPHANT_COIN_CONFIG = {
-      enabled: true,
-      xPct: 82,
-      yPct: 20,
-      radius: 44,
-      speed: 2.4
     };
 
     const GPS_ACCURACY_LIMIT_M = 65;
@@ -1330,39 +1280,11 @@
       { id: 'yongchungang', lat: 25.028041, lng: 121.57678,  radiusMeters: 85, color: '#39626E', postmarkCode: 'YONGCHUNGANG',    icon: '🌄', names: { zh: '永春崗平台',     en: 'YONGCHUNGANG',       ja: '永春崗デッキ',     ko: '융춘강 전망대' } }
     ];
 
-    const COIN_EASTER_EGGS = {
-      zh: [
-        '🐘 象山幸運金幣！今日運勢 +100',
-        '✨ 叮！捕捉到一枚閃耀的象山金幣',
-        '🌄 往台北 101 方向微笑，拍張好照片吧！',
-        '🏆 好運降臨，祝你順利收集 8 處景點'
-      ],
-      en: [
-        '🐘 Lucky Xiangshan Coin! Luck +100',
-        '✨ Ding! You found a shining coin',
-        '🌄 Smile toward Taipei 101 for a great shot!',
-        '🏆 Best of luck collecting all 8 spots!'
-      ],
-      ja: [
-        '🐘 象山ラッキーコイン！運気 +100',
-        '✨ キラリ！象山コインを発見しました',
-        '🌄 台北101に向かって素敵な一枚を！',
-        '🏆 8スポット全制覇を応援しています'
-      ],
-      ko: [
-        '🐘 샹산 행운 코인! 행운 +100',
-        '✨ 딩! 반짝이는 샹산 코인을 찾았어요',
-        '🌄 타이베이 101을 향해 멋지게 웃어보세요!',
-        '🏆 8곳 완주를 응원합니다!'
-      ]
-    };
-
     const I18N = {
       zh: {
         htmlLang: 'zh-TW', title: '象山 AR 明信片', langName: '中文', portrait: '直式', landscape: '橫式', backToCam: '相機',
         basicFrameTitle: '基本款', cupidFrameTitle: '邱比特款', bubbleFrameTitle: '泡泡框', wallyFrameTitle: "WHERE'S WALLY",
         headpiece: 'AR', snap: '拍照', retake: '重拍', save: '儲存', comboCard: '雙面合成預覽',
-        longpressHint: '💡 iPhone Safari 建議直接長按上方明信片「儲存影像」',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '顯影中...', restampBtn: '🔏 重新蓋章',
         notePlaceholder: '寫下明信片短語（點卡片可隨處蓋章）...', stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山明信片', gpsDefault: 'GPS',
@@ -1396,7 +1318,6 @@
         htmlLang: 'en', title: 'Xiangshan AR Postcard', langName: 'EN', portrait: '9:16', landscape: '16:9', backToCam: 'Cam',
         basicFrameTitle: 'Basic', cupidFrameTitle: 'Cupid', bubbleFrameTitle: 'Bubble', wallyFrameTitle: "WHERE'S WALLY",
         headpiece: 'AR', snap: 'Snap', retake: 'Retake', save: 'Save', comboCard: 'Front + Back',
-        longpressHint: '💡 On iPhone Safari, press & hold the image to Save to Photos',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: 'Developing...', restampBtn: '🔏 Re-stamp',
         notePlaceholder: 'Write a note (tap card to stamp)...', stampTitle: 'TAIPEI ‧ XIANGSHAN',
         filePrefix: 'Xiangshan_Postcard', gpsDefault: 'GPS',
@@ -1430,7 +1351,6 @@
         htmlLang: 'ja', title: '象山 AR ポストカード', langName: 'JP', portrait: '縦', landscape: '横', backToCam: 'カメラ',
         basicFrameTitle: 'ベーシック', cupidFrameTitle: 'キューピッド', bubbleFrameTitle: 'バブル', wallyFrameTitle: "WHERE'S WALLY",
         headpiece: 'AR', snap: '撮影', retake: '撮り直す', save: '保存', comboCard: '表裏2面合成',
-        longpressHint: '💡 iPhone Safariは画像を長押しして「写真に保存」できます',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '現像中...', restampBtn: '🔏 押し直す',
         notePlaceholder: 'メッセージを入力（タップで押印）...', stampTitle: '台北 ‧ 象山 XIANGSHAN',
         filePrefix: '象山ポストカード', gpsDefault: 'GPS',
@@ -1464,7 +1384,6 @@
         htmlLang: 'ko', title: '샹산 AR 엽서', langName: 'KR', portrait: '세로', landscape: '가로', backToCam: '카메라',
         basicFrameTitle: '기본', cupidFrameTitle: '큐피드', bubbleFrameTitle: '버블', wallyFrameTitle: "WHERE'S WALLY",
         headpiece: 'AR', snap: '촬영', retake: '재촬영', save: '저장', comboCard: '앞·뒷면 합성',
-        longpressHint: '💡 iPhone Safari에서는 이미지를 길게 눌러 저장할 수 있습니다',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '인화 중...', restampBtn: '🔏 다시 찍기',
         notePlaceholder: '문구 입력 (카드 터치로 스탬프)...', stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
         filePrefix: '샹산엽서', gpsDefault: 'GPS',
@@ -1509,12 +1428,6 @@
     let gpsStarted = false;
     let collectedSpotIds = loadCollectedSpots();
     let spotPhotosMap = loadSpotPhotos();
-
-    const coinToast = document.getElementById('coinToast');
-    let coinToastTimer = null;
-    let coinSpinBoostUntil = 0;
-    let coinClickCount = 0;
-    let coinSparkles = [];
 
     function getCompactDateDigits() {
       const now = new Date();
@@ -1682,183 +1595,6 @@
       } catch (_) {}
     }
 
-    function playCoinSound() {
-      if (!soundEnabled) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const now = audioCtx.currentTime;
-        const tones = [
-          { freq: 987.77, start: 0, dur: 0.12 },
-          { freq: 1318.51, start: 0.075, dur: 0.28 }
-        ];
-        tones.forEach((n) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(n.freq, now + n.start);
-          gain.gain.setValueAtTime(0.001, now + n.start);
-          gain.gain.linearRampToValueAtTime(0.18, now + n.start + 0.015);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + n.start + n.dur);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(now + n.start);
-          osc.stop(now + n.start + n.dur + 0.02);
-        });
-      } catch (_) {}
-    }
-
-    function spawnCoinSparkles(cx, cy, scaleFactor) {
-      for (let i = 0; i < 16; i++) {
-        const angle = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.25;
-        const speed = (2.2 + Math.random() * 3.8) * scaleFactor;
-        coinSparkles.push({
-          x: cx,
-          y: cy,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed - 0.8 * scaleFactor,
-          size: (2.5 + Math.random() * 3.5) * scaleFactor,
-          life: 1,
-          decay: 0.028 + Math.random() * 0.02,
-          color: i % 2 === 0 ? '#FFF2B2' : '#E7BE54'
-        });
-      }
-    }
-
-    function drawAndUpdateCoinSparkles(targetCtx) {
-      if (!coinSparkles.length) return;
-      targetCtx.save();
-      for (let i = coinSparkles.length - 1; i >= 0; i--) {
-        const p = coinSparkles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.08;
-        p.life -= p.decay;
-        if (p.life <= 0) {
-          coinSparkles.splice(i, 1);
-          continue;
-        }
-        targetCtx.globalAlpha = Math.max(0, p.life);
-        targetCtx.fillStyle = p.color;
-        targetCtx.beginPath();
-        targetCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        targetCtx.fill();
-      }
-      targetCtx.restore();
-    }
-
-    function showCoinEasterEggToast() {
-      const list = COIN_EASTER_EGGS[currentLang] || COIN_EASTER_EGGS.zh;
-      const msg = list[coinClickCount % list.length];
-      coinClickCount += 1;
-      if (!coinToast) return;
-      coinToast.textContent = msg;
-      coinToast.classList.add('show');
-      if (coinToastTimer) clearTimeout(coinToastTimer);
-      coinToastTimer = setTimeout(() => {
-        coinToast.classList.remove('show');
-      }, 2200);
-    }
-
-    function drawRotatingElephantCoin(targetCtx, w, h, nowMs = performance.now()) {
-      if (!ELEPHANT_COIN_CONFIG.enabled) return;
-
-      const scaleFactor = Math.min(w / 724, h / 1024);
-      const r = ELEPHANT_COIN_CONFIG.radius * scaleFactor;
-      const cx = w * (ELEPHANT_COIN_CONFIG.xPct / 100);
-      const cy = h * (ELEPHANT_COIN_CONFIG.yPct / 100);
-
-      const boostActive = nowMs < coinSpinBoostUntil;
-      const boostProgress = boostActive ? (coinSpinBoostUntil - nowMs) / 900 : 0;
-      const phase = (nowMs / 1000) * ELEPHANT_COIN_CONFIG.speed + boostProgress * Math.PI * 5;
-      const bounceScale = boostActive ? (1 + Math.sin(boostProgress * Math.PI) * 0.22) : 1;
-
-      const cosA = Math.cos(phase);
-      const flipScaleX = Math.max(0.14, Math.abs(cosA));
-      const isBackSide = cosA < 0;
-
-      targetCtx.save();
-      targetCtx.translate(cx, cy);
-
-      const bobY = Math.sin(phase * 1.3) * 3 * scaleFactor;
-      targetCtx.translate(0, bobY);
-      targetCtx.scale(bounceScale, bounceScale);
-
-      const edgeShiftX = (cosA >= 0 ? -1 : 1) * (1 - flipScaleX) * r * 0.22;
-      targetCtx.save();
-      targetCtx.translate(edgeShiftX, 0);
-      targetCtx.scale(flipScaleX, 1);
-      targetCtx.fillStyle = '#8C5E12';
-      targetCtx.beginPath();
-      targetCtx.arc(0, 0, r, 0, Math.PI * 2);
-      targetCtx.fill();
-      targetCtx.restore();
-
-      targetCtx.save();
-      targetCtx.scale(flipScaleX, 1);
-
-      const coinGrad = targetCtx.createLinearGradient(-r, -r, r, r);
-      if (!isBackSide) {
-        coinGrad.addColorStop(0, '#FFF0B3');
-        coinGrad.addColorStop(0.35, '#E8BE5A');
-        coinGrad.addColorStop(0.75, '#B88422');
-        coinGrad.addColorStop(1, '#8A5D10');
-      } else {
-        coinGrad.addColorStop(0, '#F7DC88');
-        coinGrad.addColorStop(0.5, '#CFA038');
-        coinGrad.addColorStop(1, '#7D530D');
-      }
-
-      targetCtx.fillStyle = coinGrad;
-      targetCtx.beginPath();
-      targetCtx.arc(0, 0, r, 0, Math.PI * 2);
-      targetCtx.fill();
-
-      targetCtx.strokeStyle = 'rgba(255, 250, 224, 0.85)';
-      targetCtx.lineWidth = Math.max(1.5, 2.5 * scaleFactor);
-      targetCtx.beginPath();
-      targetCtx.arc(0, 0, r - 3 * scaleFactor, 0, Math.PI * 2);
-      targetCtx.stroke();
-
-      targetCtx.strokeStyle = 'rgba(112, 74, 14, 0.65)';
-      targetCtx.lineWidth = Math.max(1, 1.5 * scaleFactor);
-      targetCtx.setLineDash([4 * scaleFactor, 3 * scaleFactor]);
-      targetCtx.beginPath();
-      targetCtx.arc(0, 0, r - 8 * scaleFactor, 0, Math.PI * 2);
-      targetCtx.stroke();
-      targetCtx.setLineDash([]);
-
-      const emblemSrc = badgeAlphaSource || badgeRawImg;
-      if (emblemSrc && !isBackSide) {
-        const iconSize = r * 1.15;
-        targetCtx.save();
-        targetCtx.globalAlpha = 0.92;
-        targetCtx.drawImage(emblemSrc, -iconSize / 2, -iconSize / 2, iconSize, iconSize);
-        targetCtx.restore();
-      } else {
-        targetCtx.fillStyle = '#4E3208';
-        targetCtx.font = `bold ${Math.round(r * (isBackSide ? 0.42 : 0.72))}px sans-serif`;
-        targetCtx.textAlign = 'center';
-        targetCtx.textBaseline = 'middle';
-        targetCtx.fillText(isBackSide ? '8/8' : '🐘', 0, 1 * scaleFactor);
-      }
-
-      const sheenX = Math.sin(phase * 2) * r * 0.55;
-      const sheenGrad = targetCtx.createLinearGradient(sheenX - r * 0.4, -r, sheenX + r * 0.4, r);
-      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-      sheenGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.38)');
-      sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      targetCtx.fillStyle = sheenGrad;
-      targetCtx.beginPath();
-      targetCtx.arc(0, 0, r - 2 * scaleFactor, 0, Math.PI * 2);
-      targetCtx.fill();
-
-      targetCtx.restore();
-      targetCtx.restore();
-
-      drawAndUpdateCoinSparkles(targetCtx);
-    }
-
     const finisherHintModal = document.getElementById('finisherHintModal');
     const hintDialogTitle = document.getElementById('hintDialogTitle');
     const hintDialogBody = document.getElementById('hintDialogBody');
@@ -1972,7 +1708,6 @@
     const backEditorBar = document.getElementById('backEditorBar');
     const postcardNoteInput = document.getElementById('postcardNoteInput');
     const restampBtn = document.getElementById('restampBtn');
-    const longpressSaveHint = document.getElementById('longpressSaveHint');
     const modalActions = document.getElementById('modalActions');
     const closeBtn = document.getElementById('closeBtn');
     const comboSideBtn = document.getElementById('comboSideBtn');
@@ -2034,41 +1769,6 @@
     let postmarkRandomAngle = -0.22;
     let stampInkOpacity = 0.92;
     let wallyStampVariant = 'badge';
-
-    function dataUrlToBlob(dataUrl) {
-      const parts = dataUrl.split(',');
-      if (parts.length < 2) return null;
-      const mimeMatch = parts[0].match(/:(.*?);/);
-      const mime = mimeMatch ? mimeMatch[1] : 'image/png';
-      const binary = atob(parts[1]);
-      const len = binary.length;
-      const bytes = new Uint8Array(len);
-      for (let i = 0; i < len; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      return new Blob([bytes], { type: mime });
-    }
-
-    function downloadImageSrc(src, filename) {
-      if (!src) return;
-      const a = document.createElement('a');
-      a.download = filename;
-
-      const blob = src.startsWith('data:') ? dataUrlToBlob(src) : null;
-      if (blob && window.URL && typeof URL.createObjectURL === 'function') {
-        const blobUrl = URL.createObjectURL(blob);
-        a.href = blobUrl;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
-      } else {
-        a.href = src;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-      }
-    }
 
     function renderSpotSimPanel() {
       const t = I18N[currentLang];
@@ -2210,6 +1910,7 @@
       g.fillStyle = '#F3ECE0';
       g.fillRect(m, m, innerW, innerH);
 
+      // 背景：各景點無框顯影照片拼貼（含最近一次照片備援）
       const latestPhoto = spotPhotosMap.__latest || loadLastFramelessPhoto();
       const spotImgPromises = XIANGSHAN_SPOTS.map((s) => loadImagePromise(spotPhotosMap[s.id] || latestPhoto));
       const loadedSpotImgs = (await Promise.all(spotImgPromises)).filter(Boolean);
@@ -2271,15 +1972,18 @@
       g.lineWidth = 1.6;
       g.strokeRect(m + 29, m + 29, innerW - 58, innerH - 58);
 
+      // 純數字編號（大字號、獨一無二）
       g.textAlign = 'center';
       g.fillStyle = '#7A4F14';
       g.font = `700 34px ${FONT_SERIF_EN}`;
       g.fillText(numericSerial, c.width / 2, 126);
 
+      // 英文副標（襯線字體）
       g.fillStyle = '#7D5836';
       g.font = `600 21px ${FONT_SERIF_EN}`;
       g.fillText(t.certSub, c.width / 2, 174);
 
+      // 主標題（華康超明體）
       g.fillStyle = '#1E2F24';
       g.font = currentLang === 'en'
         ? `700 58px ${FONT_SERIF_EN}`
@@ -2313,6 +2017,7 @@
         drawVintageSpotStamp(g, startX + col * gapX, startY + row * gapY, 58, spot, idx);
       });
 
+      // 內文（華康超明體）
       g.fillStyle = '#2B2219';
       g.font = `700 24px ${FONT_SUPER_MING}`;
       const note = t.certNote;
@@ -2325,6 +2030,7 @@
       if (line) lines.push(line);
       lines.slice(0, 2).forEach((ln, i) => g.fillText(ln, c.width / 2, 1066 + i * 38));
 
+      // 底部完走金箔銘牌（放大純數字編號＋日期）
       g.save();
       g.translate(c.width / 2, 1196);
       g.fillStyle = goldGrad;
@@ -2743,7 +2449,6 @@
       snapBtn.setAttribute('aria-label', t.snap);
       closeBtn.textContent = t.retake;
       saveBtn.textContent = t.save;
-      longpressSaveHint.textContent = t.longpressHint;
       restampBtn.textContent = t.restampBtn;
       postcardNoteInput.placeholder = t.notePlaceholder;
       developStatus.textContent = t.developing;
@@ -2931,3 +2636,549 @@
       const boxW = w * (4.45 / refW), boxH = Math.max(12, h * (0.86 / refH));
       const baseFontSize = Math.max(11, Math.round(boxH * 0.85));
       const fontSize = isPortrait ? baseFontSize : Math.round(baseFontSize * 1.3);
+
+      targetCtx.save();
+      targetCtx.translate(Math.max(8, Math.min(px, w - boxW - 8)), Math.max(fontSize, Math.min(py, h - fontSize)));
+      targetCtx.rotate((3.6 * Math.PI) / 180);
+      targetCtx.font = `bold ${fontSize}px "Courier New", monospace`;
+      targetCtx.textBaseline = 'middle';
+
+      if (isCupid) { targetCtx.strokeStyle = 'rgba(255,245,248,0.88)'; targetCtx.lineWidth = isPortrait ? 2.8 : 3.4; targetCtx.strokeText(dateStr, 0, 0); targetCtx.fillStyle = '#D95B82'; }
+      else if (isBubble) { targetCtx.strokeStyle = 'rgba(24,46,54,0.88)'; targetCtx.lineWidth = isPortrait ? 2.8 : 3.4; targetCtx.strokeText(dateStr, 0, 0); targetCtx.fillStyle = '#EBF9FC'; }
+      else if (isWally) { targetCtx.strokeStyle = 'rgba(255,255,255,0.94)'; targetCtx.lineWidth = isPortrait ? 3.0 : 3.6; targetCtx.strokeText(dateStr, 0, 0); targetCtx.fillStyle = '#D62828'; }
+      else { targetCtx.strokeStyle = 'rgba(244,239,230,0.75)'; targetCtx.lineWidth = isPortrait ? 2.5 : 3.2; targetCtx.strokeText(dateStr, 0, 0); targetCtx.fillStyle = 'rgba(25,23,20,0.95)'; }
+      targetCtx.fillText(dateStr, 0, 0);
+      targetCtx.restore();
+    }
+
+    function drawRetroPhotoThumbnail(pCtx, x, y, pw, ph) {
+      pCtx.save();
+      pCtx.beginPath(); pCtx.rect(x, y, pw, ph); pCtx.clip();
+      pCtx.fillStyle = '#E8DEC8'; pCtx.fillRect(x, y, pw, ph);
+      const src = frontThumbElement || canvas;
+      const sw = src.naturalWidth || src.width || pw, sh = src.naturalHeight || src.height || ph;
+      const srcRatio = sw / sh, dstRatio = pw / ph;
+      let drawW, drawH, offsetX, offsetY;
+      if (srcRatio > dstRatio) { drawH = ph; drawW = ph * srcRatio; offsetX = x + (pw - drawW) / 2; offsetY = y; }
+      else { drawW = pw; drawH = pw / srcRatio; offsetX = x; offsetY = y + (ph - drawH) / 2; }
+      pCtx.filter = 'sepia(0.58) contrast(1.06) brightness(0.96) saturate(0.82)';
+      pCtx.drawImage(src, offsetX, offsetY, drawW, drawH);
+      pCtx.filter = 'none';
+      const vignette = pCtx.createRadialGradient(x + pw / 2, y + ph / 2, Math.min(pw, ph) * 0.2, x + pw / 2, y + ph / 2, Math.max(pw, ph) * 0.72);
+      vignette.addColorStop(0, 'rgba(255,248,232,0.04)'); vignette.addColorStop(1, 'rgba(56,36,18,0.34)');
+      pCtx.fillStyle = vignette; pCtx.fillRect(x, y, pw, ph);
+      pCtx.restore();
+      pCtx.strokeStyle = '#FFFDF8'; pCtx.lineWidth = 3; pCtx.strokeRect(x, y, pw, ph);
+      pCtx.strokeStyle = 'rgba(139,94,60,0.45)'; pCtx.lineWidth = 1; pCtx.strokeRect(x + 2, y + 2, pw - 4, ph - 4);
+    }
+
+    function drawColoredXiangBadge(bctx, cx, cy, baseSize, tintColor, spotTagText = '') {
+      const src = badgeAlphaSource || badgeRawImg;
+      if (!src) return;
+      const finalSize = baseSize * badgeRandomScale;
+      const sw = src.naturalWidth || src.width || 128, sh = src.naturalHeight || src.height || 128;
+      const ratio = sw / sh;
+      const drawW = ratio >= 1 ? finalSize : finalSize * ratio;
+      const drawH = ratio >= 1 ? finalSize / ratio : finalSize;
+
+      const tintCanvas = document.createElement('canvas');
+      tintCanvas.width = Math.max(1, Math.round(drawW)); tintCanvas.height = Math.max(1, Math.round(drawH));
+      const tctx = tintCanvas.getContext('2d');
+      tctx.drawImage(src, 0, 0, tintCanvas.width, tintCanvas.height);
+      tctx.globalCompositeOperation = 'source-in';
+
+      if (isAllCollected()) {
+        const gold = tctx.createLinearGradient(0, 0, tintCanvas.width, tintCanvas.height);
+        gold.addColorStop(0, '#F6D87B');
+        gold.addColorStop(0.5, '#C9932B');
+        gold.addColorStop(1, '#8F6412');
+        tctx.fillStyle = gold;
+      } else {
+        tctx.fillStyle = tintColor;
+      }
+      tctx.fillRect(0, 0, tintCanvas.width, tintCanvas.height);
+
+      bctx.save();
+      bctx.globalAlpha = stampInkOpacity; bctx.translate(cx, cy); bctx.rotate(badgeRandomAngle);
+      bctx.drawImage(tintCanvas, -tintCanvas.width / 2, -tintCanvas.height / 2);
+
+      const finalTag = spotTagText || (isAllCollected() ? '8/8 GOLD' : '');
+      if (finalTag) {
+        const pillH = Math.max(15, Math.round(finalSize * 0.23)), pillW = Math.max(54, Math.round(finalSize * 0.96)), pillY = tintCanvas.height * 0.42;
+        bctx.fillStyle = 'rgba(255,252,245,0.94)'; bctx.strokeStyle = isAllCollected() ? '#B8841E' : tintColor; bctx.lineWidth = 1.6;
+        bctx.beginPath(); bctx.roundRect(-pillW / 2, pillY - pillH / 2, pillW, pillH, pillH / 2); bctx.fill(); bctx.stroke();
+        bctx.fillStyle = isAllCollected() ? '#7D550B' : tintColor;
+        bctx.font = `bold ${Math.max(9, Math.round(pillH * 0.62))}px sans-serif`;
+        bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.fillText(finalTag, 0, pillY + 0.5, pillW - 8);
+      }
+      bctx.restore();
+    }
+
+    function drawWallyOvalStamp(bctx, cx, cy, baseSize, labelText, subLabel = '★ XIANGSHAN ★') {
+      const rx = baseSize * 0.78 * badgeRandomScale, ry = baseSize * 0.46 * badgeRandomScale;
+      bctx.save(); bctx.globalAlpha = stampInkOpacity; bctx.translate(cx, cy); bctx.rotate(badgeRandomAngle);
+      bctx.fillStyle = 'rgba(255,253,249,0.72)'; bctx.beginPath(); bctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); bctx.fill();
+      bctx.strokeStyle = isAllCollected() ? '#C9932B' : '#D62828'; bctx.lineWidth = Math.max(2.5, baseSize * 0.045); bctx.beginPath(); bctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); bctx.stroke();
+      bctx.lineWidth = Math.max(1.2, baseSize * 0.018); bctx.setLineDash([4, 3]); bctx.beginPath(); bctx.ellipse(0, 0, rx - 6, ry - 6, 0, 0, Math.PI * 2); bctx.stroke(); bctx.setLineDash([]);
+      bctx.fillStyle = isAllCollected() ? '#A37214' : '#D62828'; bctx.font = `900 ${Math.max(12, Math.round(ry * 0.68))}px "Courier New", monospace`; bctx.textAlign = 'center'; bctx.textBaseline = 'middle'; bctx.fillText(labelText, 0, 1);
+      bctx.font = `bold ${Math.max(8, Math.round(ry * 0.28))}px "Courier New", monospace`; bctx.fillText(subLabel, 0, ry * 0.56);
+      bctx.restore();
+    }
+
+    function generatePostcardBackCanvas() {
+      const t = I18N[currentLang];
+      const isCupid = frameStyleIdx === 1, isBubble = frameStyleIdx === 2, isWally = frameStyleIdx === 3;
+      const goldMode = isAllCollected();
+      const stampColor = resolveStampInkColor();
+      const secondary = goldMode ? '#D4A847' : unlockedSpot ? stampColor : isCupid ? '#E69BB2' : isBubble ? '#86B7C4' : isWally ? '#2B59C3' : '#8B5E3C';
+      const bc = document.createElement('canvas'); bc.width = canvas.width; bc.height = canvas.height;
+      const bctx = bc.getContext('2d'), w = bc.width, h = bc.height;
+
+      bctx.fillStyle = isBubble ? '#F2F7F8' : isWally ? '#FFFDF9' : '#F5EFE3'; bctx.fillRect(0, 0, w, h);
+      const pad = Math.round(Math.min(w, h) * 0.045);
+      bctx.strokeStyle = stampColor; bctx.lineWidth = goldMode ? 4 : 3; bctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+      bctx.strokeStyle = secondary; bctx.lineWidth = 1; bctx.strokeRect(pad + 8, pad + 8, w - (pad + 8) * 2, h - (pad + 8) * 2);
+
+      const photoW = Math.round(w * 0.24), photoH = Math.round(photoW * 0.75);
+      const photoX = w - pad - photoW - 22, photoY = pad + 22;
+      drawRetroPhotoThumbnail(bctx, photoX, photoY, photoW, photoH);
+
+      const postX = photoX - Math.round(photoW * 0.14), postY = photoY + photoH - Math.round(photoH * 0.14);
+      const postR = Math.max(20, Math.round(photoW * 0.22 * postmarkRandomScale));
+      const postLabelTop = unlockedSpot ? unlockedSpot.postmarkCode : (goldMode ? 'FINISHER' : 'XIANGSHAN');
+
+      bctx.save(); bctx.globalAlpha = stampInkOpacity; bctx.translate(postX, postY); bctx.rotate(postmarkRandomAngle);
+      bctx.fillStyle = isBubble ? 'rgba(242,247,248,0.9)' : 'rgba(245,239,227,0.88)'; bctx.beginPath(); bctx.arc(0, 0, postR, 0, Math.PI * 2); bctx.fill();
+      bctx.strokeStyle = stampColor; bctx.lineWidth = 2.2; bctx.beginPath(); bctx.arc(0, 0, postR, 0, Math.PI * 2); bctx.stroke();
+      bctx.font = `bold ${Math.max(7.5, Math.round(postR * 0.28))}px "Courier New", monospace`; bctx.fillStyle = stampColor; bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
+      bctx.fillText(postLabelTop, 0, -postR * 0.24, postR * 1.65); bctx.fillText(getTodayDate(), 0, postR * 0.24);
+      bctx.restore();
+
+      const leftX = pad + 26;
+      bctx.fillStyle = stampColor; bctx.font = `bold ${Math.max(16, Math.round(w * 0.028))}px sans-serif`; bctx.textAlign = 'left';
+      const headerTitle = unlockedSpot ? `${t.stampTitle} ‧ ${unlockedSpot.names[currentLang] || unlockedSpot.names.zh}` : t.stampTitle;
+      bctx.fillText(headerTitle, leftX, pad + 52, photoX - leftX - 14);
+
+      const fallbackQuote = goldMode ? t.finisherQuote : t.historyQuotes[randomQuoteIdx % t.historyQuotes.length];
+      const noteText = (postcardNoteInput.value || '').trim() || fallbackQuote;
+      const textStartY = isPortrait ? Math.round(h * 0.40) : Math.round(h * 0.44);
+      const lineGap = Math.max(38, Math.round(h * 0.065)), contentW = w - (pad + 28) * 2;
+      bctx.fillStyle = '#2B241D'; bctx.font = `${Math.max(15, Math.round(w * 0.023))}px sans-serif`;
+
+      const lines = []; let currentLine = '';
+      for (const ch of noteText) {
+        if (bctx.measureText(currentLine + ch).width > contentW && currentLine) { lines.push(currentLine); currentLine = ch; }
+        else currentLine += ch;
+      }
+      if (currentLine) lines.push(currentLine);
+      lines.slice(0, 3).forEach((line, idx) => bctx.fillText(line, pad + 28, textStartY + idx * lineGap - 10, contentW));
+
+      bctx.strokeStyle = goldMode ? 'rgba(201,147,43,0.42)' : isBubble ? 'rgba(74,123,136,0.35)' : isWally ? 'rgba(214,40,40,0.28)' : 'rgba(139,94,60,0.35)'; bctx.lineWidth = 1.5;
+      for (let i = 0; i < 4; i++) { const ly = textStartY + i * lineGap; bctx.beginPath(); bctx.moveTo(pad + 28, ly); bctx.lineTo(w - pad - 28, ly); bctx.stroke(); }
+
+      const baseBadgeSize = Math.max(66, Math.round(Math.min(w, h) * 0.11));
+      const badgeCx = badgeNormX !== null ? Math.max(pad + baseBadgeSize * 0.5, Math.min(w - pad - baseBadgeSize * 0.5, badgeNormX * w)) : w - pad - baseBadgeSize * 0.65 - 22;
+      const badgeCy = badgeNormY !== null ? Math.max(pad + baseBadgeSize * 0.5, Math.min(h - pad - baseBadgeSize * 0.5, badgeNormY * h)) : h - pad - baseBadgeSize * 0.62 - 20;
+      const spotTagLabel = unlockedSpot ? (unlockedSpot.names[currentLang] || unlockedSpot.names.zh) : '';
+
+      if (isWally && !unlockedSpot && !goldMode && (wallyStampVariant === 'FOUND!' || wallyStampVariant === 'CHECKED!')) drawWallyOvalStamp(bctx, badgeCx, badgeCy, baseBadgeSize, wallyStampVariant);
+      else drawColoredXiangBadge(bctx, badgeCx, badgeCy, baseBadgeSize, stampColor, spotTagLabel);
+      return bc;
+    }
+
+    function generateComboPostcardDataUrl() {
+      const t = I18N[currentLang];
+      const frontSrc = frontCanvasSnapshot || canvas, backSrc = generatePostcardBackCanvas();
+      const cardW = frontSrc.width, cardH = frontSrc.height;
+      const margin = Math.round(Math.min(cardW, cardH) * 0.065), gap = Math.round(Math.min(cardW, cardH) * 0.045), footerH = Math.round(Math.min(cardW, cardH) * 0.08);
+      const comboCanvas = document.createElement('canvas');
+      comboCanvas.width = isPortrait ? cardW * 2 + margin * 2 + gap : cardW + margin * 2;
+      comboCanvas.height = isPortrait ? cardH + margin * 2 + footerH : cardH * 2 + margin * 2 + gap + footerH;
+      const cctx = comboCanvas.getContext('2d'), cw = comboCanvas.width, ch = comboCanvas.height;
+      cctx.fillStyle = frameStyleIdx === 1 ? '#361120' : frameStyleIdx === 2 ? '#1D3740' : frameStyleIdx === 3 ? '#1B2E4B' : '#1F2E24';
+      cctx.fillRect(0, 0, cw, ch);
+      const backX = isPortrait ? (margin + cardW + gap) : margin, backY = isPortrait ? margin : (margin + cardH + gap);
+      cctx.drawImage(frontSrc, margin, margin, cardW, cardH);
+      cctx.drawImage(backSrc, backX, backY, cardW, cardH);
+      cctx.fillStyle = isAllCollected() ? '#F6D87B' : '#E5D3B8'; cctx.font = `bold ${Math.max(13, Math.round(footerH * 0.34))}px "Courier New", monospace`; cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
+      const spotSuffix = unlockedSpot ? ` ‧ ${unlockedSpot.postmarkCode}` : (isAllCollected() ? ' ‧ 8/8 FINISHER' : '');
+      cctx.fillText(`${t.comboFooter}${spotSuffix}  |  ${getTodayDate()}`, cw / 2, ch - margin * 0.5 - footerH * 0.36);
+      return comboCanvas.toDataURL('image/png');
+    }
+
+    function mapLandmarkToCover(nx, ny, srcW, srcH, targetW, targetH, mirror) {
+      const srcRatio = srcW / srcH, targetRatio = targetW / targetH;
+      let drawW, drawH, offsetX, offsetY;
+      if (srcRatio > targetRatio) { drawH = targetH; drawW = targetH * srcRatio; offsetX = (targetW - drawW) / 2; offsetY = 0; }
+      else { drawW = targetW; drawH = targetW / srcRatio; offsetX = 0; offsetY = (targetH - drawH) / 2; }
+      const rawX = offsetX + nx * drawW;
+      return { x: mirror ? (targetW - rawX) : rawX, y: offsetY + ny * drawH };
+    }
+
+    function drawCoverMediaTo(targetCtx, source, srcW, srcH, targetW, targetH, mirror) {
+      const srcRatio = srcW / srcH, targetRatio = targetW / targetH;
+      let drawW, drawH, offsetX, offsetY;
+      if (srcRatio > targetRatio) { drawH = targetH; drawW = targetH * srcRatio; offsetX = (targetW - drawW) / 2; offsetY = 0; }
+      else { drawW = targetW; drawH = targetW / srcRatio; offsetX = 0; offsetY = (targetH - drawH) / 2; }
+      targetCtx.save();
+      if (mirror) { targetCtx.translate(targetW, 0); targetCtx.scale(-1, 1); }
+      targetCtx.drawImage(source, offsetX, offsetY, drawW, drawH);
+      targetCtx.restore();
+    }
+
+    function drawHeadpieceTo(targetCtx, srcW, srcH, w, h) {
+      const activeAr = getActiveArSource();
+      if (uploadedPhoto || !arEnabled || !activeAr || !faceLandmarks) return;
+      const forehead = faceLandmarks[10], chin = faceLandmarks[152], leftCheek = faceLandmarks[234], rightCheek = faceLandmarks[454];
+      if (!forehead || !chin || !leftCheek || !rightCheek) return;
+      const mirrored = isMirrored();
+      const ptA = mapLandmarkToCover(leftCheek.x, leftCheek.y, srcW, srcH, w, h, mirrored);
+      const ptB = mapLandmarkToCover(rightCheek.x, rightCheek.y, srcW, srcH, w, h, mirrored);
+      const ptF = mapLandmarkToCover(forehead.x, forehead.y, srcW, srcH, w, h, mirrored);
+      const ptC = mapLandmarkToCover(chin.x, chin.y, srcW, srcH, w, h, mirrored);
+      const screenLeft = ptA.x <= ptB.x ? ptA : ptB, screenRight = ptA.x <= ptB.x ? ptB : ptA;
+      const faceW = Math.hypot(screenRight.x - screenLeft.x, screenRight.y - screenLeft.y);
+      const angle = Math.atan2(screenRight.y - screenLeft.y, screenRight.x - screenLeft.x);
+      const arW = activeAr.naturalWidth || activeAr.width || 512, arH = activeAr.naturalHeight || activeAr.height || 512;
+      const cx = (screenLeft.x + screenRight.x) / 2, faceMidY = (ptF.y + ptC.y) / 2;
+
+      targetCtx.save();
+      targetCtx.translate(cx, frameStyleIdx === 1 ? ptF.y - faceW * 0.22 : frameStyleIdx === 3 ? ptF.y + faceW * 0.14 : faceMidY);
+      targetCtx.rotate(angle);
+      const scaleW = frameStyleIdx === 2 ? 2.45 : frameStyleIdx === 1 ? 1.9 : frameStyleIdx === 3 ? 1.56 : 1.85;
+      const drawW = faceW * scaleW, drawH = drawW * (arH / arW);
+      targetCtx.drawImage(activeAr, -drawW / 2, frameStyleIdx === 1 ? -drawH * 0.22 : frameStyleIdx === 3 ? -drawH * 0.72 : -drawH / 2 - drawH * 0.05, drawW, drawH);
+      targetCtx.restore();
+    }
+
+    function renderSceneToContext(targetCtx, w, h, frameOverride = null) {
+      targetCtx.clearRect(0, 0, w, h);
+      if (uploadedPhoto) drawCoverMediaTo(targetCtx, uploadedPhoto, uploadedPhoto.naturalWidth || uploadedPhoto.width, uploadedPhoto.naturalHeight || uploadedPhoto.height, w, h, false);
+      else if (video.readyState >= 2 && video.videoWidth > 0) {
+        drawCoverMediaTo(targetCtx, video, video.videoWidth, video.videoHeight, w, h, isMirrored());
+        drawHeadpieceTo(targetCtx, video.videoWidth, video.videoHeight, w, h);
+      } else { targetCtx.fillStyle = '#0F1612'; targetCtx.fillRect(0, 0, w, h); }
+      const activeFrameImg = frameOverride || getActiveFrameImg();
+      if (activeFrameImg) targetCtx.drawImage(activeFrameImg, 0, 0, w, h);
+    }
+
+    function startRenderLoop() {
+      if (renderRafId !== null) return;
+      function step() {
+        renderSceneToContext(ctx, canvas.width, canvas.height, null);
+        renderRafId = requestAnimationFrame(step);
+      }
+      renderRafId = requestAnimationFrame(step);
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) { resolve(); return; }
+        const s = document.createElement('script'); s.src = src; s.onload = resolve; s.onerror = reject; document.head.appendChild(s);
+      });
+    }
+
+    let faceMeshInitStarted = false, faceMeshTrackStarted = false, faceMeshInstance = null, isSendingFaceFrame = false, faceMeshDeferTimer = null;
+
+    async function openCameraStream() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+      if (currentStream) currentStream.getTracks().forEach((t) => t.stop());
+      try {
+        currentStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode }, audio: false });
+        video.srcObject = currentStream;
+        await video.play();
+      } catch (_) {}
+    }
+
+    function runFaceMeshTrackLoop() {
+      if (faceMeshTrackStarted) return;
+      faceMeshTrackStarted = true;
+      async function track() {
+        if (!uploadedPhoto && arEnabled && video.readyState >= 2 && faceMeshInstance && !isSendingFaceFrame) {
+          isSendingFaceFrame = true;
+          try { await faceMeshInstance.send({ image: video }); } catch (_) {}
+          isSendingFaceFrame = false;
+        }
+        setTimeout(track, FACEMESH_CONFIG.trackIntervalMs);
+      }
+      track();
+    }
+
+    async function ensureFaceMeshLoaded() {
+      if (!arEnabled) return;
+      if (faceMeshInstance) { runFaceMeshTrackLoop(); return; }
+      if (faceMeshInitStarted) return;
+      faceMeshInitStarted = true;
+      try {
+        await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js');
+        if (typeof window.FaceMesh === 'function') {
+          faceMeshInstance = new window.FaceMesh({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}` });
+          faceMeshInstance.setOptions({ maxNumFaces: FACEMESH_CONFIG.maxNumFaces, refineLandmarks: FACEMESH_CONFIG.refineLandmarks });
+          faceMeshInstance.onResults((res) => { faceLandmarks = (res.multiFaceLandmarks && res.multiFaceLandmarks[0]) || null; });
+          runFaceMeshTrackLoop();
+        }
+      } catch (_) {}
+    }
+
+    function scheduleDeferredFaceMesh() {
+      if (!arEnabled || faceMeshInstance || faceMeshInitStarted) return;
+      if (faceMeshDeferTimer) clearTimeout(faceMeshDeferTimer);
+      faceMeshDeferTimer = setTimeout(() => ensureFaceMeshLoaded(), FACEMESH_CONFIG.deferDelayMs);
+    }
+
+    stampMapImg.addEventListener('load', () => {
+      renderStampMap();
+    });
+
+    stampMapBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      spotSimPanel.classList.remove('open');
+      langMenu.classList.remove('open');
+      if (!stampMapImg.getAttribute('src')) {
+        stampMapImg.src = 'map.png';
+      }
+      startGpsTracking();
+      stampMapModal.classList.add('open');
+      requestAnimationFrame(() => renderStampMap());
+    });
+    closeStampMapBtn.addEventListener('click', () => stampMapModal.classList.remove('open'));
+    resetStampsBtn.addEventListener('click', () => {
+      collectedSpotIds.clear();
+      saveCollectedSpots();
+      spotPhotosMap = {};
+      try {
+        localStorage.removeItem(SPOT_PHOTOS_STORAGE_KEY);
+        localStorage.removeItem(LAST_PHOTO_STORAGE_KEY);
+        localStorage.removeItem(CERT_SERIAL_STORAGE_KEY);
+      } catch (_) {}
+      renderStampMap();
+    });
+    stampMapModal.addEventListener('click', (e) => {
+      if (e.target === stampMapModal) stampMapModal.classList.remove('open');
+    });
+
+    closeHintBtn.addEventListener('click', () => finisherHintModal.classList.remove('open'));
+    finisherHintModal.addEventListener('click', (e) => {
+      if (e.target === finisherHintModal) finisherHintModal.classList.remove('open');
+    });
+    hintOpenCertBtn.addEventListener('click', async () => {
+      finisherHintModal.classList.remove('open');
+      certModal.classList.add('open');
+      certPreviewImg.src = await generateFinisherCertificateDataUrl();
+    });
+
+    openCertBtn.addEventListener('click', async () => {
+      stampMapModal.classList.remove('open');
+      certModal.classList.add('open');
+      certPreviewImg.src = await generateFinisherCertificateDataUrl();
+    });
+    closeCertBtn.addEventListener('click', () => certModal.classList.remove('open'));
+    certModal.addEventListener('click', (e) => {
+      if (e.target === certModal) certModal.classList.remove('open');
+    });
+    downloadCertBtn.addEventListener('click', () => {
+      const a = document.createElement('a');
+      const serial = getOrCreateNumericCertSerial();
+      a.download = `象山全制霸證書_${serial}.png`;
+      a.href = certPreviewImg.src;
+      a.click();
+    });
+
+    spotBadgeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      startGpsTracking();
+      renderSpotSimPanel();
+      spotSimPanel.classList.toggle('open');
+      langMenu.classList.remove('open');
+      langTriggerBtn.setAttribute('aria-expanded', 'false');
+    });
+    spotModeAutoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setSpotSelectionMode('auto');
+      spotSimPanel.classList.remove('open');
+    });
+
+    langTriggerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      spotSimPanel.classList.remove('open');
+      const isOpen = langMenu.classList.toggle('open');
+      langTriggerBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+    for (const opt of langOptions) {
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        applyLanguage(opt.dataset.lang);
+        langMenu.classList.remove('open');
+        langTriggerBtn.setAttribute('aria-expanded', 'false');
+      });
+    }
+    document.addEventListener('click', (e) => {
+      if (!langDropdown.contains(e.target)) { langMenu.classList.remove('open'); langTriggerBtn.setAttribute('aria-expanded', 'false'); }
+      if (!spotSimPanel.contains(e.target) && !spotBadgeBtn.contains(e.target)) spotSimPanel.classList.remove('open');
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+      soundToggleBtn.classList.toggle('sound-on', soundEnabled);
+    });
+    arToggleBtn.addEventListener('click', () => {
+      arEnabled = !arEnabled;
+      arToggleBtn.classList.toggle('ar-active', arEnabled);
+      if (!arEnabled) { faceLandmarks = null; if (faceMeshDeferTimer) { clearTimeout(faceMeshDeferTimer); faceMeshDeferTimer = null; } }
+      else { ensureArSourceLoaded(frameStyleIdx); ensureFaceMeshLoaded(); }
+    });
+
+    function selectFrameStyle(idx) {
+      frameStyleIdx = idx;
+      syncFrameUI();
+      ensureFrameLoaded(idx, isPortrait);
+      if (arEnabled) ensureArSourceLoaded(idx);
+      if (idx === 3) ensureWallyPostFrameLoaded(isPortrait);
+      applyFrameAspect();
+    }
+
+    basicFrameBtn.addEventListener('click', () => selectFrameStyle(0));
+    cupidFrameBtn.addEventListener('click', () => selectFrameStyle(1));
+    bubbleFrameBtn.addEventListener('click', () => selectFrameStyle(2));
+    wallyFrameBtn.addEventListener('click', () => selectFrameStyle(3));
+
+    orientBtn.addEventListener('click', () => {
+      isPortrait = !isPortrait;
+      applyLanguage(currentLang);
+      ensureFrameLoaded(frameStyleIdx, isPortrait);
+      if (frameStyleIdx === 3) ensureWallyPostFrameLoaded(isPortrait);
+      applyFrameAspect();
+    });
+
+    flipCamBtn.addEventListener('click', async () => {
+      uploadedPhoto = null; albumThumbBtn.classList.remove('has-photo'); backToCamBtn.classList.remove('visible');
+      facingMode = facingMode === 'user' ? 'environment' : 'user'; faceLandmarks = null; await openCameraStream();
+    });
+    uploadPhotoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => { uploadedPhoto = img; albumThumbPreview.src = ev.target.result; albumThumbBtn.classList.add('has-photo'); backToCamBtn.classList.add('visible'); };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    backToCamBtn.addEventListener('click', () => { uploadedPhoto = null; uploadPhotoInput.value = ''; albumThumbBtn.classList.remove('has-photo'); backToCamBtn.classList.remove('visible'); });
+
+    cornerFlipBtn.addEventListener('click', (e) => {
+      e.stopPropagation(); if (!isDevelopedReady) return;
+      ensureBadgeLoaded();
+      previewMode = previewMode === 'back' ? 'front' : 'back'; updatePreviewModeUI();
+      if (previewMode === 'back') triggerRetroStampAnimation(true, null, null, false);
+    });
+    cardStage.addEventListener('click', (e) => {
+      if (!isDevelopedReady || e.target === cornerFlipBtn) return;
+      if (previewMode === 'front') {
+        ensureBadgeLoaded();
+        previewMode = 'back'; updatePreviewModeUI(); triggerRetroStampAnimation(true, null, null, false);
+      }
+      else if (previewMode === 'back') {
+        ensureBadgeLoaded();
+        const imgRect = resultImg.getBoundingClientRect();
+        if (imgRect.width > 0 && imgRect.height > 0) {
+          badgeNormX = Math.max(0.08, Math.min(0.92, (e.clientX - imgRect.left) / imgRect.width));
+          badgeNormY = Math.max(0.08, Math.min(0.92, (e.clientY - imgRect.top) / imgRect.height));
+          triggerRetroStampAnimation(true, e.clientX, e.clientY, false);
+        }
+      } else if (previewMode === 'combo') { previewMode = 'front'; updatePreviewModeUI(); }
+    });
+    restampBtn.addEventListener('click', () => {
+      ensureBadgeLoaded();
+      triggerRetroStampAnimation(true, null, null, true);
+    });
+
+    snapBtn.addEventListener('click', () => {
+      const t = I18N[currentLang];
+      playShutterAndEjectSound();
+      if (navigator.vibrate) try { navigator.vibrate(25); } catch (_) {}
+      flashLayer.classList.add('active');
+      requestAnimationFrame(() => setTimeout(() => flashLayer.classList.remove('active'), 60));
+
+      const framelessThumb = captureFramelessSpotThumbnail();
+      if (framelessThumb) {
+        saveLastFramelessPhoto(framelessThumb);
+        if (unlockedSpot) {
+          saveSpotPhoto(unlockedSpot.id, framelessThumb);
+        }
+      }
+
+      const orientKey = isPortrait ? 'portrait' : 'landscape';
+      const postShotFrame = (frameStyleIdx === 3 && wallyPostFrameImgs[orientKey]) ? wallyPostFrameImgs[orientKey] : null;
+      const capturedBaseCanvas = document.createElement('canvas'); capturedBaseCanvas.width = canvas.width; capturedBaseCanvas.height = canvas.height;
+      renderSceneToContext(capturedBaseCanvas.getContext('2d'), capturedBaseCanvas.width, capturedBaseCanvas.height, postShotFrame);
+
+      const snapCanvas = document.createElement('canvas'); snapCanvas.width = canvas.width; snapCanvas.height = canvas.height;
+      const sCtx = snapCanvas.getContext('2d');
+      sCtx.filter = 'contrast(1.04) saturate(0.92) sepia(0.12)'; sCtx.drawImage(capturedBaseCanvas, 0, 0); sCtx.filter = 'none';
+      drawDateStampOnSnapshot(sCtx, snapCanvas.width, snapCanvas.height);
+
+      frontThumbElement = capturedBaseCanvas;
+      isDevelopedReady = false;
+      polaroidSheet.classList.remove('ejected', 'developed-ready');
+      backEditorBar.classList.remove('visible');
+      modalActions.classList.remove('revealed');
+      pickRandomBackDefaults();
+      frontCanvasSnapshot = snapCanvas;
+      frontDataUrl = snapCanvas.toDataURL('image/png');
+      previewMode = 'front';
+      updatePreviewModeUI();
+      developStatus.textContent = t.developing;
+      modal.classList.add('open');
+
+      if (developTimer) clearTimeout(developTimer);
+      developTimer = setTimeout(() => {
+        isDevelopedReady = true;
+        polaroidSheet.classList.add('developed-ready');
+        modalActions.classList.add('revealed');
+        updatePreviewModeUI();
+      }, 2200);
+      requestAnimationFrame(() => requestAnimationFrame(() => polaroidSheet.classList.add('ejected')));
+    });
+
+    comboSideBtn.addEventListener('click', () => {
+      if (!isDevelopedReady) return;
+      ensureBadgeLoaded();
+      previewMode = previewMode === 'combo' ? 'front' : 'combo';
+      updatePreviewModeUI();
+      if (previewMode === 'combo') triggerRetroStampAnimation(true, null, null, false);
+    });
+    postcardNoteInput.addEventListener('input', () => { userEditedNote = true; if (previewMode === 'back' || previewMode === 'combo') updatePreviewModeUI(); });
+    closeBtn.addEventListener('click', () => {
+      if (developTimer) clearTimeout(developTimer);
+      isDevelopedReady = false; modal.classList.remove('open');
+      polaroidSheet.classList.remove('ejected', 'developed-ready'); backEditorBar.classList.remove('visible'); modalActions.classList.remove('revealed');
+    });
+    saveBtn.addEventListener('click', () => {
+      const t = I18N[currentLang]; updatePreviewModeUI();
+      const a = document.createElement('a');
+      const styleText = frameStyleIdx === 1 ? 'Cupid' : frameStyleIdx === 2 ? 'Bubble' : frameStyleIdx === 3 ? 'Wally' : 'Basic';
+      const spotText = unlockedSpot ? `_${unlockedSpot.postmarkCode}` : '';
+      const sideText = previewMode === 'combo' ? 'FrontBack' : previewMode === 'back' ? 'Back' : 'Front';
+      a.download = `${t.filePrefix}_${isPortrait ? t.portrait : t.landscape}_${styleText}${spotText}_${sideText}_${getTodayDate().replace(/\//g, '-')}.png`;
+      a.href = resultImg.src; a.click();
+    });
+
+    pickRandomBackDefaults();
+    applyLanguage('zh');
+    syncFrameUI();
+    ensureFrameLoaded(0, true);
+    ensureArSourceLoaded(0);
+    applyFrameAspect();
+    startRenderLoop();
+
+    window.addEventListener('load', () => {
+      openCameraStream().then(() => {
+        scheduleDeferredFaceMesh();
+        setTimeout(() => startGpsTracking(), 1200);
+      });
+    }, { once: true });
+  </script>
+</body>
+</html>
