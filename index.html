@@ -8,6 +8,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+TC:wght@600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --font-super-ming: "DFSuperMing-W9", "DFSuperMing-W7", "DFSuperMing", "華康超明體", "Noto Serif TC", "Source Han Serif TC", "PMingLiU", "MingLiU", serif;
+      --font-serif-en: "Playfair Display", "Cinzel", "Georgia", "Times New Roman", serif;
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
@@ -459,6 +464,7 @@
       overflow-y: auto;
     }
     .modal.open { display: flex; }
+    #finisherHintModal { z-index: 70; }
 
     .stamp-map-card {
       width: 100%;
@@ -535,6 +541,52 @@
       box-shadow: 0 2px 8px rgba(0,0,0,0.3);
     }
     .finisher-cert-btn:active { transform: scale(0.95); }
+
+    .hint-dialog-card {
+      width: 100%;
+      max-width: 390px;
+      background: linear-gradient(180deg, #FAF5EA 0%, #EFE4CE 100%);
+      border: 2px solid #D4A847;
+      border-radius: 20px;
+      padding: 18px;
+      color: #262019;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.78);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: auto;
+    }
+    .hint-dialog-title {
+      font-family: var(--font-super-ming);
+      font-size: 22px;
+      font-weight: 900;
+      color: #1E3326;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+    .hint-dialog-body {
+      font-family: var(--font-super-ming);
+      font-size: 14.5px;
+      line-height: 1.65;
+      color: #382E24;
+      background: rgba(255, 253, 248, 0.75);
+      border: 1px solid rgba(139, 94, 60, 0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .hint-dialog-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .hint-dialog-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
 
     .stamp-map-canvas {
       position: relative;
@@ -1063,6 +1115,18 @@
     </div>
   </div>
 
+  <!-- 全制霸解鎖提示 Hint 對話框 -->
+  <div id="finisherHintModal" class="modal">
+    <div class="hint-dialog-card" role="dialog" aria-modal="true">
+      <div class="hint-dialog-title" id="hintDialogTitle">全制霸解鎖通知</div>
+      <div class="hint-dialog-body" id="hintDialogBody"></div>
+      <div class="hint-dialog-actions">
+        <button type="button" class="btn-sub" id="closeHintBtn">稍後再看</button>
+        <button type="button" class="btn-primary" id="hintOpenCertBtn">立即查看證書</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 全制霸紀念證書 Modal -->
   <div id="certModal" class="modal">
     <div class="cert-card">
@@ -1184,7 +1248,11 @@
     const GPS_ACCURACY_LIMIT_M = 65;
     const COLLECTED_STORAGE_KEY = 'xiangshan_collected_spots_v1';
     const SPOT_PHOTOS_STORAGE_KEY = 'xiangshan_spot_photos_v1';
-    const CERT_SERIAL_STORAGE_KEY = 'xiangshan_cert_serial_v1';
+    const CERT_SERIAL_STORAGE_KEY = 'xiangshan_cert_num_serial_v1';
+    const DAILY_COMPLETION_COUNT_PREFIX = 'xiangshan_daily_finisher_seq_';
+
+    const FONT_SUPER_MING = '"DFSuperMing-W9", "DFSuperMing-W7", "DFSuperMing", "華康超明體", "Noto Serif TC", "Source Han Serif TC", "PMingLiU", "MingLiU", serif';
+    const FONT_SERIF_EN = '"Playfair Display", "Cinzel", "Georgia", "Times New Roman", serif';
 
     const SPOT_MAP_POS = {
       trailhead:    { x: 5.5,  y: 53.5 },
@@ -1222,11 +1290,19 @@
         mapReset: '重置', mapClose: '關閉', collectedLabel: '已集章', uncollectedLabel: '未解鎖',
         finisherBanner: '🎉 恭喜全制霸！已解鎖金箔限定印章',
         finisherBtn: '🏆 全制霸證書',
+        hintTitle: '全制霸功能解鎖提示',
+        hintLater: '稍後再看',
+        hintOpenCert: '開啟全制霸證書',
+        hintFeatures: [
+          '解鎖專屬「全制霸證書」，背景融入各景點無框顯影拼貼',
+          '明信片與戳章升級為全制霸金箔限定樣式',
+          '生成專屬純數字編號（日期＋當日完成順序，從 1 開始）'
+        ],
         certClose: '關閉',
         certDownload: '下載證書 PNG',
         certTitle: '象山步道全制霸',
         certSub: 'XIANGSHAN TRAIL FINISHER',
-        certNote: '已走訪象山全線 8 處經典景點，特此紀念與台北山稜對話的此刻。',
+        certNote: '已走訪象山全線八處經典景點，特此紀念與台北山稜對話的此刻。',
         historyQuotes: [
           '四獸山之一象山，因山勢狀似伏象而得名，見證台北盆地山林變遷。',
           '清代與日治時期山徑曾是林木採集與山村往來要道，如今成為眺望台北的經典山稜。',
@@ -1248,6 +1324,14 @@
         mapReset: 'Reset', mapClose: 'Close', collectedLabel: 'Collected', uncollectedLabel: 'Locked',
         finisherBanner: '🎉 All 8 collected! Gold foil stamp unlocked',
         finisherBtn: '🏆 Certificate',
+        hintTitle: 'Finisher Features Unlocked',
+        hintLater: 'Later',
+        hintOpenCert: 'View Certificate',
+        hintFeatures: [
+          'Finisher Certificate with frameless spot photo collage background',
+          'Gold foil finisher stamp & postcard accent unlocked',
+          'Unique numeric serial (Date + daily sequence starting at 1)'
+        ],
         certClose: 'Close',
         certDownload: 'Download PNG',
         certTitle: 'XIANGSHAN FINISHER',
@@ -1274,6 +1358,14 @@
         mapReset: 'リセット', mapClose: '閉じる', collectedLabel: '取得済', uncollectedLabel: '未取得',
         finisherBanner: '🎉 全8種制覇！金箔限定スタンプ解放',
         finisherBtn: '🏆 完走証',
+        hintTitle: '全制覇機能の解放お知らせ',
+        hintLater: 'あとで',
+        hintOpenCert: '完走証を見る',
+        hintFeatures: [
+          '各スポットの枠なし現像写真を背景にした全制覇証明書',
+          '金箔限定スタンプ＆ポストカード装飾が解放',
+          '1から始まる日付＋当日達成順の純数字ナンバーを発行'
+        ],
         certClose: '閉じる',
         certDownload: '証明書を保存',
         certTitle: '象山トレイル全制覇',
@@ -1300,6 +1392,14 @@
         mapReset: '초기화', mapClose: '닫기', collectedLabel: '수집 완료', uncollectedLabel: '미수집',
         finisherBanner: '🎉 8곳 완주! 골드 한정 스탬프 해제',
         finisherBtn: '🏆 완주 인증서',
+        hintTitle: '완주 기능 해제 안내',
+        hintLater: '나중에',
+        hintOpenCert: '인증서 보기',
+        hintFeatures: [
+          '스팟 무테 현상 사진 배경이 적용된 완주 인증서',
+          '골드 한정 스탬프 및 엽서 스타일 해제',
+          '1부터 시작하는 날짜＋당일 완주 순번의 순수 숫자 번호 발급'
+        ],
         certClose: '닫기',
         certDownload: '인증서 저장',
         certTitle: '샹산 트레일 완주',
@@ -1328,6 +1428,30 @@
     let gpsStarted = false;
     let collectedSpotIds = loadCollectedSpots();
     let spotPhotosMap = loadSpotPhotos();
+
+    function getCompactDateDigits() {
+      const now = new Date();
+      return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getOrCreateNumericCertSerial() {
+      try {
+        const existing = localStorage.getItem(CERT_SERIAL_STORAGE_KEY);
+        if (existing && /^\d+$/.test(existing)) {
+          return existing;
+        }
+        const dateDigits = getCompactDateDigits();
+        const seqKey = `${DAILY_COMPLETION_COUNT_PREFIX}${dateDigits}`;
+        const prevSeq = parseInt(localStorage.getItem(seqKey) || '0', 10);
+        const nextSeq = Number.isFinite(prevSeq) && prevSeq >= 0 ? prevSeq + 1 : 1;
+        localStorage.setItem(seqKey, String(nextSeq));
+        const serial = `${dateDigits}${nextSeq}`;
+        localStorage.setItem(CERT_SERIAL_STORAGE_KEY, serial);
+        return serial;
+      } catch (_) {
+        return `${getCompactDateDigits()}1`;
+      }
+    }
 
     function isAllCollected() {
       return collectedSpotIds.size >= XIANGSHAN_SPOTS.length;
@@ -1365,21 +1489,6 @@
       try {
         localStorage.setItem(SPOT_PHOTOS_STORAGE_KEY, JSON.stringify(spotPhotosMap));
       } catch (_) {}
-    }
-
-    function getOrCreateCertSerial() {
-      try {
-        let serial = localStorage.getItem(CERT_SERIAL_STORAGE_KEY);
-        if (!serial) {
-          const year = new Date().getFullYear();
-          const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
-          serial = `XS-${year}-${rand}`;
-          localStorage.setItem(CERT_SERIAL_STORAGE_KEY, serial);
-        }
-        return serial;
-      } catch (_) {
-        return `XS-${new Date().getFullYear()}-000001`;
-      }
     }
 
     function captureFramelessSpotThumbnail() {
@@ -1470,6 +1579,26 @@
       } catch (_) {}
     }
 
+    const finisherHintModal = document.getElementById('finisherHintModal');
+    const hintDialogTitle = document.getElementById('hintDialogTitle');
+    const hintDialogBody = document.getElementById('hintDialogBody');
+    const closeHintBtn = document.getElementById('closeHintBtn');
+    const hintOpenCertBtn = document.getElementById('hintOpenCertBtn');
+
+    function openFinisherHintDialog(serialNumber) {
+      const t = I18N[currentLang];
+      hintDialogTitle.textContent = t.hintTitle;
+      hintDialogBody.innerHTML = `
+        <div><strong>NO. ${serialNumber}</strong></div>
+        <ul class="hint-dialog-list">
+          ${t.hintFeatures.map((item) => `<li>${item}</li>`).join('')}
+        </ul>
+      `;
+      closeHintBtn.textContent = t.hintLater;
+      hintOpenCertBtn.textContent = t.hintOpenCert;
+      finisherHintModal.classList.add('open');
+    }
+
     function markSpotCollected(spotId) {
       if (!spotId) return;
       const wasAll = isAllCollected();
@@ -1477,13 +1606,14 @@
         collectedSpotIds.add(spotId);
         saveCollectedSpots();
         if (!wasAll && isAllCollected()) {
-          getOrCreateCertSerial();
+          const serial = getOrCreateNumericCertSerial();
           launchConfetti();
           playFinisherFanfare();
           if (navigator.vibrate) try { navigator.vibrate([40, 30, 80]); } catch (_) {}
           if (!userEditedNote) {
             postcardNoteInput.value = I18N[currentLang].finisherQuote;
           }
+          openFinisherHintDialog(serial);
         }
       }
       renderStampMap();
@@ -1682,27 +1812,23 @@
       const angleDeg = (idx % 2 === 0 ? -1 : 1) * (5 + ((idx * 3) % 8));
       g.rotate((angleDeg * Math.PI) / 180);
 
-      // 輕微做舊底色（讓印章像蓋在宣紙/棉紙上）
-      g.fillStyle = 'rgba(247, 241, 229, 0.78)';
+      g.fillStyle = 'rgba(247, 241, 229, 0.82)';
       g.beginPath();
       g.arc(0, 0, r + 2, 0, Math.PI * 2);
       g.fill();
 
       g.globalAlpha = 0.88;
-      // 外環（粗）
       g.strokeStyle = spot.color;
       g.lineWidth = 4.2;
       g.beginPath();
       g.arc(0, 0, r, 0, Math.PI * 2);
       g.stroke();
 
-      // 中環（細實線）
       g.lineWidth = 1.2;
       g.beginPath();
       g.arc(0, 0, r - 6, 0, Math.PI * 2);
       g.stroke();
 
-      // 內環（復古虛線）
       g.setLineDash([4, 3]);
       g.lineWidth = 1.4;
       g.beginPath();
@@ -1710,14 +1836,12 @@
       g.stroke();
       g.setLineDash([]);
 
-      // 頂部英文郵戳代碼（襯線體）
       g.fillStyle = spot.color;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.font = '700 8.5px "Cinzel", "Georgia", serif';
+      g.font = `700 8.5px ${FONT_SERIF_EN}`;
       g.fillText(spot.postmarkCode, 0, -r * 0.56, r * 1.35);
 
-      // 復古橫線分隔
       g.strokeStyle = spot.color;
       g.lineWidth = 1;
       g.beginPath();
@@ -1727,16 +1851,13 @@
       g.lineTo(r * 0.62, r * 0.34);
       g.stroke();
 
-      // 中央景點名稱（明體）
-      g.font = '900 15px "Noto Serif TC", "PMingLiU", "MingLiU", serif';
+      g.font = `900 15px ${FONT_SUPER_MING}`;
       g.fillText(spot.names[currentLang] || spot.names.zh, 0, r * 0.06, r * 1.55);
 
-      // 底部復古編號 / 台北印記
-      g.font = '600 8.5px "Cinzel", "Georgia", serif';
+      g.font = `600 8.5px ${FONT_SERIF_EN}`;
       g.fillText(`NO.${String(idx + 1).padStart(2, '0')} · TAIPEI`, 0, r * 0.58, r * 1.35);
 
-      // 做舊印泥斑駁紋理（以紙色小點製造油墨不均感）
-      g.fillStyle = 'rgba(244, 236, 222, 0.52)';
+      g.fillStyle = 'rgba(244, 236, 222, 0.54)';
       for (let i = 0; i < 36; i++) {
         const seed = (idx + 1) * 97 + i * 31;
         const a = (seed % 360) * (Math.PI / 180);
@@ -1754,27 +1875,25 @@
       }
 
       const t = I18N[currentLang];
-      const serial = getOrCreateCertSerial();
+      const numericSerial = getOrCreateNumericCertSerial();
       const c = document.createElement('canvas');
       c.width = 960;
       c.height = 1360;
       const g = c.getContext('2d');
 
-      // 外框墨綠底色
       const bg = g.createLinearGradient(0, 0, 0, c.height);
       bg.addColorStop(0, '#16221B');
       bg.addColorStop(1, '#0F1712');
       g.fillStyle = bg;
       g.fillRect(0, 0, c.width, c.height);
 
-      // 內頁棉紙
       const m = 42;
       const innerW = c.width - m * 2;
       const innerH = c.height - m * 2;
       g.fillStyle = '#F3ECE0';
       g.fillRect(m, m, innerW, innerH);
 
-      // 背景：載入使用者到各景點的「無框顯影」照片拼貼（低透明度、復古棕調）
+      // 背景：各景點無框顯影照片拼貼
       const spotImgPromises = XIANGSHAN_SPOTS.map((s) => loadImagePromise(spotPhotosMap[s.id]));
       const loadedSpotImgs = await Promise.all(spotImgPromises);
       const validImgs = loadedSpotImgs.filter(Boolean);
@@ -1814,7 +1933,6 @@
         g.globalAlpha = 1;
       }
 
-      // 疊上一層柔和棉紙薄霧，讓標題與復古章清楚好讀
       const veil = g.createLinearGradient(0, m, 0, c.height - m);
       veil.addColorStop(0, 'rgba(246, 240, 229, 0.72)');
       veil.addColorStop(0.5, 'rgba(243, 236, 224, 0.60)');
@@ -1823,7 +1941,6 @@
       g.fillRect(m, m, innerW, innerH);
       g.restore();
 
-      // 高級感金箔雙線框
       const goldGrad = g.createLinearGradient(0, 0, c.width, c.height);
       goldGrad.addColorStop(0, '#B9872A');
       goldGrad.addColorStop(0.5, '#F0D57C');
@@ -1835,46 +1952,43 @@
       g.lineWidth = 1.6;
       g.strokeRect(m + 29, m + 29, innerW - 58, innerH - 58);
 
-      // 獨特證書編號（右上角，襯線英文）
-      g.textAlign = 'right';
-      g.fillStyle = '#6E4E2E';
-      g.font = '600 17px "Cinzel", "Georgia", serif';
-      g.fillText(`CERT. NO. ${serial}`, c.width - m - 48, m + 68);
+      // 純數字編號（大字號、獨一無二）
+      g.textAlign = 'center';
+      g.fillStyle = '#7A4F14';
+      g.font = `700 34px ${FONT_SERIF_EN}`;
+      g.fillText(numericSerial, c.width / 2, 126);
 
       // 英文副標（襯線字體）
-      g.textAlign = 'center';
       g.fillStyle = '#7D5836';
-      g.font = '600 21px "Cinzel", "Playfair Display", "Georgia", serif';
-      g.fillText(t.certSub, c.width / 2, 178);
+      g.font = `600 21px ${FONT_SERIF_EN}`;
+      g.fillText(t.certSub, c.width / 2, 174);
 
-      // 主標題（加大超明體，凸顯高級感）
+      // 主標題（華康超明體）
       g.fillStyle = '#1E2F24';
       g.font = currentLang === 'en'
-        ? '700 58px "Playfair Display", "Cinzel", "Georgia", serif'
-        : '900 72px "Noto Serif TC", "PMingLiU", "MingLiU", serif';
-      g.fillText(t.certTitle, c.width / 2, 266);
+        ? `700 58px ${FONT_SERIF_EN}`
+        : `900 74px ${FONT_SUPER_MING}`;
+      g.fillText(t.certTitle, c.width / 2, 262);
 
-      // 金色細分隔線與菱形點綴
       g.strokeStyle = goldGrad;
       g.lineWidth = 2.4;
       g.beginPath();
-      g.moveTo(200, 310);
-      g.lineTo(c.width / 2 - 22, 310);
-      g.moveTo(c.width / 2 + 22, 310);
-      g.lineTo(c.width - 200, 310);
+      g.moveTo(200, 308);
+      g.lineTo(c.width / 2 - 22, 308);
+      g.moveTo(c.width / 2 + 22, 308);
+      g.lineTo(c.width - 200, 308);
       g.stroke();
 
       g.fillStyle = '#B9872A';
       g.save();
-      g.translate(c.width / 2, 310);
+      g.translate(c.width / 2, 308);
       g.rotate(Math.PI / 4);
       g.fillRect(-6, -6, 12, 12);
       g.restore();
 
-      // 8 處復古景點戳章
       const cols = 2;
       const startX = 290;
-      const startY = 428;
+      const startY = 426;
       const gapX = 380;
       const gapY = 158;
       XIANGSHAN_SPOTS.forEach((spot, idx) => {
@@ -1883,41 +1997,37 @@
         drawVintageSpotStamp(g, startX + col * gapX, startY + row * gapY, 58, spot, idx);
       });
 
-      // 結語（明體）
-      g.fillStyle = '#3B3026';
-      g.font = '600 22px "Noto Serif TC", "PMingLiU", "Georgia", serif';
+      // 內文（華康超明體）
+      g.fillStyle = '#2B2219';
+      g.font = `700 24px ${FONT_SUPER_MING}`;
       const note = t.certNote;
-      const maxW = c.width - 210;
+      const maxW = c.width - 200;
       let line = '', lines = [];
       for (const ch of note) {
         if (g.measureText(line + ch).width > maxW && line) { lines.push(line); line = ch; }
         else line += ch;
       }
       if (line) lines.push(line);
-      lines.slice(0, 2).forEach((ln, i) => g.fillText(ln, c.width / 2, 1068 + i * 36));
+      lines.slice(0, 2).forEach((ln, i) => g.fillText(ln, c.width / 2, 1066 + i * 38));
 
-      // 底部完走金箔銘牌（襯線英文 + 編號日期）
+      // 底部完走金箔銘牌（放大純數字編號＋日期）
       g.save();
       g.translate(c.width / 2, 1196);
       g.fillStyle = goldGrad;
       g.beginPath();
-      g.roundRect(-215, -28, 430, 56, 28);
+      g.roundRect(-245, -30, 490, 60, 30);
       g.fill();
-      g.strokeStyle = 'rgba(255, 248, 224, 0.75)';
-      g.lineWidth = 1.4;
+      g.strokeStyle = 'rgba(255, 248, 224, 0.8)';
+      g.lineWidth = 1.5;
       g.beginPath();
-      g.roundRect(-211, -24, 422, 48, 24);
+      g.roundRect(-241, -26, 482, 52, 26);
       g.stroke();
 
       g.fillStyle = '#261803';
-      g.font = '700 20px "Cinzel", "Georgia", serif';
+      g.font = `700 26px ${FONT_SERIF_EN}`;
       g.textBaseline = 'middle';
-      g.fillText(`8/8 FINISHED  ·  ${getTodayDate()}`, 0, 1);
+      g.fillText(`${numericSerial}  ·  ${getTodayDate()}`, 0, 1);
       g.restore();
-
-      g.fillStyle = '#6E4E2E';
-      g.font = 'italic 600 15px "Playfair Display", "Georgia", serif';
-      g.fillText(`Unique Archive Serial: ${serial}`, c.width / 2, 1252);
 
       return c.toDataURL('image/png');
     }
@@ -2785,18 +2895,30 @@
       collectedSpotIds.clear();
       saveCollectedSpots();
       spotPhotosMap = {};
-      try { localStorage.removeItem(SPOT_PHOTOS_STORAGE_KEY); } catch (_) {}
+      try {
+        localStorage.removeItem(SPOT_PHOTOS_STORAGE_KEY);
+        localStorage.removeItem(CERT_SERIAL_STORAGE_KEY);
+      } catch (_) {}
       renderStampMap();
     });
     stampMapModal.addEventListener('click', (e) => {
       if (e.target === stampMapModal) stampMapModal.classList.remove('open');
     });
 
+    closeHintBtn.addEventListener('click', () => finisherHintModal.classList.remove('open'));
+    finisherHintModal.addEventListener('click', (e) => {
+      if (e.target === finisherHintModal) finisherHintModal.classList.remove('open');
+    });
+    hintOpenCertBtn.addEventListener('click', async () => {
+      finisherHintModal.classList.remove('open');
+      certModal.classList.add('open');
+      certPreviewImg.src = await generateFinisherCertificateDataUrl();
+    });
+
     openCertBtn.addEventListener('click', async () => {
       stampMapModal.classList.remove('open');
       certModal.classList.add('open');
-      const url = await generateFinisherCertificateDataUrl();
-      certPreviewImg.src = url;
+      certPreviewImg.src = await generateFinisherCertificateDataUrl();
     });
     closeCertBtn.addEventListener('click', () => certModal.classList.remove('open'));
     certModal.addEventListener('click', (e) => {
@@ -2804,8 +2926,8 @@
     });
     downloadCertBtn.addEventListener('click', () => {
       const a = document.createElement('a');
-      const serial = getOrCreateCertSerial();
-      a.download = `象山全制霸證書_${serial}_${getTodayDate().replace(/\//g, '-')}.png`;
+      const serial = getOrCreateNumericCertSerial();
+      a.download = `象山全制霸證書_${serial}.png`;
       a.href = certPreviewImg.src;
       a.click();
     });
@@ -2927,7 +3049,6 @@
       flashLayer.classList.add('active');
       requestAnimationFrame(() => setTimeout(() => flashLayer.classList.remove('active'), 60));
 
-      // 若目前有解鎖景點，儲存一張「無框」顯影縮圖供全制霸證書背景使用
       if (unlockedSpot) {
         const framelessThumb = captureFramelessSpotThumbnail();
         if (framelessThumb) saveSpotPhoto(unlockedSpot.id, framelessThumb);
