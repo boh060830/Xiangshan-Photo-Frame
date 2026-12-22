@@ -1,0 +1,22 @@
+{
+  "name": "象山 AR 明信片",
+  "short_name": "象山AR",
+  "description": "象山步道 AR 明信片與八景點集章工具",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#151F19",
+  "theme_color": "#151F19",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./xiang%20logo_2.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./xiang%20logo_2.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
