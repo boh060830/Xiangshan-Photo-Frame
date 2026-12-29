@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>象山 AR 明信片</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#151F19" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Noto+Serif+TC:wght@600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
@@ -838,10 +840,109 @@
       margin: 0 auto;
       box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
       -webkit-touch-callout: default;
-      user-select: none;
-      -webkit-user-select: none;
+      user-select: auto;
+      -webkit-user-select: auto;
       filter: brightness(0.2) contrast(0.58) sepia(0.88) blur(6px);
       transition: filter 2.2s ease-out 0.35s;
+    }
+
+    .cert-name-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .longpress-save-hint {
+      margin-top: 6px;
+      text-align: center;
+      font-size: 11px;
+      color: #D8C9B2;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .modal-actions.revealed ~ .longpress-save-hint {
+      opacity: 0.92;
+    }
+
+    /* 獨立 AR 金幣尋寶模式 */
+    .hud-pill-btn.coin-badge {
+      border-color: #E7C266;
+      background: linear-gradient(135deg, rgba(138, 99, 32, 0.88), rgba(68, 49, 20, 0.92));
+      color: #FFF4D4;
+      font-weight: 700;
+    }
+    .hud-pill-btn.coin-badge.done {
+      border-color: #FFF0B3;
+      box-shadow: 0 0 12px rgba(231, 194, 102, 0.55);
+    }
+    .coin-hunt-card {
+      width: 100%;
+      max-width: 440px;
+      background: #141E18;
+      border: 2px solid #E7C266;
+      border-radius: 18px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+      margin: auto;
+    }
+    .coin-hunt-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #FFF4D4;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .coin-hunt-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      max-height: 62dvh;
+      background: #0D1410;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(231, 194, 102, 0.45);
+    }
+    .coin-hunt-stage canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+    .coin-hunt-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #D8C9B2;
+      font-size: 11.5px;
+    }
+    .coin-toast {
+      position: fixed;
+      top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(24, 35, 28, 0.96);
+      border: 1.5px solid #E7C266;
+      color: #FFF4D4;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 90;
+      white-space: nowrap;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    .coin-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
     .modal.open .polaroid-sheet.ejected img {
       filter: brightness(1) contrast(1.03) sepia(0.06) blur(0px);
@@ -1065,6 +1166,10 @@
     </div>
 
     <div class="top-right-group">
+      <button type="button" class="hud-pill-btn coin-badge" id="coinHuntOpenBtn" aria-label="開啟金幣尋寶">
+        <span>🪙</span>
+        <span id="coinCountText">0/8</span>
+      </button>
       <button type="button" class="hud-pill-btn" id="stampMapBtn" aria-label="集章地圖">
         <span>🗺️</span>
         <span id="stampMapBtnText">0/8</span>
@@ -1134,6 +1239,10 @@
   <div id="certModal" class="modal">
     <div class="cert-card">
       <img id="certPreviewImg" alt="象山步道全制霸紀念證書" />
+      <div class="cert-name-bar">
+        <input type="text" id="certNameInput" class="note-input" maxlength="20" placeholder="輸入你的名字或暱稱（印在證書上）" />
+        <button type="button" class="stamp-action-btn" id="applyCertNameBtn">套用署名</button>
+      </div>
       <div class="cert-actions">
         <button type="button" class="btn-sub" id="closeCertBtn">關閉</button>
         <button type="button" class="btn-primary" id="downloadCertBtn">下載證書 PNG</button>
@@ -1229,8 +1338,27 @@
         <button type="button" class="btn-sub" id="comboSideBtn">雙面合成預覽</button>
         <button type="button" class="btn-primary" id="saveBtn">儲存</button>
       </div>
+      <div class="longpress-save-hint" id="longpressSaveHint">💡 長按上方圖片即可儲存到相簿</div>
     </div>
   </div>
+
+  <!-- 獨立 AR 金幣尋寶模式（與打卡拍照分開） -->
+  <div id="coinHuntModal" class="modal">
+    <div class="coin-hunt-card">
+      <div class="coin-hunt-header">
+        <span id="coinHuntTitle">🪙 象山 AR 金幣尋寶</span>
+        <span id="coinHuntSpotLabel" style="font-size:12px; color:#E7C266;">--</span>
+      </div>
+      <div class="coin-hunt-stage">
+        <canvas id="coinHuntCanvas" width="720" height="960"></canvas>
+      </div>
+      <div class="coin-hunt-footer">
+        <span id="coinHuntHint">點擊畫面中的旋轉金幣即可收集</span>
+        <button type="button" class="btn-primary" id="closeCoinHuntBtn" style="padding:7px 16px; min-height:34px; font-size:12px;">返回拍照</button>
+      </div>
+    </div>
+  </div>
+  <div id="coinToast" class="coin-toast"></div>
 
   <script>
     const STAMP_RANDOM_CONFIG = {
@@ -1287,6 +1415,9 @@
         headpiece: 'AR', snap: '拍照', retake: '重拍', save: '儲存', comboCard: '雙面合成預覽',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '顯影中...', restampBtn: '🔏 重新蓋章',
         notePlaceholder: '寫下明信片短語（點卡片可隨處蓋章）...', stampTitle: '台北 ‧ 象山 XIANGSHAN',
+        longpressHint: '💡 長按上方圖片即可儲存到相簿',
+        certNamePlaceholder: '輸入你的名字或暱稱（印在證書上）', certNameApply: '套用署名', certIssuedTo: '授予對象',
+        coinHuntTitle: '🪙 象山 AR 金幣尋寶', coinHuntHint: '點擊畫面中的旋轉金幣即可收集', coinHuntClose: '返回拍照', coinNoSpot: '📍 尚未鎖定景點',
         filePrefix: '象山明信片', gpsDefault: 'GPS',
         spotPanelTitle: '象山限定印章（GPS 85m / 測試）',
         spotModeAuto: '📡 自動 GPS 偵測',
@@ -1320,6 +1451,9 @@
         headpiece: 'AR', snap: 'Snap', retake: 'Retake', save: 'Save', comboCard: 'Front + Back',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: 'Developing...', restampBtn: '🔏 Re-stamp',
         notePlaceholder: 'Write a note (tap card to stamp)...', stampTitle: 'TAIPEI ‧ XIANGSHAN',
+        longpressHint: '💡 Long-press the image above to save to Photos',
+        certNamePlaceholder: 'Your name or nickname', certNameApply: 'Apply', certIssuedTo: 'PRESENTED TO',
+        coinHuntTitle: '🪙 Xiangshan AR Coin Hunt', coinHuntHint: 'Tap the spinning coin to collect', coinHuntClose: 'Back to Cam', coinNoSpot: '📍 No spot locked',
         filePrefix: 'Xiangshan_Postcard', gpsDefault: 'GPS',
         spotPanelTitle: 'Xiangshan Stamps (GPS 85m / Test)',
         spotModeAuto: '📡 Auto GPS Detect',
@@ -1353,6 +1487,9 @@
         headpiece: 'AR', snap: '撮影', retake: '撮り直す', save: '保存', comboCard: '表裏2面合成',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '現像中...', restampBtn: '🔏 押し直す',
         notePlaceholder: 'メッセージを入力（タップで押印）...', stampTitle: '台北 ‧ 象山 XIANGSHAN',
+        longpressHint: '💡 上の画像を長押しすると保存できます',
+        certNamePlaceholder: 'お名前・ニックネームを入力', certNameApply: '反映', certIssuedTo: '受賞者',
+        coinHuntTitle: '🪙 象山 AR コイン探し', coinHuntHint: '回転するコインをタップして獲得', coinHuntClose: 'カメラに戻る', coinNoSpot: '📍 スポット未検出',
         filePrefix: '象山ポストカード', gpsDefault: 'GPS',
         spotPanelTitle: '象山限定スタンプ（GPS 85m / テスト）',
         spotModeAuto: '📡 自動 GPS 検出',
@@ -1386,6 +1523,9 @@
         headpiece: 'AR', snap: '촬영', retake: '재촬영', save: '저장', comboCard: '앞·뒷면 합성',
         comboFooter: 'XIANGSHAN AR POSTCARD COLLECTION ‧ TAIPEI', developing: '인화 중...', restampBtn: '🔏 다시 찍기',
         notePlaceholder: '문구 입력 (카드 터치로 스탬프)...', stampTitle: '타이베이 ‧ 샹산 XIANGSHAN',
+        longpressHint: '💡 위 이미지를 길게 눌러 저장할 수 있습니다',
+        certNamePlaceholder: '이름 또는 닉네임 입력', certNameApply: '적용', certIssuedTo: '수여자',
+        coinHuntTitle: '🪙 샹산 AR 코인 찾기', coinHuntHint: '회전하는 코인을 탭하여 수집하세요', coinHuntClose: '카메라로 돌아가기', coinNoSpot: '📍 스팟 미감지',
         filePrefix: '샹산엽서', gpsDefault: 'GPS',
         spotPanelTitle: '샹산 한정 스탬프（GPS 85m / 테스트）',
         spotModeAuto: '📡 자동 GPS 감지',
@@ -1657,8 +1797,11 @@
     const resetStampsBtn = document.getElementById('resetStampsBtn');
     const closeStampMapBtn = document.getElementById('closeStampMapBtn');
 
+    const CERT_NAME_STORAGE_KEY = 'xiangshan_cert_holder_name_v1';
     const certModal = document.getElementById('certModal');
     const certPreviewImg = document.getElementById('certPreviewImg');
+    const certNameInput = document.getElementById('certNameInput');
+    const applyCertNameBtn = document.getElementById('applyCertNameBtn');
     const closeCertBtn = document.getElementById('closeCertBtn');
     const downloadCertBtn = document.getElementById('downloadCertBtn');
 
@@ -1707,6 +1850,7 @@
     const developStatus = document.getElementById('developStatus');
     const backEditorBar = document.getElementById('backEditorBar');
     const postcardNoteInput = document.getElementById('postcardNoteInput');
+    const longpressSaveHint = document.getElementById('longpressSaveHint');
     const restampBtn = document.getElementById('restampBtn');
     const modalActions = document.getElementById('modalActions');
     const closeBtn = document.getElementById('closeBtn');
@@ -1986,35 +2130,46 @@
       // 主標題（華康超明體）
       g.fillStyle = '#1E2F24';
       g.font = currentLang === 'en'
-        ? `700 58px ${FONT_SERIF_EN}`
-        : `900 74px ${FONT_SUPER_MING}`;
-      g.fillText(t.certTitle, c.width / 2, 262);
+        ? `700 56px ${FONT_SERIF_EN}`
+        : `900 70px ${FONT_SUPER_MING}`;
+      g.fillText(t.certTitle, c.width / 2, 244);
+
+      const savedName = (localStorage.getItem(CERT_NAME_STORAGE_KEY) || '').trim();
+      const displayName = savedName || (currentLang === 'en' ? 'Trail Explorer' : '象山旅人');
+      g.fillStyle = '#7D5836';
+      g.font = `600 17px ${FONT_SERIF_EN}`;
+      g.fillText(t.certIssuedTo, c.width / 2, 294);
+      g.fillStyle = '#1E2F24';
+      g.font = currentLang === 'en'
+        ? `700 40px ${FONT_SERIF_EN}`
+        : `900 44px ${FONT_SUPER_MING}`;
+      g.fillText(displayName, c.width / 2, 340);
 
       g.strokeStyle = goldGrad;
       g.lineWidth = 2.4;
       g.beginPath();
-      g.moveTo(200, 308);
-      g.lineTo(c.width / 2 - 22, 308);
-      g.moveTo(c.width / 2 + 22, 308);
-      g.lineTo(c.width - 200, 308);
+      g.moveTo(200, 372);
+      g.lineTo(c.width / 2 - 22, 372);
+      g.moveTo(c.width / 2 + 22, 372);
+      g.lineTo(c.width - 200, 372);
       g.stroke();
 
       g.fillStyle = '#B9872A';
       g.save();
-      g.translate(c.width / 2, 308);
+      g.translate(c.width / 2, 372);
       g.rotate(Math.PI / 4);
       g.fillRect(-6, -6, 12, 12);
       g.restore();
 
       const cols = 2;
       const startX = 290;
-      const startY = 426;
+      const startY = 468;
       const gapX = 380;
-      const gapY = 158;
+      const gapY = 152;
       XIANGSHAN_SPOTS.forEach((spot, idx) => {
         const col = idx % cols;
         const row = Math.floor(idx / cols);
-        drawVintageSpotStamp(g, startX + col * gapX, startY + row * gapY, 58, spot, idx);
+        drawVintageSpotStamp(g, startX + col * gapX, startY + row * gapY, 56, spot, idx);
       });
 
       // 內文（華康超明體）
@@ -2028,11 +2183,11 @@
         else line += ch;
       }
       if (line) lines.push(line);
-      lines.slice(0, 2).forEach((ln, i) => g.fillText(ln, c.width / 2, 1066 + i * 38));
+      lines.slice(0, 2).forEach((ln, i) => g.fillText(ln, c.width / 2, 1094 + i * 36));
 
       // 底部完走金箔銘牌（放大純數字編號＋日期）
       g.save();
-      g.translate(c.width / 2, 1196);
+      g.translate(c.width / 2, 1218);
       g.fillStyle = goldGrad;
       g.beginPath();
       g.roundRect(-245, -30, 490, 60, 30);
@@ -2452,6 +2607,16 @@
       restampBtn.textContent = t.restampBtn;
       postcardNoteInput.placeholder = t.notePlaceholder;
       developStatus.textContent = t.developing;
+
+      if (longpressSaveHint) longpressSaveHint.textContent = t.longpressHint;
+      if (certNameInput) certNameInput.placeholder = t.certNamePlaceholder;
+      if (applyCertNameBtn) applyCertNameBtn.textContent = t.certNameApply;
+      const coinTitleEl = document.getElementById('coinHuntTitle');
+      const coinHintEl = document.getElementById('coinHuntHint');
+      const coinCloseEl = document.getElementById('closeCoinHuntBtn');
+      if (coinTitleEl) coinTitleEl.textContent = t.coinHuntTitle;
+      if (coinHintEl) coinHintEl.textContent = t.coinHuntHint;
+      if (coinCloseEl) coinCloseEl.textContent = t.coinHuntClose;
 
       if (!userEditedNote) {
         postcardNoteInput.value = isAllCollected()
@@ -2967,9 +3132,32 @@
       certPreviewImg.src = await generateFinisherCertificateDataUrl();
     });
 
+    function loadSavedCertName() {
+      try { return localStorage.getItem(CERT_NAME_STORAGE_KEY) || ''; } catch (_) { return ''; }
+    }
+
+    async function refreshCertificatePreview() {
+      if (certNameInput) {
+        try { localStorage.setItem(CERT_NAME_STORAGE_KEY, certNameInput.value.trim()); } catch (_) {}
+      }
+      certPreviewImg.src = await generateFinisherCertificateDataUrl();
+    }
+
+    if (certNameInput) certNameInput.value = loadSavedCertName();
+    if (applyCertNameBtn) applyCertNameBtn.addEventListener('click', refreshCertificatePreview);
+    if (certNameInput) {
+      certNameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          refreshCertificatePreview();
+        }
+      });
+    }
+
     openCertBtn.addEventListener('click', async () => {
       stampMapModal.classList.remove('open');
       certModal.classList.add('open');
+      if (certNameInput) certNameInput.value = loadSavedCertName();
       certPreviewImg.src = await generateFinisherCertificateDataUrl();
     });
     closeCertBtn.addEventListener('click', () => certModal.classList.remove('open'));
@@ -3172,6 +3360,264 @@
     ensureArSourceLoaded(0);
     applyFrameAspect();
     startRenderLoop();
+
+    // ================= 獨立 AR 金幣尋寶模式（與打卡拍照分離） =================
+    const COIN_SPOTS_STORAGE_KEY = 'xiangshan_collected_coin_spots_v1';
+    const coinHuntOpenBtn = document.getElementById('coinHuntOpenBtn');
+    const coinCountText = document.getElementById('coinCountText');
+    const coinHuntModal = document.getElementById('coinHuntModal');
+    const coinHuntCanvas = document.getElementById('coinHuntCanvas');
+    const coinHuntCtx = coinHuntCanvas ? coinHuntCanvas.getContext('2d') : null;
+    const coinHuntSpotLabel = document.getElementById('coinHuntSpotLabel');
+    const closeCoinHuntBtn = document.getElementById('closeCoinHuntBtn');
+    const coinToast = document.getElementById('coinToast');
+
+    const SPOT_COIN_POS = {
+      default:      { nx: 0.50, ny: 0.36 },
+      trailhead:    { nx: 0.28, ny: 0.30 },
+      shooterdeck:  { nx: 0.72, ny: 0.32 },
+      boulders:     { nx: 0.32, ny: 0.64 },
+      proposal:     { nx: 0.70, ny: 0.28 },
+      yongchunting: { nx: 0.26, ny: 0.48 },
+      viewpoint:    { nx: 0.74, ny: 0.50 },
+      chaoran:      { nx: 0.68, ny: 0.66 },
+      yongchungang: { nx: 0.50, ny: 0.26 }
+    };
+
+    let collectedCoinSpotIds = (() => {
+      try {
+        const raw = localStorage.getItem(COIN_SPOTS_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return new Set(Array.isArray(arr) ? arr : []);
+      } catch (_) {
+        return new Set();
+      }
+    })();
+
+    let coinHuntRaf = null;
+    const coinState = { radius: 52, angle: 0, bobPhase: 0, popAnim: 0, sparks: [] };
+
+    function getActiveCoinSpotKey() {
+      return (unlockedSpot && unlockedSpot.id) ? unlockedSpot.id : 'default';
+    }
+
+    function saveCollectedCoinSpots() {
+      try {
+        localStorage.setItem(COIN_SPOTS_STORAGE_KEY, JSON.stringify(Array.from(collectedCoinSpotIds)));
+      } catch (_) {}
+    }
+
+    function updateCoinBadgeUI() {
+      const total = XIANGSHAN_SPOTS.length;
+      const count = collectedCoinSpotIds.size;
+      if (coinCountText) coinCountText.textContent = `${count}/${total}`;
+      if (coinHuntOpenBtn) coinHuntOpenBtn.classList.toggle('done', count >= total);
+      if (coinHuntSpotLabel) {
+        coinHuntSpotLabel.textContent = unlockedSpot
+          ? `${unlockedSpot.icon} ${unlockedSpot.names[currentLang] || unlockedSpot.names.zh}`
+          : (I18N[currentLang].coinNoSpot || '📍 尚未鎖定景點');
+      }
+    }
+
+    function showCoinToast(msg) {
+      if (!coinToast) return;
+      coinToast.textContent = msg;
+      coinToast.classList.add('show');
+      setTimeout(() => coinToast.classList.remove('show'), 1500);
+    }
+
+    function playCoinDingSound() {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        [1046.5, 1567.98].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.065);
+          gain.gain.setValueAtTime(0.001, now + i * 0.065);
+          gain.gain.linearRampToValueAtTime(0.18, now + i * 0.065 + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.32);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.065);
+          osc.stop(now + i * 0.065 + 0.34);
+        });
+      } catch (_) {}
+    }
+
+    function getCoinScreenPos(w, h) {
+      const pos = SPOT_COIN_POS[getActiveCoinSpotKey()] || SPOT_COIN_POS.default;
+      return { x: pos.nx * w, y: pos.ny * h + Math.sin(coinState.bobPhase) * 8 };
+    }
+
+    function renderCoinHuntFrame() {
+      if (!coinHuntModal.classList.contains('open') || !coinHuntCtx) {
+        coinHuntRaf = null;
+        return;
+      }
+      const w = coinHuntCanvas.width;
+      const h = coinHuntCanvas.height;
+      coinHuntCtx.clearRect(0, 0, w, h);
+
+      if (video.readyState >= 2 && video.videoWidth > 0) {
+        drawCoverMediaTo(coinHuntCtx, video, video.videoWidth, video.videoHeight, w, h, facingMode === 'user');
+      } else {
+        coinHuntCtx.fillStyle = '#0D1410';
+        coinHuntCtx.fillRect(0, 0, w, h);
+      }
+
+      coinState.angle += 0.045;
+      coinState.bobPhase += 0.055;
+      if (coinState.popAnim > 0) coinState.popAnim = Math.max(0, coinState.popAnim - 0.045);
+
+      if (coinState.sparks.length > 0) {
+        coinState.sparks.forEach((sp) => {
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.life -= 0.035;
+          if (sp.life > 0) {
+            coinHuntCtx.save();
+            coinHuntCtx.globalAlpha = sp.life;
+            coinHuntCtx.fillStyle = sp.color;
+            coinHuntCtx.beginPath();
+            coinHuntCtx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+            coinHuntCtx.fill();
+            coinHuntCtx.restore();
+          }
+        });
+        coinState.sparks = coinState.sparks.filter((sp) => sp.life > 0);
+      }
+
+      const spotKey = getActiveCoinSpotKey();
+      const isCollected = spotKey !== 'default' && collectedCoinSpotIds.has(spotKey);
+      const pos = getCoinScreenPos(w, h);
+      const scaleX = Math.cos(coinState.angle);
+      const absScaleX = Math.abs(scaleX);
+      const pop = coinState.popAnim > 0 ? (1 + Math.sin(coinState.popAnim * Math.PI) * 0.32) : 1;
+      const r = coinState.radius * pop;
+
+      coinHuntCtx.save();
+      coinHuntCtx.translate(pos.x, pos.y);
+      if (isCollected) coinHuntCtx.globalAlpha = 0.58;
+
+      const glow = coinHuntCtx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.45);
+      glow.addColorStop(0, isCollected ? 'rgba(168, 223, 160, 0.32)' : 'rgba(246, 216, 123, 0.55)');
+      glow.addColorStop(1, 'rgba(246, 216, 123, 0)');
+      coinHuntCtx.fillStyle = glow;
+      coinHuntCtx.beginPath();
+      coinHuntCtx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
+      coinHuntCtx.fill();
+
+      const thickness = 8 * (1 - absScaleX);
+      if (thickness > 0.4) {
+        coinHuntCtx.fillStyle = '#9E6E16';
+        coinHuntCtx.beginPath();
+        coinHuntCtx.ellipse(0, 0, Math.max(2, r * absScaleX + thickness), r, 0, 0, Math.PI * 2);
+        coinHuntCtx.fill();
+      }
+
+      coinHuntCtx.scale(Math.max(0.06, absScaleX), 1);
+
+      const grad = coinHuntCtx.createLinearGradient(-r, -r, r, r);
+      grad.addColorStop(0, '#FFF2B2');
+      grad.addColorStop(0.4, '#E8BC49');
+      grad.addColorStop(1, '#8C5F0F');
+      coinHuntCtx.fillStyle = grad;
+      coinHuntCtx.beginPath();
+      coinHuntCtx.arc(0, 0, r, 0, Math.PI * 2);
+      coinHuntCtx.fill();
+
+      coinHuntCtx.strokeStyle = '#FFF7D6';
+      coinHuntCtx.lineWidth = 2.6;
+      coinHuntCtx.beginPath();
+      coinHuntCtx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+      coinHuntCtx.stroke();
+
+      coinHuntCtx.fillStyle = '#6E4606';
+      coinHuntCtx.textAlign = 'center';
+      coinHuntCtx.textBaseline = 'middle';
+      if (scaleX >= 0) {
+        coinHuntCtx.font = `900 ${Math.round(r * 0.34)}px "Noto Serif TC", serif`;
+        coinHuntCtx.fillText(isCollected ? '✓' : '象山', 0, 0);
+      } else {
+        coinHuntCtx.font = `700 ${Math.round(r * 0.24)}px "Cinzel", Georgia, serif`;
+        coinHuntCtx.fillText(isCollected ? 'SAVED' : 'TAP', 0, 0);
+      }
+      coinHuntCtx.restore();
+
+      coinHuntRaf = requestAnimationFrame(renderCoinHuntFrame);
+    }
+
+    if (coinHuntOpenBtn) {
+      coinHuntOpenBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        spotSimPanel.classList.remove('open');
+        langMenu.classList.remove('open');
+        updateCoinBadgeUI();
+        coinHuntModal.classList.add('open');
+        if (!coinHuntRaf) coinHuntRaf = requestAnimationFrame(renderCoinHuntFrame);
+      });
+    }
+    if (closeCoinHuntBtn) {
+      closeCoinHuntBtn.addEventListener('click', () => coinHuntModal.classList.remove('open'));
+    }
+    if (coinHuntModal) {
+      coinHuntModal.addEventListener('click', (e) => {
+        if (e.target === coinHuntModal) coinHuntModal.classList.remove('open');
+      });
+    }
+    if (coinHuntCanvas) {
+      coinHuntCanvas.addEventListener('click', (e) => {
+        const rect = coinHuntCanvas.getBoundingClientRect();
+        const clickX = (e.clientX - rect.left) * (coinHuntCanvas.width / rect.width);
+        const clickY = (e.clientY - rect.top) * (coinHuntCanvas.height / rect.height);
+        const pos = getCoinScreenPos(coinHuntCanvas.width, coinHuntCanvas.height);
+        if (Math.hypot(clickX - pos.x, clickY - pos.y) > coinState.radius * 1.4) return;
+
+        playCoinDingSound();
+        if (navigator.vibrate) try { navigator.vibrate([18, 12, 18]); } catch (_) {}
+        coinState.popAnim = 1;
+
+        for (let i = 0; i < 18; i++) {
+          const a = (Math.PI * 2 * i) / 18 + Math.random() * 0.25;
+          const spd = 2.6 + Math.random() * 4.4;
+          coinState.sparks.push({
+            x: pos.x,
+            y: pos.y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            r: 2.5 + Math.random() * 3.2,
+            life: 1,
+            color: i % 2 === 0 ? '#FFF2B2' : '#E7B942'
+          });
+        }
+
+        const spotKey = getActiveCoinSpotKey();
+        if (spotKey === 'default') {
+          showCoinToast('🪙 叮！先定位或切換景點，即可收集該站金幣');
+          return;
+        }
+        const spotName = (unlockedSpot && (unlockedSpot.names[currentLang] || unlockedSpot.names.zh)) || spotKey;
+        if (!collectedCoinSpotIds.has(spotKey)) {
+          collectedCoinSpotIds.add(spotKey);
+          saveCollectedCoinSpots();
+          updateCoinBadgeUI();
+          showCoinToast(`🪙 叮！收集「${spotName}」金幣（${collectedCoinSpotIds.size}/${XIANGSHAN_SPOTS.length}）`);
+        } else {
+          showCoinToast(`✨ 「${spotName}」金幣已收集`);
+        }
+      });
+    }
+    updateCoinBadgeUI();
+
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
 
     window.addEventListener('load', () => {
       openCameraStream().then(() => {
