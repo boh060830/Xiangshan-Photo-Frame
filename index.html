@@ -3361,7 +3361,7 @@
     applyFrameAspect();
     startRenderLoop();
 
-    // ================= 獨立 AR 金幣尋寶模式（與打卡拍照分離） =================
+    // ================= 獨立 AR 金幣尋寶模式（大象印章金幣 / 點擊消失 / 距離與角度動態變形） =================
     const COIN_SPOTS_STORAGE_KEY = 'xiangshan_collected_coin_spots_v1';
     const coinHuntOpenBtn = document.getElementById('coinHuntOpenBtn');
     const coinCountText = document.getElementById('coinCountText');
@@ -3395,7 +3395,28 @@
     })();
 
     let coinHuntRaf = null;
-    const coinState = { radius: 52, angle: 0, bobPhase: 0, popAnim: 0, sparks: [] };
+    const coinState = {
+      baseRadius: 56,
+      angle: 0,
+      tiltX: 0,
+      tiltY: 0,
+      bobPhase: 0,
+      vanishAnim: 0, // 0 = 正常, >0 = 正在縮小淡出消失
+      hiddenAfterCollect: false,
+      sparks: []
+    };
+
+    // 手機陀螺儀角度感測（讓金幣隨握持角度傾斜變形）
+    if (window.DeviceOrientationEvent) {
+      window.addEventListener('deviceorientation', (e) => {
+        if (typeof e.gamma === 'number') {
+          coinState.tiltX = Math.max(-45, Math.min(45, e.gamma)) / 45;
+        }
+        if (typeof e.beta === 'number') {
+          coinState.tiltY = Math.max(-45, Math.min(45, e.beta - 45)) / 45;
+        }
+      }, true);
+    }
 
     function getActiveCoinSpotKey() {
       return (unlockedSpot && unlockedSpot.id) ? unlockedSpot.id : 'default';
@@ -3413,9 +3434,14 @@
       if (coinCountText) coinCountText.textContent = `${count}/${total}`;
       if (coinHuntOpenBtn) coinHuntOpenBtn.classList.toggle('done', count >= total);
       if (coinHuntSpotLabel) {
-        coinHuntSpotLabel.textContent = unlockedSpot
-          ? `${unlockedSpot.icon} ${unlockedSpot.names[currentLang] || unlockedSpot.names.zh}`
-          : (I18N[currentLang].coinNoSpot || '📍 尚未鎖定景點');
+        if (unlockedSpot) {
+          const distText = (nearestSpotDistanceM !== null && Number.isFinite(nearestSpotDistanceM))
+            ? ` · ${Math.round(nearestSpotDistanceM)}m`
+            : '';
+          coinHuntSpotLabel.textContent = `${unlockedSpot.icon} ${unlockedSpot.names[currentLang] || unlockedSpot.names.zh}${distText}`;
+        } else {
+          coinHuntSpotLabel.textContent = I18N[currentLang].coinNoSpot || '📍 尚未鎖定景點';
+        }
       }
     }
 
@@ -3423,7 +3449,7 @@
       if (!coinToast) return;
       coinToast.textContent = msg;
       coinToast.classList.add('show');
-      setTimeout(() => coinToast.classList.remove('show'), 1500);
+      setTimeout(() => coinToast.classList.remove('show'), 1600);
     }
 
     function playCoinDingSound() {
@@ -3448,9 +3474,96 @@
       } catch (_) {}
     }
 
+    // 依 GPS 距離計算金幣縮放倍率（越近越大，越遠越小）
+    function getDistanceScaleFactor() {
+      if (nearestSpotDistanceM === null || !Number.isFinite(nearestSpotDistanceM)) return 1.0;
+      const clamped = Math.max(0, Math.min(120, nearestSpotDistanceM));
+      return 1.25 - (clamped / 120) * 0.65; // 0m -> 1.25x, 120m -> 0.60x
+    }
+
     function getCoinScreenPos(w, h) {
       const pos = SPOT_COIN_POS[getActiveCoinSpotKey()] || SPOT_COIN_POS.default;
-      return { x: pos.nx * w, y: pos.ny * h + Math.sin(coinState.bobPhase) * 8 };
+      const shiftX = coinState.tiltX * 18;
+      const shiftY = coinState.tiltY * 14 + Math.sin(coinState.bobPhase) * 8;
+      return { x: pos.nx * w + shiftX, y: pos.ny * h + shiftY };
+    }
+
+    // 以原本的大象印章 (xiang_2.png) 繪製成立體金幣
+    function drawElephantStampCoin(cctx, cx, cy, r, angle, tiltX, tiltY, alpha) {
+      const src = badgeAlphaSource || badgeRawImg;
+      const cosA = Math.cos(angle + tiltX * 0.85);
+      const absCos = Math.max(0.08, Math.abs(cosA));
+      const skewY = tiltY * 0.22;
+
+      cctx.save();
+      cctx.globalAlpha = alpha;
+      cctx.translate(cx, cy);
+
+      // 外圍柔光
+      const glow = cctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.48);
+      glow.addColorStop(0, 'rgba(255, 232, 148, 0.58)');
+      glow.addColorStop(1, 'rgba(246, 216, 123, 0)');
+      cctx.fillStyle = glow;
+      cctx.beginPath();
+      cctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+      cctx.fill();
+
+      // 隨角度變化的立體側邊厚度
+      const thickness = 10 * (1 - absCos);
+      if (thickness > 0.5) {
+        cctx.fillStyle = '#9E6E16';
+        cctx.beginPath();
+        cctx.ellipse(0, 0, Math.max(2, r * absCos + thickness), r, 0, 0, Math.PI * 2);
+        cctx.fill();
+      }
+
+      // 3D 水平翻轉與傾斜變形
+      cctx.transform(absCos, skewY * absCos, 0, 1, 0, 0);
+
+      // 圓形金幣底盤
+      const grad = cctx.createLinearGradient(-r, -r, r, r);
+      grad.addColorStop(0, '#FFF5C2');
+      grad.addColorStop(0.45, '#E8BC49');
+      grad.addColorStop(1, '#8C5F0F');
+      cctx.fillStyle = grad;
+      cctx.beginPath();
+      cctx.arc(0, 0, r, 0, Math.PI * 2);
+      cctx.fill();
+
+      cctx.strokeStyle = '#FFF7D6';
+      cctx.lineWidth = Math.max(1.8, r * 0.048);
+      cctx.beginPath();
+      cctx.arc(0, 0, r * 0.86, 0, Math.PI * 2);
+      cctx.stroke();
+
+      // 中央壓印：使用原本的大象印章形狀 (xiang_2.png)
+      if (src) {
+        const iconSize = r * 1.28;
+        const sw = src.naturalWidth || src.width || 128;
+        const sh = src.naturalHeight || src.height || 128;
+        const ratio = sw / sh;
+        const drawW = ratio >= 1 ? iconSize : iconSize * ratio;
+        const drawH = ratio >= 1 ? iconSize / ratio : iconSize;
+
+        const tintC = document.createElement('canvas');
+        tintC.width = Math.max(1, Math.round(drawW));
+        tintC.height = Math.max(1, Math.round(drawH));
+        const tctx = tintC.getContext('2d');
+        tctx.drawImage(src, 0, 0, tintC.width, tintC.height);
+        tctx.globalCompositeOperation = 'source-in';
+        tctx.fillStyle = '#5C3A04';
+        tctx.fillRect(0, 0, tintC.width, tintC.height);
+
+        cctx.drawImage(tintC, -drawW / 2, -drawH / 2, drawW, drawH);
+      } else {
+        cctx.fillStyle = '#5C3A04';
+        cctx.font = `900 ${Math.round(r * 0.36)}px "Noto Serif TC", serif`;
+        cctx.textAlign = 'center';
+        cctx.textBaseline = 'middle';
+        cctx.fillText('象山', 0, 0);
+      }
+
+      cctx.restore();
     }
 
     function renderCoinHuntFrame() {
@@ -3469,15 +3582,15 @@
         coinHuntCtx.fillRect(0, 0, w, h);
       }
 
-      coinState.angle += 0.045;
+      coinState.angle += 0.04;
       coinState.bobPhase += 0.055;
-      if (coinState.popAnim > 0) coinState.popAnim = Math.max(0, coinState.popAnim - 0.045);
 
+      // 金光粒子效果
       if (coinState.sparks.length > 0) {
         coinState.sparks.forEach((sp) => {
           sp.x += sp.vx;
           sp.y += sp.vy;
-          sp.life -= 0.035;
+          sp.life -= 0.036;
           if (sp.life > 0) {
             coinHuntCtx.save();
             coinHuntCtx.globalAlpha = sp.life;
@@ -3492,61 +3605,36 @@
       }
 
       const spotKey = getActiveCoinSpotKey();
-      const isCollected = spotKey !== 'default' && collectedCoinSpotIds.has(spotKey);
-      const pos = getCoinScreenPos(w, h);
-      const scaleX = Math.cos(coinState.angle);
-      const absScaleX = Math.abs(scaleX);
-      const pop = coinState.popAnim > 0 ? (1 + Math.sin(coinState.popAnim * Math.PI) * 0.32) : 1;
-      const r = coinState.radius * pop;
+      const alreadyCollected = spotKey !== 'default' && collectedCoinSpotIds.has(spotKey);
 
-      coinHuntCtx.save();
-      coinHuntCtx.translate(pos.x, pos.y);
-      if (isCollected) coinHuntCtx.globalAlpha = 0.58;
+      // 已收集的景點或已點擊消失時，不再顯示金幣
+      if (!alreadyCollected && !coinState.hiddenAfterCollect) {
+        const distScale = getDistanceScaleFactor();
+        let vanishScale = 1;
+        let vanishAlpha = 1;
 
-      const glow = coinHuntCtx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.45);
-      glow.addColorStop(0, isCollected ? 'rgba(168, 223, 160, 0.32)' : 'rgba(246, 216, 123, 0.55)');
-      glow.addColorStop(1, 'rgba(246, 216, 123, 0)');
-      coinHuntCtx.fillStyle = glow;
-      coinHuntCtx.beginPath();
-      coinHuntCtx.arc(0, 0, r * 1.45, 0, Math.PI * 2);
-      coinHuntCtx.fill();
+        if (coinState.vanishAnim > 0) {
+          coinState.vanishAnim += 0.09;
+          vanishScale = 1 + Math.sin(Math.min(1, coinState.vanishAnim) * Math.PI) * 0.45 - Math.max(0, coinState.vanishAnim - 0.35) * 1.4;
+          vanishAlpha = Math.max(0, 1 - coinState.vanishAnim);
+          if (coinState.vanishAnim >= 1) {
+            coinState.vanishAnim = 0;
+            coinState.hiddenAfterCollect = true;
+          }
+        }
 
-      const thickness = 8 * (1 - absScaleX);
-      if (thickness > 0.4) {
-        coinHuntCtx.fillStyle = '#9E6E16';
-        coinHuntCtx.beginPath();
-        coinHuntCtx.ellipse(0, 0, Math.max(2, r * absScaleX + thickness), r, 0, 0, Math.PI * 2);
-        coinHuntCtx.fill();
+        const r = Math.max(12, coinState.baseRadius * distScale * Math.max(0.05, vanishScale));
+        const pos = getCoinScreenPos(w, h);
+        drawElephantStampCoin(coinHuntCtx, pos.x, pos.y, r, coinState.angle, coinState.tiltX, coinState.tiltY, vanishAlpha);
+      } else if (coinState.sparks.length === 0) {
+        coinHuntCtx.save();
+        coinHuntCtx.fillStyle = 'rgba(255, 244, 212, 0.9)';
+        coinHuntCtx.font = '700 22px "Noto Serif TC", sans-serif';
+        coinHuntCtx.textAlign = 'center';
+        coinHuntCtx.textBaseline = 'middle';
+        coinHuntCtx.fillText('✨ 此站大象金幣已收集', w / 2, h / 2);
+        coinHuntCtx.restore();
       }
-
-      coinHuntCtx.scale(Math.max(0.06, absScaleX), 1);
-
-      const grad = coinHuntCtx.createLinearGradient(-r, -r, r, r);
-      grad.addColorStop(0, '#FFF2B2');
-      grad.addColorStop(0.4, '#E8BC49');
-      grad.addColorStop(1, '#8C5F0F');
-      coinHuntCtx.fillStyle = grad;
-      coinHuntCtx.beginPath();
-      coinHuntCtx.arc(0, 0, r, 0, Math.PI * 2);
-      coinHuntCtx.fill();
-
-      coinHuntCtx.strokeStyle = '#FFF7D6';
-      coinHuntCtx.lineWidth = 2.6;
-      coinHuntCtx.beginPath();
-      coinHuntCtx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
-      coinHuntCtx.stroke();
-
-      coinHuntCtx.fillStyle = '#6E4606';
-      coinHuntCtx.textAlign = 'center';
-      coinHuntCtx.textBaseline = 'middle';
-      if (scaleX >= 0) {
-        coinHuntCtx.font = `900 ${Math.round(r * 0.34)}px "Noto Serif TC", serif`;
-        coinHuntCtx.fillText(isCollected ? '✓' : '象山', 0, 0);
-      } else {
-        coinHuntCtx.font = `700 ${Math.round(r * 0.24)}px "Cinzel", Georgia, serif`;
-        coinHuntCtx.fillText(isCollected ? 'SAVED' : 'TAP', 0, 0);
-      }
-      coinHuntCtx.restore();
 
       coinHuntRaf = requestAnimationFrame(renderCoinHuntFrame);
     }
@@ -3554,8 +3642,11 @@
     if (coinHuntOpenBtn) {
       coinHuntOpenBtn.addEventListener('click', (e) => {
         e.stopPropagation();
+        ensureBadgeLoaded();
         spotSimPanel.classList.remove('open');
         langMenu.classList.remove('open');
+        coinState.hiddenAfterCollect = false;
+        coinState.vanishAnim = 0;
         updateCoinBadgeUI();
         coinHuntModal.classList.add('open');
         if (!coinHuntRaf) coinHuntRaf = requestAnimationFrame(renderCoinHuntFrame);
@@ -3571,44 +3662,44 @@
     }
     if (coinHuntCanvas) {
       coinHuntCanvas.addEventListener('click', (e) => {
+        const spotKey = getActiveCoinSpotKey();
+        if (spotKey !== 'default' && collectedCoinSpotIds.has(spotKey)) return;
+        if (coinState.hiddenAfterCollect || coinState.vanishAnim > 0) return;
+
         const rect = coinHuntCanvas.getBoundingClientRect();
         const clickX = (e.clientX - rect.left) * (coinHuntCanvas.width / rect.width);
         const clickY = (e.clientY - rect.top) * (coinHuntCanvas.height / rect.height);
         const pos = getCoinScreenPos(coinHuntCanvas.width, coinHuntCanvas.height);
-        if (Math.hypot(clickX - pos.x, clickY - pos.y) > coinState.radius * 1.4) return;
+        const hitR = coinState.baseRadius * getDistanceScaleFactor() * 1.45;
+        if (Math.hypot(clickX - pos.x, clickY - pos.y) > hitR) return;
 
         playCoinDingSound();
         if (navigator.vibrate) try { navigator.vibrate([18, 12, 18]); } catch (_) {}
-        coinState.popAnim = 1;
+        coinState.vanishAnim = 0.05; // 觸發放大後消失動畫
 
-        for (let i = 0; i < 18; i++) {
-          const a = (Math.PI * 2 * i) / 18 + Math.random() * 0.25;
-          const spd = 2.6 + Math.random() * 4.4;
+        for (let i = 0; i < 22; i++) {
+          const a = (Math.PI * 2 * i) / 22 + Math.random() * 0.25;
+          const spd = 2.8 + Math.random() * 5.2;
           coinState.sparks.push({
             x: pos.x,
             y: pos.y,
             vx: Math.cos(a) * spd,
             vy: Math.sin(a) * spd,
-            r: 2.5 + Math.random() * 3.2,
+            r: 2.5 + Math.random() * 3.5,
             life: 1,
             color: i % 2 === 0 ? '#FFF2B2' : '#E7B942'
           });
         }
 
-        const spotKey = getActiveCoinSpotKey();
         if (spotKey === 'default') {
-          showCoinToast('🪙 叮！先定位或切換景點，即可收集該站金幣');
+          showCoinToast('🪙 叮！已收集大象金幣（定位景點可累計進度）');
           return;
         }
         const spotName = (unlockedSpot && (unlockedSpot.names[currentLang] || unlockedSpot.names.zh)) || spotKey;
-        if (!collectedCoinSpotIds.has(spotKey)) {
-          collectedCoinSpotIds.add(spotKey);
-          saveCollectedCoinSpots();
-          updateCoinBadgeUI();
-          showCoinToast(`🪙 叮！收集「${spotName}」金幣（${collectedCoinSpotIds.size}/${XIANGSHAN_SPOTS.length}）`);
-        } else {
-          showCoinToast(`✨ 「${spotName}」金幣已收集`);
-        }
+        collectedCoinSpotIds.add(spotKey);
+        saveCollectedCoinSpots();
+        updateCoinBadgeUI();
+        showCoinToast(`🪙 叮！收集「${spotName}」大象金幣（${collectedCoinSpotIds.size}/${XIANGSHAN_SPOTS.length}）`);
       });
     }
     updateCoinBadgeUI();
