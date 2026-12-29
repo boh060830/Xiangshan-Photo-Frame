@@ -1,6 +1,5 @@
-const CACHE_NAME = 'xiangshan-ar-v1';
+const CACHE_NAME = 'xiangshan-ar-v3';
 
-// 會預先快取的核心檔案（確保離線時也能開頁、看地圖與套框）
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -51,6 +50,22 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
+  const isHtml = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  if (isHtml) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.match(req).then((cached) => {
